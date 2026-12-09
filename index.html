@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mondsauger</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060d; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; color: #fff; }
+  .pill { background: rgba(10,12,30,.75); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 17px; }
+  #tankWrap { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 18px); left: 50%; transform: translateX(-50%); width: 70%; max-width: 360px; pointer-events: none; color: #fff; text-align: center; }
+  #tankBar { height: 18px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; border: 1px solid rgba(255,255,255,.2); }
+  #tankFill { height: 100%; width: 0; background: linear-gradient(90deg, #9aa3b8, #d9dfee); transition: width .1s; }
+  #tankText { font-size: 13px; margin-bottom: 4px; font-weight: 600; }
+  #shopBtn { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 72px); left: 50%; transform: translateX(-50%); background: #5ac8ff; color: #0b1530; border: none; border-radius: 999px; padding: 12px 28px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 14px rgba(90,200,255,.5); display: none; }
+  #shop { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75%; overflow-y: auto; background: #10142a; border-top: 2px solid #5ac8ff; border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0) + 16px); color: #fff; display: none; z-index: 10; }
+  #shop h2 { margin: 0 0 4px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  #shop h3 { margin: 14px 0 6px; font-size: 14px; color: #9fb0d8; text-transform: uppercase; letter-spacing: .05em; }
+  #closeShop { background: none; border: none; color: #fff; font-size: 26px; padding: 0 6px; }
+  .item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .item .info b { display: block; font-size: 16px; }
+  .item .info span { font-size: 13px; color: #b5c0dc; }
+  .item button { min-width: 96px; border: none; border-radius: 10px; padding: 10px; font-weight: 800; font-size: 15px; background: #ffd36b; color: #2a1d00; }
+  .item button:disabled { background: #3a4060; color: #8890aa; }
+  .item button.owned { background: #2f7a4a; color: #d9ffe6; }
+  #msg { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="pill" id="money">🌙 0 Mondtaler</div>
+  <div class="pill" id="clean">0% sauber</div>
+</div>
+<div id="msg"></div>
+<button id="shopBtn">🛒 Shop</button>
+<div id="shop">
+  <h2><span>🛒 Station-Shop</span><button id="closeShop">✕</button></h2>
+  <div id="shopMoney" style="color:#ffd36b;font-weight:700"></div>
+  <h3>Werkzeuge</h3>
+  <div id="toolList"></div>
+  <h3>Verbesserungen</h3>
+  <div id="upList"></div>
+  <button id="resetBtn" style="margin-top:18px;width:100%;background:none;border:1px solid #6b2c3a;color:#ff8a9a;border-radius:10px;padding:10px;font-size:14px">Spielstand löschen</button>
+</div>
+<div id="tankWrap">
+  <div id="tankText">Tank 0 / 50</div>
+  <div id="tankBar"><div id="tankFill"></div></div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W, H, DPR;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  addEventListener('resize', resize); resize();
+
+  // ---------- Welt ----------
+  const WORLD = 1600, CELL = 16, N = WORLD / CELL;
+  const dust = new Uint8Array(N * N).fill(1);
+  let dustLeft = N * N;
+
+  // Zufall mit festem Startwert, damit der Mond immer gleich aussieht
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // Saubere Mondoberfläche (darunter)
+  const base = document.createElement('canvas');
+  base.width = base.height = WORLD;
+  const b = base.getContext('2d');
+  b.fillStyle = '#c9ccd6'; b.fillRect(0, 0, WORLD, WORLD);
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * WORLD, y = rnd() * WORLD, r = 10 + rnd() * 60;
+    b.fillStyle = 'rgba(120,125,140,.35)';
+    b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
+    b.fillStyle = 'rgba(255,255,255,.35)';
+    b.beginPath(); b.arc(x - r * .15, y - r * .15, r * .8, 0, 7); b.fill();
+  }
+
+  // Staubschicht (darüber) – wird beim Saugen weggeradiert
+  const dl = document.createElement('canvas');
+  dl.width = dl.height = WORLD;
+  const d = dl.getContext('2d');
+  d.fillStyle = '#6f6a63'; d.fillRect(0, 0, WORLD, WORLD);
+  for (let i = 0; i < 9000; i++) {
+    const g = 80 + rnd() * 50 | 0;
+    d.fillStyle = `rgba(${g},${g - 6},${g - 12},.6)`;
+    d.fillRect(rnd() * WORLD, rnd() * WORLD, 2 + rnd() * 5, 2 + rnd() * 5);
+  }
+
+  // Station in der Mitte: dort ist kein Staub
+  const station = { x: WORLD / 2, y: WORLD / 2, r: 70 };
+  function clearArea(cx, cy, r) {
+    d.save(); d.globalCompositeOperation = 'destination-out';
+    d.beginPath(); d.arc(cx, cy, r, 0, 7); d.fill(); d.restore();
+  }
+  clearArea(station.x, station.y, station.r + 20);
+  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
+    if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < station.r + 20) {
+      dust[gy * N + gx] = 0; dustLeft--;
+    }
+  }
+  const totalDust = dustLeft;
+
+  // ---------- Spieler ----------
+  const player = { x: WORLD / 2, y: WORLD / 2 + 110, speed: 170, radius: 16, angle: -Math.PI / 2 };
+  const TOOLS = [
+    { name: 'Zahnbürste', icon: '🪥', radius: 14, cost: 0 },
+    { name: 'Besen', icon: '🧹', radius: 26, cost: 80 },
+    { name: 'Staubsauger', icon: '🌀', radius: 40, cost: 400 },
+    { name: 'Mondsauger 3000', icon: '🚀', radius: 60, cost: 2000 },
+  ];
+  let toolLvl = 0, tankLvl = 0, speedLvl = 0;
+  let tool = TOOLS[0];
+  let tank = 0, tankMax = 50, money = 0;
+  const tankCap = l => Math.round(50 * Math.pow(1.6, l));
+  const tankCost = l => Math.round(30 * Math.pow(2, l));
+  const speedOf = l => 170 + 25 * l;
+  const speedCost = l => Math.round(50 * Math.pow(1.8, l));
+  const MAX_UP = 10;
+
+  // ---------- Shop ----------
+  const shopEl = document.getElementById('shop'), shopBtn = document.getElementById('shopBtn');
+  let shopOpen = false;
+  shopBtn.onclick = () => { shopOpen = true; shopEl.style.display = 'block'; shopBtn.style.display = 'none'; renderShop(); };
+  document.getElementById('closeShop').onclick = () => { shopOpen = false; shopEl.style.display = 'none'; };
+  function row(icon, title, desc, label, enabled, owned, onBuy) {
+    const r = document.createElement('div'); r.className = 'item';
+    r.innerHTML = `<div class="info"><b>${icon} ${title}</b><span>${desc}</span></div>`;
+    const bt = document.createElement('button');
+    bt.textContent = label; bt.disabled = !enabled; if (owned) bt.className = 'owned';
+    bt.onclick = () => { onBuy(); renderShop(); };
+    r.appendChild(bt); return r;
+  }
+  function renderShop() {
+    document.getElementById('shopMoney').textContent = '🌙 ' + money + ' Mondtaler';
+    const tl = document.getElementById('toolList'); tl.innerHTML = '';
+    TOOLS.forEach((t, i) => {
+      const owned = i <= toolLvl, next = i === toolLvl + 1;
+      const label = i === toolLvl ? 'Aktiv' : owned ? 'Besessen' : t.cost + ' 🌙';
+      tl.appendChild(row(t.icon, t.name, 'Saugbreite ' + t.radius * 2, label, next && money >= t.cost, owned, () => {
+        money -= t.cost; toolLvl = i; tool = t; say(t.icon + ' ' + t.name + ' gekauft!');
+      }));
+    });
+    const ul = document.getElementById('upList'); ul.innerHTML = '';
+    const tMax = tankLvl >= MAX_UP, sMax = speedLvl >= MAX_UP;
+    ul.appendChild(row('🛢️', 'Größerer Tank (Stufe ' + tankLvl + ')', tMax ? 'Maximal: ' + tankMax : tankMax + ' → ' + tankCap(tankLvl + 1),
+      tMax ? 'MAX' : tankCost(tankLvl) + ' 🌙', !tMax && money >= tankCost(tankLvl), tMax, () => {
+        money -= tankCost(tankLvl); tankLvl++; tankMax = tankCap(tankLvl);
+      }));
+    ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + speedOf(speedLvl) + ' → ' + speedOf(speedLvl + 1),
+      sMax ? 'MAX' : speedCost(speedLvl) + ' 🌙', !sMax && money >= speedCost(speedLvl), sMax, () => {
+        money -= speedCost(speedLvl); speedLvl++; player.speed = speedOf(speedLvl);
+      }));
+  }
+
+  // ---------- Steuerung (Finger ziehen = Joystick) ----------
+  const joy = { active: false, sx: 0, sy: 0, dx: 0, dy: 0 };
+  cv.addEventListener('pointerdown', e => { joy.active = true; joy.sx = e.clientX; joy.sy = e.clientY; joy.dx = joy.dy = 0; });
+  addEventListener('pointermove', e => { if (joy.active) { joy.dx = e.clientX - joy.sx; joy.dy = e.clientY - joy.sy; } });
+  addEventListener('pointerup', () => { joy.active = false; joy.dx = joy.dy = 0; });
+  addEventListener('pointercancel', () => { joy.active = false; joy.dx = joy.dy = 0; });
+  const keys = {};
+  addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+  addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+  // ---------- Meldungen ----------
+  const msgEl = document.getElementById('msg');
+  let msgTimer = 0;
+  function say(t, sec = 1.5) { msgEl.textContent = t; msgEl.style.opacity = 1; msgTimer = sec; }
+
+  // ---------- Saugen ----------
+  function suck() {
+    if (tank >= tankMax) return;
+    const r = tool.radius;
+    const g0x = Math.max(0, (player.x - r) / CELL | 0), g1x = Math.min(N - 1, (player.x + r) / CELL | 0);
+    const g0y = Math.max(0, (player.y - r) / CELL | 0), g1y = Math.min(N - 1, (player.y + r) / CELL | 0);
+    let got = 0;
+    for (let gy = g0y; gy <= g1y && tank < tankMax; gy++) for (let gx = g0x; gx <= g1x && tank < tankMax; gx++) {
+      const i = gy * N + gx;
+      if (dust[i] && Math.hypot(gx * CELL + 8 - player.x, gy * CELL + 8 - player.y) < r + 4) {
+        dust[i] = 0; dustLeft--; tank++; got++;
+        d.save(); d.globalCompositeOperation = 'destination-out';
+        d.fillRect(gx * CELL, gy * CELL, CELL, CELL); d.restore();
+        particles.push({ x: gx * CELL + 8, y: gy * CELL + 8, t: 0 });
+      }
+    }
+    if (tank >= tankMax && got) say('Tank voll! Ab zur Station 🚀', 2);
+  }
+
+  // ---------- Verkaufen ----------
+  let sellAcc = 0;
+  function sell(dt) {
+    if (tank <= 0) return;
+    if (Math.hypot(player.x - station.x, player.y - station.y) > station.r) return;
+    sellAcc += dt * 40; // 40 Staub pro Sekunde
+    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money++; }
+    if (tank === 0) say('Verkauft! 💰');
+  }
+
+  const particles = [];
+
+  // ---------- Spielschleife ----------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+
+    let mx = 0, my = 0;
+    if (joy.active) {
+      const len = Math.hypot(joy.dx, joy.dy);
+      if (len > 6) { const k = Math.min(1, len / 60); mx = joy.dx / len * k; my = joy.dy / len * k; }
+    }
+    if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1;
+    if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
+    const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    if (ml > 0.05) player.angle = Math.atan2(my, mx);
+    player.x = Math.max(20, Math.min(WORLD - 20, player.x + mx * player.speed * dt));
+    player.y = Math.max(20, Math.min(WORLD - 20, player.y + my * player.speed * dt));
+
+    suck(); sell(dt);
+    const atStation = Math.hypot(player.x - station.x, player.y - station.y) <= station.r;
+    if (!atStation && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
+    shopBtn.style.display = atStation && !shopOpen ? 'block' : 'none';
+    if (shopOpen) { const m = '🌙 ' + money + ' Mondtaler'; if (document.getElementById('shopMoney').textContent !== m) renderShop(); }
+    if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) msgEl.style.opacity = 0; }
+
+    // Kamera
+    const camX = player.x - W / 2, camY = player.y - H / 2;
+    ctx.fillStyle = '#05060d'; ctx.fillRect(0, 0, W, H);
+    // Sterne
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 60; i++) { const sx = (i * 97.3 - camX * .1) % W, sy = (i * 53.7 - camY * .1) % H; ctx.fillRect((sx + W) % W, (sy + H) % H, 1.5, 1.5); }
+    ctx.save(); ctx.translate(-camX, -camY);
+    ctx.drawImage(base, 0, 0); ctx.drawImage(dl, 0, 0);
+
+    // Station
+    ctx.fillStyle = 'rgba(90,200,255,.18)';
+    ctx.beginPath(); ctx.arc(station.x, station.y, station.r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#5ac8ff'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#e8ecf5'; ctx.fillRect(station.x - 28, station.y - 22, 56, 40);
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(station.x - 28, station.y - 30, 56, 10);
+    ctx.fillStyle = '#1b2240'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('ANKAUF', station.x, station.y + 4);
+
+    // Partikel (Staub fliegt zum Sauger)
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.t += dt * 4;
+      p.x += (player.x - p.x) * p.t; p.y += (player.y - p.y) * p.t;
+      ctx.fillStyle = 'rgba(120,110,100,' + (1 - p.t) + ')'; ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+      if (p.t >= 1) particles.splice(i, 1);
+    }
+
+    // Saugradius
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(player.x, player.y, tool.radius, 0, 7); ctx.stroke();
+
+    // Spieler (Astronaut mit Zahnbürste)
+    ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle + Math.PI / 2);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(0, -5, 9, 6, 0, 0, 7); ctx.fill(); // Visier
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-3, -player.radius - 12, 6, 12); // Bürste
+    ctx.restore();
+
+    // Pfeil zur Station, wenn Tank voll
+    if (tank >= tankMax) {
+      const a = Math.atan2(station.y - player.y, station.x - player.x);
+      ctx.save(); ctx.translate(player.x + Math.cos(a) * 42, player.y + Math.sin(a) * 42); ctx.rotate(a);
+      ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Joystick anzeigen
+    if (joy.active) {
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(joy.sx, joy.sy, 60, 0, 7); ctx.stroke();
+      const l = Math.min(60, Math.hypot(joy.dx, joy.dy)), an = Math.atan2(joy.dy, joy.dx);
+      ctx.fillStyle = 'rgba(255,255,255,.4)';
+      ctx.beginPath(); ctx.arc(joy.sx + Math.cos(an) * l, joy.sy + Math.sin(an) * l, 24, 0, 7); ctx.fill();
+    }
+
+    // HUD
+    document.getElementById('money').textContent = '🌙 ' + money + ' Mondtaler';
+    document.getElementById('clean').textContent = ((1 - dustLeft / totalDust) * 100).toFixed(2) + '% sauber';
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + tool.name;
+    document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
+
+    requestAnimationFrame(loop);
+  }
+  // ---------- Speichern & Laden ----------
+  const SAVE_KEY = 'mondsauger_save_v1';
+  function packDust() {
+    let s = '';
+    for (let i = 0; i < dust.length; i += 6) {
+      let v = 0;
+      for (let k = 0; k < 6; k++) v = v * 2 + (dust[i + k] || 0);
+      s += String.fromCharCode(48 + v);
+    }
+    return s;
+  }
+  function unpackDust(s) {
+    for (let j = 0; j < s.length; j++) {
+      let v = s.charCodeAt(j) - 48;
+      for (let k = 5; k >= 0; k--) { const i = j * 6 + k; if (i < dust.length) dust[i] = v & 1; v >>= 1; }
+    }
+  }
+  let saveBlocked = false;
+  function save() {
+    if (saveBlocked) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        money, tank, toolLvl, tankLvl, speedLvl, px: player.x, py: player.y, dust: packDust(), t: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function load() {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
+    if (!s) return false;
+    money = s.money | 0; toolLvl = s.toolLvl | 0; tankLvl = s.tankLvl | 0; speedLvl = s.speedLvl | 0;
+    tool = TOOLS[Math.min(toolLvl, TOOLS.length - 1)];
+    tankMax = tankCap(tankLvl); tank = Math.min(s.tank | 0, tankMax);
+    player.speed = speedOf(speedLvl);
+    if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
+    if (s.dust) {
+      unpackDust(s.dust);
+      dustLeft = 0;
+      d.save(); d.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < dust.length; i++) {
+        if (dust[i]) dustLeft++;
+        else d.fillRect((i % N) * CELL, (i / N | 0) * CELL, CELL, CELL);
+      }
+      d.restore();
+    }
+    return true;
+  }
+  const loaded = load();
+  setInterval(save, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  addEventListener('pagehide', save);
+
+  // Spielstand löschen (zweimal tippen zur Sicherheit)
+  const resetBtn = document.getElementById('resetBtn');
+  let resetArmed = false;
+  resetBtn.onclick = () => {
+    if (!resetArmed) { resetArmed = true; resetBtn.textContent = 'Wirklich löschen? Nochmal tippen'; setTimeout(() => { resetArmed = false; resetBtn.textContent = 'Spielstand löschen'; }, 3000); return; }
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    saveBlocked = true;
+    location.reload();
+  };
+
+  say(loaded ? 'Willkommen zurück! 🌙' : 'Zieh mit dem Finger, um zu laufen 👆', 3);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
