@@ -215,28 +215,55 @@
     }
     // feine Körnung des Bodens
     for (let i = 0; i < 6000; i++) { const g = 150 + rnd() * 90 | 0; b.fillStyle = P.grain(g); b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
-    // Krater: Mulde mit Schatten oben links und hellem Rand unten rechts
+    // Krater mit Tiefe: Licht kommt von oben links – Schattensichel innen oben links, heller Innenhang unten rechts,
+    // erhöhter Rand, Auswurf rundherum und bei großen Kratern ein Zentralberg
     for (let i = 0; i < 70; i++) {
       const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + Math.pow(rnd(), 2) * 85;
-      onTile(x0, y0, r * 1.3, (x, y) => {
-        const rim = b.createRadialGradient(x, y, r * .8, x, y, r * 1.25);
-        rim.addColorStop(0, `rgba(${P.rim},.7)`); rim.addColorStop(1, `rgba(${P.rim},0)`);
-        b.fillStyle = rim; b.beginPath(); b.arc(x, y, r * 1.25, 0, 7); b.fill();
-        const bowl = b.createLinearGradient(x - r, y - r, x + r, y + r);
-        bowl.addColorStop(0, `rgba(${P.bowl[0]},.9)`); bowl.addColorStop(.45, `rgba(${P.bowl[1]},.7)`); bowl.addColorStop(.6, `rgba(${P.bowl[2]},.5)`); bowl.addColorStop(1, `rgba(${P.bowl[3]},.75)`);
-        b.fillStyle = bowl; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
-        b.strokeStyle = 'rgba(40,30,30,.35)'; b.lineWidth = Math.max(1, r * .06); b.beginPath(); b.arc(x, y, r, Math.PI * .85, Math.PI * 1.75); b.stroke();
-        b.strokeStyle = 'rgba(255,255,255,.5)'; b.beginPath(); b.arc(x, y, r, Math.PI * -.15, Math.PI * .75); b.stroke();
+      const ej = []; if (r > 30) for (let k = 0; k < r * .9; k++) { const a = rnd() * Math.PI * 2, d = r * (1.15 + Math.pow(rnd(), 2) * 1.1); ej.push([Math.cos(a) * d, Math.sin(a) * d, .8 + rnd() * r * .05, rnd()]); }
+      onTile(x0, y0, r * 2.4, (x, y) => {
+        // Auswurf: helle und dunkle Brocken um den Krater
+        for (const [ex, ey, er, t] of ej) { b.fillStyle = t < .6 ? `rgba(${P.rim},.45)` : `rgba(${P.bowl[0]},.35)`; b.beginPath(); b.arc(x + ex, y + ey, er, 0, 7); b.fill(); }
+        // Schatten des Walls auf dem Boden (unten rechts) und heller Außenwall (oben links)
+        b.strokeStyle = `rgba(${P.bowl[0]},.28)`; b.lineWidth = r * .22; b.beginPath(); b.arc(x + r * .06, y + r * .06, r * 1.1, Math.PI * -.2, Math.PI * .8); b.stroke();
+        const rim = b.createRadialGradient(x, y, r * .85, x, y, r * 1.3);
+        rim.addColorStop(0, `rgba(${P.rim},.8)`); rim.addColorStop(1, `rgba(${P.rim},0)`);
+        b.fillStyle = rim; b.beginPath(); b.arc(x - r * .05, y - r * .05, r * 1.3, 0, 7); b.fill();
+        // Mulde
+        b.save(); b.beginPath(); b.arc(x, y, r, 0, 7); b.clip();
+        b.fillStyle = `rgba(${P.bowl[0]},.8)`; b.fillRect(x - r, y - r, r * 2, r * 2);
+        const lit = b.createLinearGradient(x - r * .6, y - r * .6, x + r, y + r);
+        lit.addColorStop(0, `rgb(${P.bowl[1]})`); lit.addColorStop(.55, `rgb(${P.bowl[2]})`); lit.addColorStop(1, `rgb(${P.bowl[3]})`);
+        // zwei leicht versetzte Flächen = weiche Schattenkante
+        b.globalAlpha = .55; b.fillStyle = lit; b.beginPath(); b.arc(x + r * .16, y + r * .16, r * 1.0, 0, 7); b.fill();
+        b.globalAlpha = 1; b.beginPath(); b.arc(x + r * .3, y + r * .3, r * 1.0, 0, 7); b.fill();
+        if (r > 50) { // Zentralberg
+          const pr = r * .16;
+          b.fillStyle = `rgba(${P.bowl[0]},.55)`; b.beginPath(); b.ellipse(x + pr * .8, y + pr * .9, pr * 1.1, pr * .8, .5, 0, 7); b.fill();
+          const pg = b.createLinearGradient(x - pr, y - pr, x + pr, y + pr); pg.addColorStop(0, `rgb(${P.bowl[3]})`); pg.addColorStop(1, `rgb(${P.bowl[1]})`);
+          b.fillStyle = pg; b.beginPath(); b.ellipse(x, y, pr, pr * .8, .5, 0, 7); b.fill();
+        }
+        b.restore();
+        // Kanten: dunkle Innenkante oben links, helle Lichtkante unten rechts
+        b.lineWidth = Math.max(1, r * .05);
+        b.strokeStyle = `rgba(${P.bowl[0]},.55)`; b.beginPath(); b.arc(x, y, r, Math.PI * .9, Math.PI * 1.65); b.stroke();
+        b.strokeStyle = 'rgba(255,255,255,.6)'; b.beginPath(); b.arc(x, y, r * .97, Math.PI * -.1, Math.PI * .65); b.stroke();
       });
     }
-    // Felsbrocken mit Schatten
+    // Felsbrocken mit Schatten, beleuchteter Oberseite und Kanten
     for (let i = 0; i < 170; i++) {
       const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + Math.pow(rnd(), 3) * 16, n = 6 + (rnd() * 3 | 0);
       const pts = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, rr = r * (.7 + rnd() * .45); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
-      onTile(x0, y0, r * 2, (x, y) => {
-        b.fillStyle = 'rgba(8,4,4,.75)'; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px + r * .7, y + py + r * .8) : b.moveTo(x + px + r * .7, y + py + r * .8)); b.fill();
+      const path = (ox, oy, sc) => { b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(ox + px * sc, oy + py * sc) : b.moveTo(ox + px * sc, oy + py * sc)); b.closePath(); };
+      onTile(x0, y0, r * 2.5, (x, y) => {
+        // langer Schatten nach unten rechts
+        b.fillStyle = 'rgba(8,4,4,.55)'; path(x + r * 1.1, y + r * 1.1, 1.05); b.fill();
+        b.fillStyle = 'rgba(8,4,4,.7)'; path(x + r * .5, y + r * .55, 1); b.fill();
         const rg = b.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, P.rock[0]); rg.addColorStop(1, P.rock[1]);
-        b.fillStyle = rg; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px, y + py) : b.moveTo(x + px, y + py)); b.closePath(); b.fill();
+        b.fillStyle = rg; path(x, y, 1); b.fill();
+        b.save(); path(x, y, 1); b.clip();
+        b.fillStyle = 'rgba(255,255,255,.35)'; path(x - r * .25, y - r * .3, .6); b.fill();
+        b.restore();
+        if (r > 6) { b.strokeStyle = 'rgba(0,0,0,.35)'; b.lineWidth = 1; path(x, y, 1); b.stroke(); }
       });
     }
   }
