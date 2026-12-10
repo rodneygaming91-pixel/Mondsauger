@@ -485,6 +485,8 @@
       desc: '2 Mondsand → 1 Mondziegel, alle 3 Sek.' },
     ofen: { name: 'Schmelzofen', icon: '🔥', cost: 1200, w: 2, h: 2, input: 'sand', output: 'glass', inCap: 30, outCap: 30, ratio: 3, time: 4,
       desc: '3 Mondsand → 1 Mondglas, alle 4 Sek.' },
+    robo: { name: 'Saugroboter', icon: '🤖', cost: 2500, w: 1, h: 1, needTool: 2, max: 5, output: 'dust', outCap: 300,
+      desc: 'Ladestation mit Roboter: saugt langsam in der Nähe und sammelt den Staub hier. Braucht Strom.' },
     garage: { name: 'Garage', icon: '🚗', cost: 1500, w: 3, h: 2, needTool: 2, max: 1,
       desc: 'Hier gibt es Fahrzeuge. Reinfahren öffnet die Garage.' },
     band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
@@ -505,7 +507,7 @@
   const newSt = () => ({ dust: 0, sand: 0, brick: 0, glass: 0, prog: 0, e: 0 });
   // ---------- MK-Stufen (MK1 bis MK5) ----------
   const MK_MAX = 5;
-  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, band: 1 };
+  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, robo: 1, band: 1 };
   const mkOf = b => b.mk || 1;
   const capF = b => Math.pow(2, mkOf(b) - 1);          // Platz: ×2 je Stufe
   const spdF = b => Math.pow(1.5, mkOf(b) - 1);        // Tempo: ×1,5 je Stufe
@@ -744,6 +746,11 @@
     for (const b of buildings) {
       if (b.t === 'band' || b.t === 'garage' || !inBuilding(b, player.x, player.y)) continue;
       const T = BTYPES[b.t], st = b.st;
+      if (b.t === 'robo') { // gesammelten Roboter-Staub in den eigenen Tank nehmen
+        const n = Math.min(st.dust, tankMax - tank);
+        if (n > 0) { st.dust -= n; tank += n; note('🤖 Roboter-Staub eingesammelt'); } else if (st.dust > 0) note('Tank voll');
+        return;
+      }
       // Staub aus dem Tank (Lager und Mühle)
       if (tank > 0 && (b.t === 'lager' || T.input === 'dust')) {
         const free = (b.t === 'lager' ? cap(b) : inCap(b)) - st.dust;
@@ -771,13 +778,13 @@
     }
   }
   // ---------- Strom: Solarfelder machen tagsüber Strom, Akkus speichern ihn, Maschinen und Bänder verbrauchen ihn ----------
-  const PWR = { muehle: 2, presse: 3, ofen: 4, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
+  const PWR = { muehle: 2, presse: 3, ofen: 4, robo: 1, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
   const solarOut = b => BTYPES.solar.power * capF(b), akkuCap = b => BTYPES.akku.store * capF(b);
   function lightAt(b) { // 0 = Nacht, 1 = voller Tag – am Ort des Gebäudes
     const T = BTYPES[b.t], lon = (b.gx + T.w / 2) * BG / WX * Math.PI * 2, lat = (0.5 - (b.gy + T.h / 2) * BG / WY) * Math.PI;
     return Math.max(0, Math.min(1, (Math.cos(lon - sunLon) * Math.cos(lat) + 0.25) / 0.45));
   }
-  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; return b.t === 'band' ? !!b.it : st.prog > 0 || (st[T.input] >= T.ratio && st[T.output] < outCap(b)); };
+  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; if (b.t === 'robo') return !!(b.rob && b.rob.busy); return b.t === 'band' ? !!b.it : st.prog > 0 || (st[T.input] >= T.ratio && st[T.output] < outCap(b)); };
   const pw = { f: 1, gen: 0, use: 0, e: 0, cap: 0, any: false };
   let pwMsgT = 0;
   function runPower(dt) {
@@ -794,6 +801,87 @@
     Object.assign(pw, { gen, use, e: total, cap: cp, any });
     pwMsgT -= dt;
     if (pw.f < .99 && use > 0 && pwMsgT <= 0) { say(gen <= 0 && !e ? '⚡ Kein Strom! Bau ☀️ Solarfelder (und 🔋 Akkus für die Nacht)' : '⚡ Zu wenig Strom – bau mehr ☀️ Solarfelder', 2.5); pwMsgT = 12; }
+  }
+  // ---------- Saugroboter: fahren langsam um ihre Ladestation und saugen ----------
+  const ROBO = { range: 520, radius: 18, speed: 55, tank: 60 }; // bewusst bescheiden
+  const roboTank = b => ROBO.tank * capF(b), roboSpeed = b => ROBO.speed * Math.pow(1.25, mkOf(b) - 1);
+  function cleanAt(x, y, r, max) { // saugt Staub im Kreis weg, liefert die Menge
+    let got = 0;
+    const g0x = Math.floor((x - r) / CELL), g1x = Math.floor((x + r) / CELL);
+    const g0y = Math.max(0, Math.floor((y - r) / CELL)), g1y = Math.min(NY - 1, Math.floor((y + r) / CELL));
+    for (let gy = g0y; gy <= g1y && got < max; gy++) for (let ux = g0x; ux <= g1x && got < max; ux++) {
+      const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
+      if (dust[i] && Math.hypot(ux * CELL + 8 - x, gy * CELL + 8 - y) < r + 4) { dust[i] = 0; dustLeft--; got++; d.clearRect(gx, gy, 1, 1); }
+    }
+    return got;
+  }
+  const dirtyAt = (x, y) => { const gx = ((Math.floor(x / CELL) % NX) + NX) % NX, gy = Math.floor(y / CELL); return gy >= 0 && gy < NY && dust[gy * NX + gx] === 1; };
+  function runRobots(dt) {
+    for (const b of buildings) {
+      if (b.t !== 'robo') continue;
+      const hx = b.gx * BG + BG / 2, hy = b.gy * BG + BG / 2;
+      const r = b.rob || (b.rob = { x: hx, y: hy + 6, a: Math.PI / 2, load: 0, mode: 'home', tx: 0, ty: 0, wait: 1 + Math.random() * 2, busy: false });
+      const full = b.st.dust >= outCap(b);
+      r.busy = false;
+      if (pw.f < .05) continue; // ohne Strom steht er still
+      const go = (tx, ty, sp) => { const dx = wd(tx - r.x), dy = ty - r.y, dd = Math.hypot(dx, dy); if (dd < 2) return true;
+        const st = Math.min(dd, sp * dt * pw.f); r.a = Math.atan2(dy, dx); r.x = wrap(r.x + dx / dd * st); r.y += dy / dd * st; r.busy = true; return false; };
+      if (r.mode === 'home') {
+        if (r.load > 0) { const n = Math.min(r.load, outCap(b) - b.st.dust); b.st.dust += n; r.load -= n; }
+        if (r.wait > 0) { r.wait -= dt; continue; }
+        if (full || r.load > 0) { r.wait = 2; continue; }
+        // neues Ziel: eine schmutzige Stelle in der Nähe suchen
+        // die nächstgelegene schmutzige Stelle nehmen: so wird um die Station herum Stück für Stück sauber
+        let best = null, bd = 1e9;
+        for (let k = 0; k < 40; k++) {
+          const a = Math.random() * Math.PI * 2, d0 = 50 + Math.random() * ROBO.range, tx = hx + Math.cos(a) * d0, ty = hy + Math.sin(a) * d0;
+          if (d0 < bd && dirtyAt(tx, ty) && !(terr && isWater(tx, ty))) { best = [tx, ty]; bd = d0; }
+        }
+        if (best) { r.tx = wrap(best[0]); r.ty = best[1]; r.mode = 'out'; }
+        if (r.mode === 'home') r.wait = 3;
+      } else if (r.mode === 'out') {
+        if (go(r.tx, r.ty, roboSpeed(b))) r.mode = 'suck';
+        else r.load += cleanAt(r.x, r.y, ROBO.radius * .7, roboTank(b) - r.load);
+        if (r.load >= roboTank(b)) r.mode = 'back';
+      } else if (r.mode === 'suck') { // in kleinen Bögen um das Ziel herum saugen
+        r.busy = true; r.a += dt * 1.6;
+        const nx = r.x + Math.cos(r.a) * roboSpeed(b) * .6 * dt, ny = r.y + Math.sin(r.a) * roboSpeed(b) * .6 * dt;
+        if (!(terr && isWater(nx, ny))) { r.x = wrap(nx); r.y = ny; }
+        r.load += cleanAt(r.x, r.y, ROBO.radius, roboTank(b) - r.load);
+        if (r.load >= roboTank(b) || !dirtyAt(r.x + Math.cos(r.a) * 20, r.y + Math.sin(r.a) * 20) && Math.random() < dt * .8) r.mode = r.load >= roboTank(b) ? 'back' : 'pick';
+      } else if (r.mode === 'pick') { // nächstes Ziel nahebei, sonst heim
+        let ok = false;
+        for (let k = 0; k < 12; k++) { const a = Math.random() * Math.PI * 2, d0 = 30 + Math.random() * 120, tx = r.x + Math.cos(a) * d0, ty = r.y + Math.sin(a) * d0;
+          if (Math.hypot(wd(tx - hx), ty - hy) < ROBO.range && dirtyAt(tx, ty) && !(terr && isWater(tx, ty))) { r.tx = wrap(tx); r.ty = ty; r.mode = 'out'; ok = true; break; } }
+        if (!ok) r.mode = 'back';
+      } else if (r.mode === 'back') {
+        if (go(hx, hy + 6, roboSpeed(b))) { r.mode = 'home'; r.wait = 1.5; }
+      }
+    }
+  }
+  function drawRobots(z) {
+    const t = tGlobal;
+    for (const b of buildings) {
+      if (b.t !== 'robo' || !b.rob) continue;
+      const r = b.rob, x = player.x + wd(r.x - player.x), y = r.y;
+      if (Math.abs(x - player.x) > W / z + 100 || Math.abs(y - player.y) > H / z + 100) continue;
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(0,0,8,.4)'; ctx.beginPath(); ctx.ellipse(sdx * .4, 5, 15, 12, 0, 0, 7); ctx.fill();
+      ctx.rotate(r.a);
+      if (r.busy && r.mode !== 'back') { // drehende Bürsten vorne
+        for (const s of [-1, 1]) { ctx.save(); ctx.translate(9, s * 9); ctx.rotate(t * 14 * s); ctx.strokeStyle = 'rgba(220,220,230,.8)'; ctx.lineWidth = 1.5;
+          for (let k = 0; k < 3; k++) { ctx.rotate(2.1); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(8, 0); ctx.stroke(); } ctx.restore(); }
+      }
+      const g = ctx.createRadialGradient(-4, -5, 2, 0, 0, 15); g.addColorStop(0, '#f2f4f8'); g.addColorStop(1, '#9aa1b2');
+      ctx.fillStyle = g; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -3, 14, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a2f3c'; ctx.fillRect(-14, -3, 28, 4);
+      ctx.fillStyle = '#3a4152'; ctx.beginPath(); ctx.arc(0, -3, 6, 0, 7); ctx.fill();
+      const led = pw.f < .05 ? '#ff5b5b' : r.load >= roboTank(b) * .95 ? '#ffd36b' : '#5be38a';
+      ctx.fillStyle = led; ctx.beginPath(); ctx.arc(9, -3, 2.5, 0, 7); ctx.fill();
+      // Füllstand
+      ctx.strokeStyle = '#5ac8ff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -3, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r.load / roboTank(b)); ctx.stroke();
+      ctx.restore();
+    }
   }
   // Maschinen arbeiten (Mühle: Staub → Sand, Presse: Sand → Ziegel)
   function runMachines(dt) {
@@ -840,6 +928,7 @@
   }
   function pullFrom(b, want) {
     const T = BTYPES[b.t], st = b.st;
+    if (b.t === 'robo') { if ((!want || want === 'dust') && st.dust >= amt('dust')) { st.dust -= amt('dust'); return 'dust'; } return null; }
     if (b.t === 'lager') {
       for (const k of ['glass', 'brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
       return null;
@@ -929,8 +1018,8 @@
     ctx.restore(); ctx.restore();
   }
   // ---------- 3D-Look für Gebäude: Schatten, Vorderwand, erhöhtes Dach ----------
-  const HGT = { lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
-  const WALL = { lager: '#5e4429', garage: '#3f485c', muehle: '#5c5242', presse: '#434e64', ofen: '#4a2f22', akku: '#14171f' };
+  const HGT = { robo: 14, lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
+  const WALL = { robo: '#2c3344', lager: '#5e4429', garage: '#3f485c', muehle: '#5c5242', presse: '#434e64', ofen: '#4a2f22', akku: '#14171f' };
   function drawShell(b, x, y, w, h, H, sg) {
     const ox = sdx / 12 * H * .9, oy = H * .45 * sg;
     // Schatten fällt von der Sonne weg (Verbindung aus Grundfläche und versetzter Fläche)
@@ -1047,6 +1136,15 @@
         ctx.fillStyle = '#9aa3b8'; ctx.fillRect(x + w / 2 - 4, y + 22, 8, 22 + down * 24);
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
         ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      } else if (b.t === 'robo') { // Ladestation
+        ctx.fillStyle = '#596071'; ctx.strokeStyle = '#20242f'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#2a2f3c'; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2 + 4, 16, Math.PI, 0); ctx.fill();
+        const f = Math.min(1, b.st.dust / outCap(b));
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 10, y + 10, w - 20, 6);
+        ctx.fillStyle = '#d9b866'; ctx.fillRect(x + 10, y + 10, (w - 20) * f, 6);
+        ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 14, y + 18); ctx.lineTo(x + w - 14, y + 4); ctx.stroke();
+        const on = pw.f > .05 && (tGlobal % 1) < .5; ctx.fillStyle = on ? '#5be38a' : '#26402f'; ctx.beginPath(); ctx.arc(x + w - 14, y + 4, 3.5, 0, 7); ctx.fill();
       } else if (b.t === 'solar') {
         const L = lightAt(b);
         ctx.fillStyle = '#8b93a6'; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 3;
@@ -1102,7 +1200,8 @@
       if (z > 0.25) {
         ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
         const mkT = UPGRADABLE[b.t] ? 'MK' + mkOf(b) + ' ' : '';
-        const label = b.t === 'solar' ? '☀️ ' + mkT + (solarOut(b) * lightAt(b)).toFixed(1).replace('.', ',') + ' ⚡/s'
+        const label = b.t === 'robo' ? '🤖 ' + mkT + fmtN(b.st.dust) + '/' + fmtN(outCap(b))
+          : b.t === 'solar' ? '☀️ ' + mkT + (solarOut(b) * lightAt(b)).toFixed(1).replace('.', ',') + ' ⚡/s'
           : b.t === 'akku' ? '🔋 ' + mkT + Math.round(100 * (b.st.e || 0) / akkuCap(b)) + '%'
           : b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick + (b.st.glass ? ' · 🔷 ' + b.st.glass : '')
           : T.icon + ' ' + mkT + b.st[T.input] + '/' + inCap(b) + ' ' + (T.input === 'dust' ? 'Staub' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
@@ -1641,7 +1740,7 @@
     }
 
     suck(); pickTrash(); sell(dt);
-    checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
+    checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runRobots(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
     shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
@@ -1981,6 +2080,7 @@
     }
 
     drawBuildings(z);
+    drawRobots(z);
     drawFx(fxDt, z);
 
     // Partikel
