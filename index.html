@@ -831,10 +831,33 @@
     beltMsgT -= dt;
     if (beltMoney > 0 && beltMsgT <= 0) { say('➡️ Band verkauft: +' + fmtN(beltMoney) + ' 🌙', 1.6); beltMoney = 0; beltMsgT = 4; }
   }
+  const BH = 10; // so hoch stehen Fließbänder
+  function beltFoot(b, x, y) { return b.dir % 2 === 0 ? [x, y + 1, BG, BG - 2] : [x + 1, y, BG - 2, BG]; }
+  function drawBeltShadow(b, x, y) {
+    const [fx, fy, fw, fh] = beltFoot(b, x, y), sg = flip ? -1 : 1;
+    ctx.fillStyle = 'rgba(0,0,8,.35)'; ctx.fillRect(fx + sdx / 12 * BH * 1.2, fy + BH * .6 * sg, fw, fh);
+  }
   function drawBelt(b, x, y) {
+    const [fx, fy, fw, fh] = beltFoot(b, x, y), sg = flip ? -1 : 1, wy = sg > 0 ? fy + fh - BH : fy;
+    // Unterbau: Seitenträger und Stützbeine
+    ctx.fillStyle = '#1a1e28'; ctx.fillRect(fx, wy, fw, 5);
+    ctx.fillStyle = '#3a4152'; ctx.fillRect(fx + 2, wy + 1, fw - 4, 2);
+    ctx.fillStyle = '#20242f';
+    if (b.dir % 2 === 0) { ctx.fillRect(fx + 8, wy, 5, BH); ctx.fillRect(fx + fw - 13, wy, 5, BH); }
+    else ctx.fillRect(fx + fw / 2 - 3, wy, 6, BH);
+    ctx.save(); ctx.translate(0, -BH * sg);
     ctx.save(); ctx.translate(x + BG / 2, y + BG / 2); ctx.rotate(b.dir * Math.PI / 2);
     ctx.fillStyle = '#2b3242'; ctx.fillRect(-32, -26, 64, 52);
-    ctx.fillStyle = MK_COL[mkOf(b)]; ctx.fillRect(-32, -31, 64, 6); ctx.fillRect(-32, 25, 64, 6);
+    // Querleisten des Gurts laufen mit
+    { const so = pw.f < .05 ? 0 : (tGlobal * bSpeed(b) * 64) % 16; ctx.fillStyle = 'rgba(255,255,255,.06)';
+      for (let k = -1; k < 5; k++) ctx.fillRect(-32 + so + k * 16, -26, 7, 52); }
+    // Geländer links und rechts mit Glanzkante
+    for (const ry of [-31, 25]) {
+      ctx.fillStyle = MK_COL[mkOf(b)]; ctx.fillRect(-32, ry, 64, 6);
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-32, ry, 64, 2);
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-32, ry + 5, 64, 1.5);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-32, -25, 64, 3);
     { const ph = ((tGlobal * 2 + (b.gx + b.gy) * .25) % 1); ctx.fillStyle = ph < .3 ? '#7dffb0' : '#2b5a3d'; ctx.fillRect(-28, -30, 4, 4); ctx.fillRect(-28, 26, 4, 4); }
     ctx.save(); ctx.beginPath(); ctx.rect(-32, -26, 64, 52); ctx.clip();
     ctx.strokeStyle = 'rgba(255,211,107,.6)'; ctx.lineWidth = 4;
@@ -843,6 +866,7 @@
     ctx.restore();
     if (b.it) {
       const ix = (b.it.p - 0.5) * 64;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(ix + 3, 5, 13, 7, 0, 0, 7); ctx.fill();
       if (b.it.k === 'dust') {
         ctx.fillStyle = '#8f877c'; ctx.strokeStyle = '#4a443c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ix, 0, 12, 0, 7); ctx.fill(); ctx.stroke();
@@ -863,7 +887,7 @@
         ctx.beginPath(); ctx.moveTo(ix - 13, 0); ctx.lineTo(ix + 13, 0); ctx.moveTo(ix - 3, -8); ctx.lineTo(ix - 3, 0); ctx.moveTo(ix + 5, 0); ctx.lineTo(ix + 5, 8); ctx.stroke();
       }
     }
-    ctx.restore();
+    ctx.restore(); ctx.restore();
   }
   // ---------- 3D-Look für Gebäude: Schatten, Vorderwand, erhöhtes Dach ----------
   const HGT = { lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
@@ -921,7 +945,9 @@
     ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.5; ctx.strokeRect(wx, wy, ww, H);
   }
   function drawBuildings(z) {
-    for (const b of buildings) if (b.t === 'band') drawBelt(b, player.x + wd(b.gx * BG - player.x), b.gy * BG);
+    { const belts = buildings.filter(b => b.t === 'band').sort((a, c) => flip ? c.gy - a.gy : a.gy - c.gy);
+      for (const b of belts) drawBeltShadow(b, player.x + wd(b.gx * BG - player.x), b.gy * BG);
+      for (const b of belts) drawBelt(b, player.x + wd(b.gx * BG - player.x), b.gy * BG); }
     for (const b of buildings) {
       if (b.t === 'band') continue;
       const T = BTYPES[b.t];
