@@ -153,11 +153,11 @@
   // ---------- Planeten: Mond → Mars → Erde. Jeder Planet hat eigenen Boden und eigene Gebäude ----------
   const PLANETS = {
     moon: { size: 1, name: 'Mond', icon: '🌙', on: 'auf dem Mond', around: 'den ganzen Mond', base: 'MONDBASIS', mul: 1, seed: 7, need: null,
-      ground: '#b4b4b6', grain: g => `rgba(${g},${g},${g + 2},.4)`,
+      ground: '#c8cad0', grain: g => `rgba(${g},${g},${g + 2},.4)`,
       rim: '240,240,242', bowl: ['18,18,22', '70,70,76', '165,165,170', '245,245,247'], rock: ['#e6e6e8', '#4a4a50'],
       dust: (g, gx, gy) => [g + 2, g + 1, g], star: true, clean: [214, 214, 228], limb: '230,230,235', glow: '160,190,255' },
     mars: { size: 2, name: 'Mars', icon: '🔴', on: 'auf dem Mars', around: 'den ganzen Mars', base: 'MARSBASIS', mul: 2, seed: 13, need: 'moon',
-      ground: '#c27a52', grain: g => `rgba(${g},${g * .62 | 0},${g * .45 | 0},.4)`,
+      ground: '#d28c62', grain: g => `rgba(${g},${g * .62 | 0},${g * .45 | 0},.4)`,
       rim: '245,190,150', bowl: ['40,14,8', '110,45,25', '200,120,80', '250,200,160'], rock: ['#e3a37a', '#5a2414'],
       // rostroter Staub, an den Polen weißes Eis
       dust: (g, gx, gy) => (gy < NY * .07 || gy > NY * .93) ? [g + 120, g + 125, g + 135] : [Math.min(255, g * 1.35 + 20), g * .62 | 0, g * .42 | 0], star: false,
@@ -1027,7 +1027,7 @@
     for (let y = 0; y < RCY; y++) for (let x = 0; x < RCX; x++) regC[y * RCX + x] = regionAt((x * 4 + sOff) % NX, y * 4);
     for (let i = 0; i < dust.length; i++) {
       const gx = i % NX, gy = (i / NX) | 0, reg = regC[(gy >> 2) * RCX + (gx >> 2)];
-      const g = 52 + reg * 95 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
+      const g = 46 + reg * 78 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
       starMap[i] = 0;
       if (P.star && starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
       else { const c = P.dust(g, gx, gy); px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; }
@@ -1050,6 +1050,7 @@
     }
   }
   const dv = document.createElement('canvas'), dvx = dv.getContext('2d');
+  const de = document.createElement('canvas'), dex = de.getContext('2d'); // Schatten/Kante am Staubrand
   let speckPat = null;
 
   // ---------- Saugen ----------
@@ -1187,7 +1188,7 @@
     if (lm.width !== cv.width || lm.height !== cv.height) { lm.width = cv.width; lm.height = cv.height; }
     lmx.setTransform(1, 0, 0, 1, 0, 0); lmx.globalCompositeOperation = 'source-over';
     lmx.clearRect(0, 0, lm.width, lm.height);
-    lmx.fillStyle = `rgba(4,7,22,${night * .72})`; lmx.fillRect(0, 0, lm.width, lm.height);
+    lmx.fillStyle = `rgba(4,7,22,${night * .62})`; lmx.fillRect(0, 0, lm.width, lm.height);
     wT(lmx);
     lmx.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a = 1) => { const g = lmx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lmx.fillStyle = g; lmx.beginPath(); lmx.arc(x, y, r, 0, 7); lmx.fill(); };
@@ -1649,7 +1650,17 @@
       }
     }
     if (z > 0.15) { wT(dvx); dvx.globalCompositeOperation = 'source-atop'; dvx.fillStyle = speckPat; dvx.fillRect(x0, yv0, x1 - x0, yv1 - yv0); }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dv, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (z > 0.08) { // dunkler Schatten unten rechts und helle Kante oben links: man sieht genau, wo schon gesaugt ist
+      if (de.width !== dv.width || de.height !== dv.height) { de.width = dv.width; de.height = dv.height; }
+      const o = Math.max(1, Math.round(DPR * Math.min(4, 2 + z * 1.5)));
+      dex.globalCompositeOperation = 'copy'; dex.drawImage(dv, 0, 0);
+      dex.globalCompositeOperation = 'source-in'; dex.fillStyle = 'rgba(0,0,0,.55)'; dex.fillRect(0, 0, de.width, de.height);
+      ctx.drawImage(de, o, o);
+      dex.fillStyle = 'rgba(255,255,255,.35)'; dex.fillRect(0, 0, de.width, de.height);
+      ctx.drawImage(de, -o * .5, -o * .5);
+    }
+    ctx.drawImage(dv, 0, 0);
     if (terr) for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawTerr(tw, ps); } // Wasser obendrauf: weiche Küste
     wT(ctx); ctx.imageSmoothingEnabled = true;
   }
