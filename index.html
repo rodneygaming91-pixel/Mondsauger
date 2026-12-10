@@ -6,25 +6,38 @@
 <title>Mondsauger</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #05060d; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
-  canvas { display: block; }
+  canvas { display: block; touch-action: none; }
   #hud { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; color: #fff; }
-  .pill { background: rgba(10,12,30,.75); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 17px; }
+  .pill { background: rgba(10,12,30,.75); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 16px; white-space: nowrap; }
   #tankWrap { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 18px); left: 50%; transform: translateX(-50%); width: 70%; max-width: 360px; pointer-events: none; color: #fff; text-align: center; }
   #tankBar { height: 18px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; border: 1px solid rgba(255,255,255,.2); }
   #tankFill { height: 100%; width: 0; background: linear-gradient(90deg, #9aa3b8, #d9dfee); transition: width .1s; }
-  #tankText { font-size: 13px; margin-bottom: 4px; font-weight: 600; }
+  #tankText { font-size: 13px; margin-bottom: 4px; font-weight: 600; text-shadow: 0 1px 3px #000; }
   #shopBtn { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 72px); left: 50%; transform: translateX(-50%); background: #5ac8ff; color: #0b1530; border: none; border-radius: 999px; padding: 12px 28px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 14px rgba(90,200,255,.5); display: none; }
-  #shop { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75%; overflow-y: auto; background: #10142a; border-top: 2px solid #5ac8ff; border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0) + 16px); color: #fff; display: none; z-index: 10; }
-  #shop h2 { margin: 0 0 4px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
-  #shop h3 { margin: 14px 0 6px; font-size: 14px; color: #9fb0d8; text-transform: uppercase; letter-spacing: .05em; }
-  #closeShop { background: none; border: none; color: #fff; font-size: 26px; padding: 0 6px; }
+  #zoomBox { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); display: flex; flex-direction: column; gap: 8px; }
+  #zoomBox button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,12,30,.8); color: #fff; font-size: 22px; font-weight: 800; padding: 0; }
+  #buildBtn { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); background: rgba(10,12,30,.85); color: #fff; border: 1px solid rgba(255,200,90,.6); border-radius: 999px; padding: 10px 16px; font-size: 16px; font-weight: 800; }
+  #placeBar { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0) + 70px); background: rgba(10,12,30,.92); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 10px; color: #fff; display: none; z-index: 9; text-align: center; }
+  #placeBar .row { display: flex; gap: 8px; margin-top: 8px; }
+  #placeBar button { flex: 1; border: none; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 800; }
+  #placeOk { background: #46c06a; color: #062610; } #placeOk:disabled { background: #3a4060; color: #8890aa; }
+  #placeNo { background: #5a3040; color: #ffd6de; }
+  #placeTxt { font-size: 14px; font-weight: 700; }
+  #garageBtn { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 72px); left: 50%; transform: translateX(-50%); background: #ffb347; color: #2a1600; border: none; border-radius: 999px; padding: 12px 28px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 14px rgba(255,179,71,.5); display: none; }
+  #shop, #buildPanel, #garagePanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75%; overflow-y: auto; background: #10142a; border-top: 2px solid #5ac8ff; border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0) + 16px); color: #fff; display: none; z-index: 10; }
+  #garagePanel h2, #buildPanel h2, #shop h2 { margin: 0 0 4px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  #garagePanel h3, #buildPanel h3, #shop h3 { margin: 14px 0 6px; font-size: 14px; color: #9fb0d8; text-transform: uppercase; letter-spacing: .05em; }
+  #closeGarage, #closeBuild, #closeShop { background: none; border: none; color: #fff; font-size: 26px; padding: 0 6px; }
   .item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
   .item .info b { display: block; font-size: 16px; }
   .item .info span { font-size: 13px; color: #b5c0dc; }
   .item button { min-width: 96px; border: none; border-radius: 10px; padding: 10px; font-weight: 800; font-size: 15px; background: #ffd36b; color: #2a1d00; }
   .item button:disabled { background: #3a4060; color: #8890aa; }
   .item button.owned { background: #2f7a4a; color: #d9ffe6; }
-  #msg { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  body.embedded #hud { padding-right: 64px; }
+  #travelFx { position: fixed; inset: 0; z-index: 40; background: #03040a; color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 22px; font-weight: 800; opacity: 0; transition: opacity .5s; }
+  #msg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; width: max-content; max-width: 86vw; text-align: center; }
+  #money.up { color: #ffd36b; }
 </style>
 </head>
 <body>
@@ -34,12 +47,45 @@
   <div class="pill" id="clean">0% sauber</div>
 </div>
 <div id="msg"></div>
+<div id="travelFx"></div>
+<div id="zoomBox">
+  <button id="zIn" type="button" aria-label="Reinzoomen">＋</button>
+  <button id="zOut" type="button" aria-label="Rauszoomen">－</button>
+  <button id="zAll" type="button" aria-label="Ganzer Mond" style="font-size:20px">🌍</button>
+</div>
 <button id="shopBtn">🛒 Shop</button>
+<button id="garageBtn" class="gbtn">🚗 Garage</button>
+<div id="garagePanel">
+  <h2><span>🚗 Garage</span><button id="closeGarage">✕</button></h2>
+  <div id="garageMoney" style="color:#ffd36b;font-weight:700"></div>
+  <h3>Fahrzeuge</h3>
+  <div id="garageList"></div>
+</div>
+<button id="buildBtn" type="button">🏗️ Bauen</button>
+<div id="buildPanel">
+  <h2><span>🏗️ Bauen</span><button id="closeBuild">✕</button></h2>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <div><div id="buildMoney" style="color:#ffd36b;font-weight:700"></div>
+    <div style="font-size:12px;color:#b5c0dc">Nur auf sauber gesaugtem Boden</div></div>
+    <span style="display:flex;gap:6px"><button id="upBtn" type="button" style="border:none;border-radius:10px;padding:10px 10px;font-weight:800;font-size:15px;background:#5a4a20;color:#ffe9a8;white-space:nowrap">⬆️ Verbessern</button><button id="delBtn" type="button" style="border:none;border-radius:10px;padding:10px 12px;font-weight:800;font-size:15px;background:#5a3040;color:#ffd6de;white-space:nowrap">🗑️ Abreißen</button></span>
+  </div>
+  <h3>Gebäude</h3>
+  <div id="buildList"></div>
+</div>
+<div id="placeBar">
+  <div id="placeTxt"></div>
+  <button id="placeAuto" type="button" style="display:none;width:100%;margin-top:8px;background:#2f4a7a;color:#dce8ff"></button>
+  <div class="row"><button id="placeNo" type="button">✕ Abbrechen</button><button id="placeOk" type="button">✓ Hier bauen</button></div>
+</div>
 <div id="shop">
   <h2><span>🛒 Station-Shop</span><button id="closeShop">✕</button></h2>
   <div id="shopMoney" style="color:#ffd36b;font-weight:700"></div>
+  <h3>🚀 Raumhafen</h3>
+  <div id="portList"></div>
   <h3>Werkzeuge</h3>
   <div id="toolList"></div>
+  <h3>Fahrzeuge</h3>
+  <div id="vehList"></div>
   <h3>Verbesserungen</h3>
   <div id="upList"></div>
   <button id="resetBtn" style="margin-top:18px;width:100%;background:none;border:1px solid #6b2c3a;color:#ff8a9a;border-radius:10px;padding:10px;font-size:14px">Spielstand löschen</button>
@@ -50,67 +96,247 @@
 </div>
 <script>
 (() => {
+  try { if (window.self !== window.top) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
   const cv = document.getElementById('c');
   const ctx = cv.getContext('2d');
   let W, H, DPR;
+
+  // ---------- Galaxie-Hintergrund (Bildschirmgröße) ----------
+  const gal = document.createElement('canvas');
+  function buildGalaxy() {
+    gal.width = W * DPR; gal.height = H * DPR;
+    const g = gal.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.fillStyle = '#04050c'; g.fillRect(0, 0, W, H);
+    let sd = 99; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    // Nebel
+    for (const [x, y, rad, col] of [[.2, .25, .55, 'rgba(120,60,200,.22)'], [.85, .7, .6, 'rgba(40,110,220,.2)'], [.6, .1, .35, 'rgba(220,80,150,.12)']]) {
+      const gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, rad * Math.max(W, H));
+      gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }
+    // Spiralgalaxie in der Ferne
+    const cx = W * .78, cy = H * .2, gs = Math.min(W, H) * .22;
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, gs * .5);
+    core.addColorStop(0, 'rgba(255,240,210,.9)'); core.addColorStop(1, 'rgba(255,200,150,0)');
+    g.fillStyle = core; g.beginPath(); g.arc(cx, cy, gs * .5, 0, 7); g.fill();
+    for (let arm = 0; arm < 2; arm++) for (let i = 0; i < 700; i++) {
+      const t = i / 700 * 3.4, a = t * 2.2 + arm * Math.PI, d = gs * .12 + t * gs * .3;
+      const x = cx + Math.cos(a) * d + (r() - .5) * gs * .12, y = cy + Math.sin(a) * d * .45 + (r() - .5) * gs * .07;
+      g.fillStyle = `rgba(${200 + r() * 55 | 0},${190 + r() * 60 | 0},255,${.15 + r() * .5})`;
+      g.fillRect(x, y, 1.2, 1.2);
+    }
+    // Sterne
+    for (let i = 0; i < 380; i++) {
+      const s = r() < .08 ? 2.2 : 1.1;
+      g.fillStyle = `rgba(255,255,255,${.35 + r() * .65})`;
+      g.fillRect(r() * W, r() * H, s, s);
+    }
+  }
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     cv.width = W * DPR; cv.height = H * DPR;
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildGalaxy();
   }
   addEventListener('resize', resize); resize();
 
-  // ---------- Welt ----------
-  const WORLD = 1600, CELL = 16, N = WORLD / CELL;
-  const dust = new Uint8Array(N * N).fill(1);
-  let dustLeft = N * N;
+  // ---------- Welt: 10x so groß, Kugel (rundherum am Äquator umfahrbar, oben/unten die Pole) ----------
+  // Größe hängt vom Planeten ab (Mond: einmal rundherum 16.000, Mars doppelt so groß)
+  const CELL = 16;
+  let WX = 16000, WY = 8000, NX = WX / CELL, NY = WY / CELL;
+  const wd = v => (((v + WX / 2) % WX) + WX) % WX - WX / 2; // kürzester Abstand rundherum
+  const wrap = v => ((v % WX) + WX) % WX;
+  let dust = new Uint8Array(NX * NY).fill(1);
+  let dustLeft = NX * NY;
 
-  // Zufall mit festem Startwert, damit der Mond immer gleich aussieht
+  // ---------- Planeten: Mond → Mars → Erde. Jeder Planet hat eigenen Boden und eigene Gebäude ----------
+  const PLANETS = {
+    moon: { size: 1, name: 'Mond', icon: '🌙', on: 'auf dem Mond', around: 'den ganzen Mond', base: 'MONDBASIS', mul: 1, seed: 7, need: null,
+      ground: '#b4b4b6', grain: g => `rgba(${g},${g},${g + 2},.4)`,
+      rim: '240,240,242', bowl: ['18,18,22', '70,70,76', '165,165,170', '245,245,247'], rock: ['#e6e6e8', '#4a4a50'],
+      dust: (g, gx, gy) => [g + 2, g + 1, g], star: true, clean: [214, 214, 228], limb: '230,230,235', glow: '160,190,255' },
+    mars: { size: 2, name: 'Mars', icon: '🔴', on: 'auf dem Mars', around: 'den ganzen Mars', base: 'MARSBASIS', mul: 2, seed: 13, need: 'moon',
+      ground: '#c27a52', grain: g => `rgba(${g},${g * .62 | 0},${g * .45 | 0},.4)`,
+      rim: '245,190,150', bowl: ['40,14,8', '110,45,25', '200,120,80', '250,200,160'], rock: ['#e3a37a', '#5a2414'],
+      // rostroter Staub, an den Polen weißes Eis
+      dust: (g, gx, gy) => (gy < NY * .07 || gy > NY * .93) ? [g + 120, g + 125, g + 135] : [Math.min(255, g * 1.35 + 20), g * .62 | 0, g * .42 | 0], star: false,
+      clean: [214, 140, 100], limb: '255,170,120', glow: '255,150,100' },
+    // Erde: gut 3,7-mal so groß wie der Mond, mit Ozeanen, Wiesen, Wüsten, Schnee – und Dreck und Müll zum Aufräumen
+    earth: { size: 3.7, name: 'Erde', icon: '🌍', on: 'auf der Erde', around: 'die ganze Erde', base: 'ERDBASIS', mul: 4, seed: 21, need: 'mars', earth: true,
+      ground: '#5f9140', grain: g => `rgba(${g * .45 | 0},${g * .8 | 0},${g * .35 | 0},.45)`,
+      rim: '0,0,0', bowl: ['0,0,0', '0,0,0', '0,0,0', '0,0,0'], rock: ['#c9c9c4', '#55554f'],
+      dust: (g, gx, gy) => [g * .75 + 40 | 0, g * .55 + 22 | 0, g * .35 + 10 | 0], star: false,
+      clean: [96, 150, 70], limb: '170,210,255', glow: '110,170,255' },
+  };
+  let planet = 'moon', P = PLANETS.moon;
+  let planetDone = {}, otherPlanets = {};
+
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Saubere Mondoberfläche (darunter)
+  // Saubere Oberfläche als nahtlose Kachel (1600 x 1600), wird wiederholt
+  const TILE = 1600;
   const base = document.createElement('canvas');
-  base.width = base.height = WORLD;
+  base.width = base.height = TILE;
   const b = base.getContext('2d');
-  b.fillStyle = '#c9ccd6'; b.fillRect(0, 0, WORLD, WORLD);
-  for (let i = 0; i < 90; i++) {
-    const x = rnd() * WORLD, y = rnd() * WORLD, r = 10 + rnd() * 60;
-    b.fillStyle = 'rgba(120,125,140,.35)';
-    b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
-    b.fillStyle = 'rgba(255,255,255,.35)';
-    b.beginPath(); b.arc(x - r * .15, y - r * .15, r * .8, 0, 7); b.fill();
-  }
-
-  // Staubschicht (darüber) – wird beim Saugen weggeradiert
-  const dl = document.createElement('canvas');
-  dl.width = dl.height = WORLD;
-  const d = dl.getContext('2d');
-  d.fillStyle = '#6f6a63'; d.fillRect(0, 0, WORLD, WORLD);
-  for (let i = 0; i < 9000; i++) {
-    const g = 80 + rnd() * 50 | 0;
-    d.fillStyle = `rgba(${g},${g - 6},${g - 12},.6)`;
-    d.fillRect(rnd() * WORLD, rnd() * WORLD, 2 + rnd() * 5, 2 + rnd() * 5);
-  }
-
-  // Station in der Mitte: dort ist kein Staub
-  const station = { x: WORLD / 2, y: WORLD / 2, r: 70 };
-  function clearArea(cx, cy, r) {
-    d.save(); d.globalCompositeOperation = 'destination-out';
-    d.beginPath(); d.arc(cx, cy, r, 0, 7); d.fill(); d.restore();
-  }
-  clearArea(station.x, station.y, station.r + 20);
-  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
-    if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < station.r + 20) {
-      dust[gy * N + gx] = 0; dustLeft--;
+  const onTile = (x0, y0, r, fn) => { for (const ox of [-TILE, 0, TILE]) for (const oy of [-TILE, 0, TILE]) { const x = x0 + ox, y = y0 + oy; if (x + r < 0 || x - r > TILE || y + r < 0 || y - r > TILE) continue; fn(x, y); } };
+  function buildBase() {
+    seed = P.seed;
+    b.fillStyle = P.ground; b.fillRect(0, 0, TILE, TILE);
+    if (P.earth) {
+      for (let i = 0; i < 9000; i++) { const g = 120 + rnd() * 120 | 0; b.fillStyle = P.grain(g); b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 2, 2 + rnd() * 4); }
+      for (let i = 0; i < 120; i++) { // Büsche
+        const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + rnd() * 18;
+        onTile(x0, y0, r * 2, (x, y) => {
+          b.fillStyle = 'rgba(10,30,5,.45)'; b.beginPath(); b.arc(x + r * .5, y + r * .6, r, 0, 7); b.fill();
+          for (let k = 0; k < 5; k++) { const a = k * 1.3, rr = r * (.5 + (k % 3) * .15); const g = b.createRadialGradient(x + Math.cos(a) * r * .4 - rr * .3, y + Math.sin(a) * r * .4 - rr * .3, 1, x + Math.cos(a) * r * .4, y + Math.sin(a) * r * .4, rr);
+            g.addColorStop(0, '#8fd060'); g.addColorStop(1, '#2f6a22'); b.fillStyle = g; b.beginPath(); b.arc(x + Math.cos(a) * r * .4, y + Math.sin(a) * r * .4, rr, 0, 7); b.fill(); }
+        });
+      }
+      for (let i = 0; i < 500; i++) { // Blumen
+        const x = rnd() * TILE, y = rnd() * TILE, c = ['#ffffff', '#ffe066', '#ff7aa8', '#b18cff'][rnd() * 4 | 0];
+        b.fillStyle = c; b.beginPath(); b.arc(x, y, 2 + rnd() * 1.5, 0, 7); b.fill();
+      }
+      for (let i = 0; i < 80; i++) { // kleine Steine
+        const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + rnd() * 7;
+        onTile(x0, y0, r * 2, (x, y) => { b.fillStyle = 'rgba(0,0,0,.35)'; b.beginPath(); b.ellipse(x + r * .4, y + r * .5, r, r * .8, 0, 0, 7); b.fill();
+          const g = b.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, P.rock[0]); g.addColorStop(1, P.rock[1]); b.fillStyle = g; b.beginPath(); b.ellipse(x, y, r, r * .8, .3, 0, 7); b.fill(); });
+      }
+      return;
+    }
+    // feine Körnung des Bodens
+    for (let i = 0; i < 6000; i++) { const g = 150 + rnd() * 90 | 0; b.fillStyle = P.grain(g); b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
+    // Krater: Mulde mit Schatten oben links und hellem Rand unten rechts
+    for (let i = 0; i < 70; i++) {
+      const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + Math.pow(rnd(), 2) * 85;
+      onTile(x0, y0, r * 1.3, (x, y) => {
+        const rim = b.createRadialGradient(x, y, r * .8, x, y, r * 1.25);
+        rim.addColorStop(0, `rgba(${P.rim},.7)`); rim.addColorStop(1, `rgba(${P.rim},0)`);
+        b.fillStyle = rim; b.beginPath(); b.arc(x, y, r * 1.25, 0, 7); b.fill();
+        const bowl = b.createLinearGradient(x - r, y - r, x + r, y + r);
+        bowl.addColorStop(0, `rgba(${P.bowl[0]},.9)`); bowl.addColorStop(.45, `rgba(${P.bowl[1]},.7)`); bowl.addColorStop(.6, `rgba(${P.bowl[2]},.5)`); bowl.addColorStop(1, `rgba(${P.bowl[3]},.75)`);
+        b.fillStyle = bowl; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
+        b.strokeStyle = 'rgba(40,30,30,.35)'; b.lineWidth = Math.max(1, r * .06); b.beginPath(); b.arc(x, y, r, Math.PI * .85, Math.PI * 1.75); b.stroke();
+        b.strokeStyle = 'rgba(255,255,255,.5)'; b.beginPath(); b.arc(x, y, r, Math.PI * -.15, Math.PI * .75); b.stroke();
+      });
+    }
+    // Felsbrocken mit Schatten
+    for (let i = 0; i < 170; i++) {
+      const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + Math.pow(rnd(), 3) * 16, n = 6 + (rnd() * 3 | 0);
+      const pts = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, rr = r * (.7 + rnd() * .45); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+      onTile(x0, y0, r * 2, (x, y) => {
+        b.fillStyle = 'rgba(8,4,4,.75)'; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px + r * .7, y + py + r * .8) : b.moveTo(x + px + r * .7, y + py + r * .8)); b.fill();
+        const rg = b.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, P.rock[0]); rg.addColorStop(1, P.rock[1]);
+        b.fillStyle = rg; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px, y + py) : b.moveTo(x + px, y + py)); b.closePath(); b.fill();
+      });
     }
   }
-  const totalDust = dustLeft;
+  buildBase();
 
-  // ---------- Spieler ----------
-  const player = { x: WORLD / 2, y: WORLD / 2 + 110, speed: 170, radius: 16, angle: -Math.PI / 2 };
+  // Gebiete auf dem Mond (wiederholt sich rundherum)
+  function vnoise(x, y, S, sd) {
+    const cx = NX / S, gx = Math.floor(x / S), gy = Math.floor(y / S), fx = x / S - gx, fy = y / S - gy;
+    const h = (a, c) => { let n = (((a % cx) + cx) % cx) * 374761393 + c * 668265263 + sd * 1442695; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+    const sm = t => t * t * (3 - 2 * t), u = sm(fx), v = sm(fy);
+    return (h(gx, gy) * (1 - u) + h(gx + 1, gy) * u) * (1 - v) + (h(gx, gy + 1) * (1 - u) + h(gx + 1, gy + 1) * u) * v;
+  }
+  // -1 = Mare (dunkel), +1 = Hochland (hell); star = Sternenstaub-Feld
+  const regionAt = (gx, gy) => vnoise(gx, gy, 100, 1) * .65 + vnoise(gx, gy, 50, 2) * .35;
+  const starAt = (gx, gy) => vnoise(gx, gy, 25, 3) > .8 && vnoise(gx, gy, 100, 4) > .55;
+  let starMap = new Uint8Array(NX * NY); // wird beim Aufbau der Staubschicht gefüllt
+  let dustShade = new Uint8Array(NX * NY);
+
+  // Gelände (nur Erde): grobe Karte, 1 Feld = 4 x 4 Staubfelder. 0 Wiese, 1 Wüste, 2 Schnee, 3 Wasser
+  let terr = null, landC = null, TNX = 0, TNY = 0;
+  const tc = document.createElement('canvas'); // Farbschicht für Wüste und Schnee (unter dem Dreck)
+  const tw = document.createElement('canvas'); // Wasser (über dem Dreck, damit die Küste weich ist)
+  function genTerrain() {
+    terr = null;
+    if (!P.earth) return;
+    TNX = NX / 4; TNY = Math.ceil(NY / 4); terr = new Uint8Array(TNX * TNY); landC = new Float32Array(TNX * TNY);
+    tc.width = tw.width = TNX; tc.height = tw.height = TNY;
+    const tx = tc.getContext('2d'), img = tx.createImageData(TNX, TNY), px = img.data;
+    const twx = tw.getContext('2d'), wimg = twx.createImageData(TNX, TNY), wp = wimg.data;
+    for (let y = 0; y < TNY; y++) for (let x = 0; x < TNX; x++) {
+      const gx = x * 4, gy = y * 4, lat = Math.abs(y / TNY - .5) * 2; // 0 Äquator, 1 Pol
+      let land = vnoise(gx, gy, 370, 5) * .55 + vnoise(gx, gy, 185, 6) * .3 + vnoise(gx, gy, 74, 7) * .15;
+      const dS = Math.hypot(wd(gx * CELL - station.x), gy * CELL - station.y);
+      if (dS < 2500) land += (1 - dS / 2500) * .5; // die Basis steht auf einem Kontinent
+      if (lat > .82) land = Math.max(land, .62); // Polkappen sind Eis-Land
+      landC[y * TNX + x] = land;
+      let t = 0;
+      if (lat > .82) t = 2;
+      else if (land < .5) t = 3;
+      else if (lat > .12 && lat < .45 && vnoise(gx, gy, 185, 8) > .58) t = 1;
+      terr[y * TNX + x] = t;
+      const o = (y * TNX + x) * 4;
+      // Wasser mit weichem Rand: die Küstenlinie liegt genau dort, wo das Land unter 0,5 fällt
+      const wa = Math.max(0, Math.min(1, (.5 - land) * 14 + .5));
+      if (wa > 0) { const deep = Math.max(0, Math.min(1, (.5 - land) * 6)); wp[o] = 30 - deep * 15; wp[o + 1] = 95 - deep * 45; wp[o + 2] = 175 - deep * 40; wp[o + 3] = wa * 255; }
+      if (t === 3) px[o + 3] = 0;
+      else if (t === 1) { px[o] = 226; px[o + 1] = 196; px[o + 2] = 130; px[o + 3] = 215; }
+      else if (t === 2) { px[o] = 238; px[o + 1] = 243; px[o + 2] = 250; px[o + 3] = 235; }
+      else px[o + 3] = 0;
+    }
+    tx.putImageData(img, 0, 0); twx.putImageData(wimg, 0, 0);
+  }
+  const terrAt = (x, y) => { if (!terr) return 0; const tx = ((Math.floor(wrap(x) / CELL / 4) % TNX) + TNX) % TNX, ty = Math.max(0, Math.min(TNY - 1, Math.floor(y / CELL / 4))); return terr[ty * TNX + tx]; };
+  // Land-Wert an jeder Stelle (weich zwischen den groben Feldern) – unter 0,5 ist Wasser
+  function landAt(x, y) {
+    const fx = wrap(x) / (CELL * 4) - .5, fy = Math.max(0, Math.min(TNY - 1.001, y / (CELL * 4) - .5));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
+    const i0 = ((x0 % TNX) + TNX) % TNX, i1 = (i0 + 1) % TNX, j1 = Math.min(TNY - 1, y0 + 1);
+    return (landC[y0 * TNX + i0] * (1 - ax) + landC[y0 * TNX + i1] * ax) * (1 - ay) + (landC[j1 * TNX + i0] * (1 - ax) + landC[j1 * TNX + i1] * ax) * ay;
+  }
+  const isWater = (x, y) => !!landC && landAt(x, y) < .5;
+  // Müll (nur Erde): Flaschen, Dosen, Tüten und Reifen, verteilt in Blöcken von 48 x 48 Feldern
+  const TB = 32;
+  let trashX = null, trashY = null, trashT = null, trashGot = null, trashBlocks = null, TBX = 0, TBY = 0, trashLeft = 0;
+  function initTrash() {
+    trashX = trashGot = trashBlocks = null; trashLeft = 0;
+    if (!P.earth) return;
+    let sd = 77; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    TBX = Math.ceil(NX / TB); TBY = Math.ceil(NY / TB);
+    const xs = [], ys = [], ts = []; trashBlocks = new Array(TBX * TBY);
+    for (let by = 0; by < TBY; by++) for (let bx = 0; bx < TBX; bx++) {
+      const list = [], n = r() < .3 ? 0 : 1 + (r() * 3 | 0);
+      for (let k = 0; k < n; k++) {
+        const x = (bx * TB + r() * TB) * CELL, y = (by * TB + r() * TB) * CELL, t = r() * 4 | 0;
+        if (y >= WY - 20 || x >= WX || isWater(x, y) || Math.hypot(wd(x - station.x), y - station.y) < BASE_R + 40) continue;
+        list.push(xs.length); xs.push(x); ys.push(y); ts.push(t);
+      }
+      trashBlocks[by * TBX + bx] = list;
+    }
+    trashX = Float32Array.from(xs); trashY = Float32Array.from(ys); trashT = Uint8Array.from(ts); trashGot = new Uint8Array(xs.length); trashLeft = xs.length;
+  }
+
+  // Station am Äquator
+  const station = { x: WX / 2, y: WY / 2, r: 70 };
+  const BASE_R = 110; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
+  function clearBaseArea() {
+    for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
+      for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
+        if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
+  }
+  const countDust = () => { let n = 0; for (let i = 0; i < dust.length; i++) n += dust[i]; return n; };
+  clearBaseArea(); dustLeft = countDust();
+  let totalDust = dustLeft;
+  // Planeten-Größe setzen: alles wird frisch und staubig angelegt
+  function setSize(sz) {
+    WX = 16000 * sz; WY = 8000 * sz; NX = WX / CELL; NY = WY / CELL; GNX = WX / BG; GNY = WY / BG;
+    dust = new Uint8Array(NX * NY).fill(1); starMap = new Uint8Array(NX * NY); dustShade = new Uint8Array(NX * NY);
+    station.x = WX / 2; station.y = WY / 2;
+    genTerrain();
+    if (terr) for (let gy = 0; gy < NY; gy++) for (let gx = 0; gx < NX; gx++) if (landAt(gx * CELL + 8, gy * CELL + 8) < .5) dust[gy * NX + gx] = 0; // im Wasser liegt kein Dreck
+    initTrash();
+    clearBaseArea(); totalDust = dustLeft = countDust();
+  }
+  const cleanPct = () => (1 - dustLeft / totalDust) * 100;
+  const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig
+
+  // ---------- Spieler & Ausrüstung ----------
+  const player = { x: WX / 2, y: WY / 2 + 150, speed: 170, radius: 16, angle: -Math.PI / 2 };
   const TOOLS = [
     { name: 'Zahnbürste', icon: '🪥', radius: 14, cost: 0 },
     { name: 'Besen', icon: '🧹', radius: 26, cost: 80 },
@@ -120,16 +346,40 @@
   let toolLvl = 0, tankLvl = 0, speedLvl = 0;
   let tool = TOOLS[0];
   let tank = 0, tankMax = 50, money = 0;
+  let waterMsgT = 0;
+  let laps = 0, travelX = 0, travelY = 0, flip = 0; // flip: nach Fahrt über einen Pol ist die Ansicht gedreht
   const tankCap = l => Math.round(50 * Math.pow(1.6, l));
   const tankCost = l => Math.round(30 * Math.pow(2, l));
   const speedOf = l => 170 + 25 * l;
   const speedCost = l => Math.round(50 * Math.pow(1.8, l));
   const MAX_UP = 10;
+  // Fahrzeuge gibt es in der Garage
+  const VEH = {
+    buggy: { name: 'Mond-Buggy', icon: '🛻', radius: 55, cost: 1500, speedMul: 1.3, tankMul: 1.5, desc: 'Klein und flink' },
+    rover: { name: 'Mond-Rover', icon: '🛞', radius: 90, cost: 3000, speedMul: 1.5, tankMul: 2, desc: 'Breite Saugdüse, doppelter Tank' },
+    truck: { name: 'Saug-Laster', icon: '🚛', radius: 120, cost: 12000, speedMul: 1.2, tankMul: 5, desc: 'Riesiger Tank, etwas langsamer' },
+    hover: { name: 'Schwebe-Sauger', icon: '🛸', radius: 150, cost: 40000, speedMul: 2.2, tankMul: 3, desc: 'Schwebt, sehr schnell und sehr breit' },
+  };
+  const nozzleDist = () => ({ buggy: 30, rover: 40, truck: 62, hover: 0 })[vehId] ?? 26;
+  let owned = {}, vehId = null;
+  const veh = () => vehId ? VEH[vehId] : null;
+  let hasRover = false; // sitzt gerade in einem Fahrzeug
+  const curRadius = () => veh() ? Math.max(veh().radius, tool.radius) : tool.radius;
+  function recalc() {
+    const v = veh(); hasRover = !!v;
+    tankMax = Math.round(tankCap(tankLvl) * (v ? v.tankMul : 1));
+    player.speed = speedOf(speedLvl) * (v ? v.speedMul : 1);
+  }
+
+  // ---------- Meldungen ----------
+  const msgEl = document.getElementById('msg');
+  let msgTimer = 0;
+  function say(t, sec = 1.5) { msgEl.textContent = t; msgEl.style.opacity = 1; msgTimer = sec; }
 
   // ---------- Shop ----------
   const shopEl = document.getElementById('shop'), shopBtn = document.getElementById('shopBtn');
   let shopOpen = false;
-  shopBtn.onclick = () => { shopOpen = true; shopEl.style.display = 'block'; shopBtn.style.display = 'none'; renderShop(); };
+  shopBtn.onclick = () => { buildPanel.style.display = 'none'; garagePanel.style.display = 'none'; garageOpen = false; shopOpen = true; shopEl.style.display = 'block'; shopBtn.style.display = 'none'; renderShop(); };
   document.getElementById('closeShop').onclick = () => { shopOpen = false; shopEl.style.display = 'none'; };
   function row(icon, title, desc, label, enabled, owned, onBuy) {
     const r = document.createElement('div'); r.className = 'item';
@@ -139,7 +389,21 @@
     bt.onclick = () => { onBuy(); renderShop(); };
     r.appendChild(bt); return r;
   }
+  function renderPort() {
+    const pl = document.getElementById('portList'); pl.innerHTML = '';
+    const pctTxt = v => v.toFixed(1).replace('.', ',') + ' %';
+    for (const [id, Q] of Object.entries(PLANETS)) {
+      const here = id === planet, open = !Q.need || planetDone[Q.need];
+      let desc, label, ok = false;
+      if (here) { desc = 'Du bist hier · ' + pctTxt(cleanPct()) + ' sauber · Preise ×' + Q.mul; label = 'Hier'; }
+      else if (Q.soon && open) { desc = '🛠️ Kommt im nächsten Update'; label = 'Bald'; }
+      else if (!open) { desc = '🔒 Erst ' + PLANETS[Q.need].name + ' zu ' + DONE_PCT + ' % sauber saugen' + (Q.need === planet ? ' (jetzt ' + pctTxt(cleanPct()) + ')' : ''); label = '🔒'; }
+      else { const o = otherPlanets[id]; desc = 'Preise ×' + Q.mul + (o ? ' · ' + pctTxt(o.pct || 0) + ' sauber' : ' · noch unberührt'); label = '🚀 Fliegen'; ok = true; }
+      pl.appendChild(row(Q.icon, Q.name + (planetDone[id] ? ' ✅' : ''), desc, label, ok, here, () => flyTo(id)));
+    }
+  }
   function renderShop() {
+    renderPort();
     document.getElementById('shopMoney').textContent = '🌙 ' + money + ' Mondtaler';
     const tl = document.getElementById('toolList'); tl.innerHTML = '';
     TOOLS.forEach((t, i) => {
@@ -149,68 +413,914 @@
         money -= t.cost; toolLvl = i; tool = t; say(t.icon + ' ' + t.name + ' gekauft!');
       }));
     });
+    document.getElementById('vehList').innerHTML = '<div style="font-size:13px;color:#b5c0dc;padding:4px 2px 8px">🚗 Fahrzeuge gibt es jetzt in der <b>Garage</b>. Bauen kannst du sie unter 🏗️ Bauen, sobald du den Staubsauger hast.</div>';
     const ul = document.getElementById('upList'); ul.innerHTML = '';
     const tMax = tankLvl >= MAX_UP, sMax = speedLvl >= MAX_UP;
-    ul.appendChild(row('🛢️', 'Größerer Tank (Stufe ' + tankLvl + ')', tMax ? 'Maximal: ' + tankMax : tankMax + ' → ' + tankCap(tankLvl + 1),
+    ul.appendChild(row('🛢️', 'Größerer Tank (Stufe ' + tankLvl + ')', tMax ? 'Maximal: ' + tankMax : tankMax + ' → ' + Math.round(tankCap(tankLvl + 1) * (veh() ? veh().tankMul : 1)),
       tMax ? 'MAX' : tankCost(tankLvl) + ' 🌙', !tMax && money >= tankCost(tankLvl), tMax, () => {
-        money -= tankCost(tankLvl); tankLvl++; tankMax = tankCap(tankLvl);
+        money -= tankCost(tankLvl); tankLvl++; recalc();
       }));
-    ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + speedOf(speedLvl) + ' → ' + speedOf(speedLvl + 1),
+    ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + Math.round(player.speed) + ' → ' + Math.round(speedOf(speedLvl + 1) * (veh() ? veh().speedMul : 1)),
       sMax ? 'MAX' : speedCost(speedLvl) + ' 🌙', !sMax && money >= speedCost(speedLvl), sMax, () => {
-        money -= speedCost(speedLvl); speedLvl++; player.speed = speedOf(speedLvl);
+        money -= speedCost(speedLvl); speedLvl++; recalc();
       }));
   }
 
-  // ---------- Steuerung (Finger ziehen = Joystick) ----------
-  const joy = { active: false, sx: 0, sy: 0, dx: 0, dy: 0 };
-  cv.addEventListener('pointerdown', e => { joy.active = true; joy.sx = e.clientX; joy.sy = e.clientY; joy.dx = joy.dy = 0; });
-  addEventListener('pointermove', e => { if (joy.active) { joy.dx = e.clientX - joy.sx; joy.dy = e.clientY - joy.sy; } });
-  addEventListener('pointerup', () => { joy.active = false; joy.dx = joy.dy = 0; });
-  addEventListener('pointercancel', () => { joy.active = false; joy.dx = joy.dy = 0; });
-  const keys = {};
-  addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-  addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+  // ---------- Gebäude: Lager, Presse, Fließband ----------
+  const BG = 64; let GNX = WX / BG, GNY = WY / BG;
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1]; // Richtung: 0 rechts, 1 runter, 2 links, 3 hoch
+  const PACK = 10; // ein Staubsack auf dem Band = 10 Mondstaub
+  const BTYPES = {
+    lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, itemMax: 100,
+      desc: '1.000 Staub, je 100 Sand & Ziegel. Reinfahren lagert ein.' },
+    muehle: { name: 'Mühle', icon: '⚙️', cost: 400, w: 2, h: 2, input: 'dust', output: 'sand', inCap: 200, outCap: 50, ratio: 10, time: 2,
+      desc: '10 Mondstaub → 1 Mondsand, alle 2 Sek.' },
+    presse: { name: 'Presse', icon: '🏭', cost: 800, w: 2, h: 2, input: 'sand', output: 'brick', inCap: 20, outCap: 30, ratio: 2, time: 3,
+      desc: '2 Mondsand → 1 Mondziegel, alle 3 Sek.' },
+    garage: { name: 'Garage', icon: '🚗', cost: 1500, w: 3, h: 2, needTool: 2, max: 1,
+      desc: 'Hier gibt es Fahrzeuge. Reinfahren öffnet die Garage.' },
+    band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
+      desc: 'Läuft in Fahrtrichtung, zieht aus Lager/Presse dahinter.' },
+  };
+  let buildings = [];
+  // Herstellung: Mondstaub → Mondsand (Mühle) → Mondziegel (Presse)
+  const ITEMS = {
+    dust: { name: 'Mondstaub', icon: '🌫️', price: PACK },   // ein Staubsack (10 Staub) = 10 Taler
+    sand: { name: 'Mondsand', icon: '🟨', price: 15 },       // aus 10 Staub
+    brick: { name: 'Mondziegel', icon: '🧱', price: 45 },    // aus 2 Sand
+    trash: { name: 'Müll', icon: '🗑️', price: 20 },          // nur auf der Erde
+  };
+  let carry = { sand: 0, brick: 0, trash: 0 };
+  const carryCap = () => Math.max(10, Math.ceil(tankMax / 10));
+  const carryN = () => carry.sand + carry.brick + (carry.trash || 0);
+  const newSt = () => ({ dust: 0, sand: 0, brick: 0, prog: 0 });
+  // ---------- MK-Stufen (MK1 bis MK5) ----------
+  const MK_MAX = 5;
+  const UPGRADABLE = { lager: 1, muehle: 1, presse: 1, band: 1 };
+  const mkOf = b => b.mk || 1;
+  const capF = b => Math.pow(2, mkOf(b) - 1);          // Platz: ×2 je Stufe
+  const spdF = b => Math.pow(1.5, mkOf(b) - 1);        // Tempo: ×1,5 je Stufe
+  const cap = b => BTYPES.lager.cap * capF(b), itemMax = b => BTYPES.lager.itemMax * capF(b);
+  const inCap = b => BTYPES[b.t].inCap * capF(b), outCap = b => BTYPES[b.t].outCap * capF(b);
+  const mTime = b => BTYPES[b.t].time / spdF(b), bSpeed = b => BTYPES.band.speed * spdF(b);
+  const upCost = b => BTYPES[b.t].cost * Math.pow(2, mkOf(b));       // MK1→2: ×2, MK2→3: ×4 …
+  const invested = b => BTYPES[b.t].cost * (Math.pow(2, mkOf(b)) - 1);  // alles, was drinsteckt
+  const MK_COL = ['#566179', '#566179', '#3fa860', '#3f86d9', '#9b5fe0', '#e6b422']; // Farbe der Bandschienen je MK
+  let placing = null;
+  const gwrap = g => ((g % GNX) + GNX) % GNX;
+  let occ = new Map();
+  function rebuildOcc() {
+    occ = new Map();
+    for (const b of buildings) { const T = BTYPES[b.t]; for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) occ.set(gwrap(b.gx + x) + (b.gy + y) * GNX, b); }
+  }
+  const bAt = (gx, gy) => occ.get(gwrap(gx) + gy * GNX);
+  function whyNot(t, gx, gy) {
+    const T = BTYPES[t];
+    if (T.needTool && toolLvl < T.needTool) return 'Erst ab ' + TOOLS[T.needTool].name;
+    if (terr) for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isWater((gx + x) * BG + BG / 2, (gy + y) * BG + BG / 2)) return 'Im Wasser kann man nicht bauen';
+    if (T.max && buildings.filter(b => b.t === t).length >= T.max) return 'Gibt es nur einmal';
+    if (money < T.cost) return 'Zu wenig Mondtaler';
+    if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
+    for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
+    const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
+    const near = t === 'band' ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
+    if (Math.hypot(wd(cx - station.x), cy - station.y) < near) return 'Zu nah an der Station';
+    for (let y = gy * BG / CELL; y < (gy + T.h) * BG / CELL; y++)
+      for (let x = gx * BG / CELL; x < (gx + T.w) * BG / CELL; x++)
+        if (dust[y * NX + (((x % NX) + NX) % NX)]) return 'Erst den Boden sauber saugen';
+    return null;
+  }
+  function inBuilding(b, x, y) {
+    const T = BTYPES[b.t], dx = wd(x - b.gx * BG);
+    const rx = dx < -T.w * BG ? dx + WX : dx;
+    return rx >= 0 && rx <= T.w * BG && y >= b.gy * BG && y <= (b.gy + T.h) * BG;
+  }
+  const buildPanel = document.getElementById('buildPanel'), placeBar = document.getElementById('placeBar');
+  const fmtN = n => n.toLocaleString('de-DE');
+  const autoBtn = document.getElementById('placeAuto'), okBtn = document.getElementById('placeOk'), noBtn = document.getElementById('placeNo');
+  document.getElementById('buildBtn').onclick = () => {
+    if (placing) return;
+    shopOpen = false; shopEl.style.display = 'none'; garageOpen = false; garagePanel.style.display = 'none';
+    buildPanel.style.display = 'block'; renderBuild();
+  };
+  document.getElementById('closeBuild').onclick = () => { buildPanel.style.display = 'none'; };
+  function startPlacing(t) {
+    placing = { t, auto: false };
+    buildPanel.style.display = 'none'; placeBar.style.display = 'block';
+    autoBtn.style.display = t === 'band' ? 'block' : 'none';
+    autoBtn.textContent = '🔁 Beim Fahren automatisch verlegen: AUS';
+    noBtn.textContent = t === 'band' || t === '_del' || t === '_up' ? '✕ Fertig' : '✕ Abbrechen';
+    okBtn.textContent = t === '_del' ? '🗑️ Abreißen' : t === '_up' ? '⬆️ Verbessern' : '✓ Hier bauen';
+    say(t === '_up' ? 'Fahr auf das, was besser werden soll' : t === '_del' ? 'Fahr auf das, was weg soll' : t === 'band' ? 'Das Band läuft in Fahrtrichtung' : 'Fahr dorthin, wo es stehen soll', 2.5);
+  }
+  function renderBuild() {
+    document.getElementById('buildMoney').textContent = '🌙 ' + fmtN(money);
+    const bl = document.getElementById('buildList'); bl.innerHTML = '';
+    for (const [t, T] of Object.entries(BTYPES)) {
+      const n = buildings.filter(b => b.t === t).length;
+      const locked = T.needTool && toolLvl < T.needTool, full = T.max && n >= T.max;
+      bl.appendChild(row(T.icon, T.name + (n ? ' (' + n + ' gebaut)' : ''), locked ? '🔒 Erst ab ' + TOOLS[T.needTool].icon + ' ' + TOOLS[T.needTool].name : T.desc,
+        full ? 'Gebaut' : fmtN(T.cost) + ' 🌙', !locked && !full && money >= T.cost, full, () => startPlacing(t)));
+    }
+    for (const id of ['delBtn', 'upBtn']) { const db = document.getElementById(id); db.disabled = !buildings.length; db.style.opacity = buildings.length ? 1 : .45; }
+  }
+  // ---------- Reisen zu einem anderen Planeten ----------
+  function travelTo(id) {
+    if (id === planet) return;
+    otherPlanets[planet] = { dust: packDust(), trash: trashGot ? packBits(trashGot) : null, buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
+    planet = id; P = PLANETS[id];
+    const o = otherPlanets[id]; delete otherPlanets[id];
+    setSize(P.size);
+    if (o && o.dust) unpackDust(o.dust);
+    if (o && o.trash && trashGot && unpackBits(o.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
+    clearBaseArea(); dustLeft = countDust();
+    restoreBuildings(o ? o.buildings : [], false);
+    player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + 150; flip = o && o.flip ? 1 : 0;
+    travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
+    tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
+    buildBase(); buildCraterMap(); buildDust();
+    placing = null; placeBar.style.display = 'none';
+    shopOpen = false; shopEl.style.display = 'none';
+    save();
+  }
+  function flyTo(id) {
+    const ov = document.getElementById('travelFx'), Q = PLANETS[id];
+    ov.innerHTML = '<div style="font-size:64px">🚀</div><div>Flug zum ' + (id === 'earth' ? 'Planeten Erde' : Q.name) + ' …</div>';
+    ov.style.display = 'flex'; requestAnimationFrame(() => ov.style.opacity = 1);
+    setTimeout(() => {
+      travelTo(id);
+      ov.style.opacity = 0; setTimeout(() => { ov.style.display = 'none'; }, 600);
+      say(Q.icon + ' Willkommen ' + Q.on + '! Die Basis zahlt hier ×' + Q.mul, 4);
+    }, 1300);
+  }
+  // Planet fertig gesaugt?
+  function checkDone() {
+    if (planetDone[planet] || cleanPct() < DONE_PCT) return;
+    planetDone[planet] = true; save();
+    const next = Object.entries(PLANETS).find(([, Q]) => Q.need === planet);
+    say('🎉 ' + P.name + ' ist fertig!' + (next ? ' ' + next[1].icon + ' ' + next[1].name + ' ist frei – Raumhafen an der Basis' : ''), 6);
+  }
 
-  // ---------- Meldungen ----------
-  const msgEl = document.getElementById('msg');
-  let msgTimer = 0;
-  function say(t, sec = 1.5) { msgEl.textContent = t; msgEl.style.opacity = 1; msgTimer = sec; }
+  // ---------- Garage: Fahrzeuge kaufen und wechseln ----------
+  const garagePanel = document.getElementById('garagePanel'), garageBtn = document.getElementById('garageBtn');
+  let garageOpen = false;
+  garageBtn.onclick = () => { garageOpen = true; garagePanel.style.display = 'block'; garageBtn.style.display = 'none'; buildPanel.style.display = 'none'; renderGarage(); };
+  document.getElementById('closeGarage').onclick = () => { garageOpen = false; garagePanel.style.display = 'none'; };
+  function renderGarage() {
+    document.getElementById('garageMoney').textContent = '🌙 ' + fmtN(money) + ' Mondtaler';
+    const gl = document.getElementById('garageList'); gl.innerHTML = '';
+    const r0 = row('🚶', 'Zu Fuß', 'Mit deinem Werkzeug: ' + tool.icon + ' ' + tool.name, vehId ? 'Aussteigen' : 'Aktiv', !!vehId, !vehId, () => { vehId = null; recalc(); say('🚶 Ausgestiegen', 1.5); renderGarage(); });
+    gl.appendChild(r0);
+    const ids = Object.keys(VEH);
+    ids.forEach((id, k) => {
+      const v = VEH[id], has = !!owned[id], prevOk = k === 0 || owned[ids[k - 1]];
+      const desc = (!has && !prevOk ? '🔒 Erst ' + VEH[ids[k - 1]].name + ' kaufen · ' : '') + v.desc + ' · Saugbreite ' + v.radius * 2 + ' · Tempo ×' + String(v.speedMul).replace('.', ',') + ' · Tank ×' + String(v.tankMul).replace('.', ',');
+      const label = vehId === id ? 'Aktiv' : has ? 'Einsteigen' : fmtN(v.cost) + ' 🌙';
+      gl.appendChild(row(v.icon, v.name, desc, label, vehId !== id && (has || (prevOk && money >= v.cost)), vehId === id, () => {
+        if (!has) { money -= v.cost; owned[id] = true; say(v.icon + ' ' + v.name + ' gekauft!', 2); }
+        vehId = id; recalc(); renderGarage(); save();
+      }));
+    });
+  }
+  const atGarage = () => buildings.some(b => b.t === 'garage' && inBuilding(b, player.x, player.y));
+  document.getElementById('delBtn').onclick = () => { if (buildings.length) startPlacing('_del'); };
+  document.getElementById('upBtn').onclick = () => { if (buildings.length) startPlacing('_up'); };
+  // Alle Bänder, die mit diesem Band zu einer Strecke verbunden sind (vorwärts und rückwärts)
+  function beltLine(start) {
+    const seen = new Set([start]), q = [start];
+    while (q.length) {
+      const b = q.pop();
+      const nb = bAt(b.gx + DX[b.dir], b.gy + DY[b.dir]);
+      if (nb && nb.t === 'band' && !seen.has(nb)) { seen.add(nb); q.push(nb); }
+      for (let d = 0; d < 4; d++) {
+        const pb = bAt(b.gx - DX[d], b.gy - DY[d]);
+        if (pb && pb.t === 'band' && pb.dir === d && !seen.has(pb)) { seen.add(pb); q.push(pb); }
+      }
+    }
+    return [...seen];
+  }
+  function stopPlacing() { placing = null; placeBar.style.display = 'none'; }
+  noBtn.onclick = stopPlacing;
+  autoBtn.onclick = () => {
+    if (!placing) return;
+    placing.auto = !placing.auto; placing.prev = null; placing.lastKey = null;
+    autoBtn.textContent = '🔁 Beim Fahren automatisch verlegen: ' + (placing.auto ? 'AN' : 'AUS');
+  };
+  function placeNow() {
+    const T = BTYPES[placing.t];
+    money -= T.cost;
+    const b = { t: placing.t, gx: placing.gx, gy: placing.gy, st: newSt() };
+    if (placing.t === 'band') { b.dir = placing.dir; b.it = null; }
+    b.born = tGlobal; buildings.push(b); rebuildOcc(); return b;
+  }
+  okBtn.onclick = () => {
+    if (!placing || placing.why) return;
+    if (placing.t === '_del') {
+      const b = placing.target, T = BTYPES[b.t];
+      buildings = buildings.filter(x => x !== b); rebuildOcc();
+      const back = Math.floor(invested(b) / 2);
+      money += back;
+      say('🗑️ ' + T.name + ' abgerissen (+' + fmtN(back) + ' 🌙)', 2);
+      if (!buildings.length) stopPlacing();
+      save(); return;
+    }
+    if (placing.t === '_up') {
+      const list = placing.list, b = placing.target, T = BTYPES[b.t];
+      money -= placing.cost;
+      for (const x of list) x.mk = mkOf(x) + 1;
+      for (const x of list) for (let k = 0; k < 8; k++) spawn(x.gx * BG + BG * T.w / 2, x.gy * BG + BG * T.h / 2, (Math.random() - .5) * 160, (Math.random() - .5) * 160, .7, '255,215,110', 5, 'star');
+      say('⬆️ ' + T.name + (list.length > 1 ? 'strecke (' + list.length + ' Felder)' : '') + ' jetzt MK' + mkOf(b) + '!', 2.2);
+      save(); return;
+    }
+    const T = BTYPES[placing.t];
+    placeNow();
+    say(T.icon + ' ' + T.name + ' gebaut!', 1.5);
+    if (placing.t !== 'band') stopPlacing();
+    save();
+  };
+  const headingDir = () => ((Math.round(player.angle / (Math.PI / 2)) % 4) + 4) % 4;
+  function updatePlacing() {
+    if (!placing) return;
+    const txt = document.getElementById('placeTxt');
+    let t;
+    if (placing.t === '_up') {
+      const b = bAt(Math.floor(player.x / BG), Math.floor(player.y / BG));
+      placing.target = b; placing.list = null;
+      if (!b) { placing.why = 'Hier steht nichts'; t = '❌ Fahr auf ein Gebäude oder Band'; }
+      else if (!UPGRADABLE[b.t]) { placing.why = 'geht nicht'; t = '❌ ' + BTYPES[b.t].icon + ' ' + BTYPES[b.t].name + ' hat keine Stufen'; }
+      else if (mkOf(b) >= MK_MAX) { placing.why = 'max'; t = '⭐ ' + BTYPES[b.t].icon + ' ' + BTYPES[b.t].name + ' ist schon MK' + MK_MAX + ' (höchste Stufe)'; }
+      else {
+        // Bänder: die ganze verbundene Strecke mit derselben Stufe wird verbessert
+        const list = b.t === 'band' ? beltLine(b).filter(x => mkOf(x) === mkOf(b)) : [b];
+        const cost = list.reduce((a, x) => a + upCost(x), 0), n = mkOf(b) + 1, T = BTYPES[b.t];
+        placing.list = list; placing.cost = cost;
+        placing.why = money < cost ? 'Zu wenig Mondtaler' : null;
+        const what = b.t === 'band' ? 'Tempo ×1,5' : b.t === 'lager' ? 'Platz ×2' : 'Tempo ×1,5 · Platz ×2';
+        t = (placing.why ? '❌ ' : '⬆️ ') + T.icon + ' ' + T.name + (list.length > 1 ? ' (' + list.length + ' Felder)' : '') + ' MK' + (n - 1) + ' → MK' + n + ' · ' + what + ' · ' + fmtN(cost) + ' 🌙';
+      }
+    } else if (placing.t === '_del') {
+      const b = bAt(Math.floor(player.x / BG), Math.floor(player.y / BG));
+      placing.target = b; placing.why = b ? null : 'Hier steht nichts';
+      t = b ? '🗑️ ' + BTYPES[b.t].icon + ' ' + BTYPES[b.t].name + (UPGRADABLE[b.t] ? ' MK' + mkOf(b) : '') + ' abreißen (+' + fmtN(Math.floor(invested(b) / 2)) + ' 🌙)' : '❌ Fahr auf ein Gebäude oder Band';
+    } else {
+      const T = BTYPES[placing.t];
+      if (placing.t === 'band') {
+        placing.gx = gwrap(Math.floor(player.x / BG)); placing.gy = Math.floor(player.y / BG); placing.dir = headingDir();
+      } else {
+        placing.gx = gwrap(Math.round(player.x / BG - T.w / 2)); placing.gy = Math.round(player.y / BG - T.h / 2);
+      }
+      placing.why = whyNot(placing.t, placing.gx, placing.gy);
+      // Automatisch verlegen: neues Feld betreten → vorheriges Band zeigt dorthin, neues Band wird gelegt
+      if (placing.t === 'band' && placing.auto) {
+        const key = placing.gx + ',' + placing.gy;
+        if (key !== placing.lastKey) {
+          const prev = placing.prev;
+          if (prev) for (let d = 0; d < 4; d++) if (gwrap(prev.gx + DX[d]) === placing.gx && prev.gy + DY[d] === placing.gy) prev.dir = d;
+          placing.lastKey = key;
+          placing.prev = placing.why ? null : placeNow();
+          placing.why = whyNot(placing.t, placing.gx, placing.gy);
+        }
+      }
+      t = placing.why ? '❌ ' + placing.why : '✅ ' + T.icon + ' ' + T.name + ' kann hier stehen (' + fmtN(T.cost) + ' 🌙)';
+      if (placing.t === 'band' && placing.auto) t = '🔁 Verlegt automatisch beim Fahren · ' + fmtN(T.cost) + ' 🌙 pro Feld';
+    }
+    okBtn.disabled = !!placing.why;
+    if (txt.textContent !== t) txt.textContent = t;
+  }
+  // In ein Gebäude fahren: Staub abgeben, Getragenes abgeben, Fertiges mitnehmen
+  let storeAcc = 0, storeMsgT = 0;
+  const note = t => { if (storeMsgT <= 0) { say(t, 1.2); storeMsgT = 1.5; } };
+  function interactBuildings(dt) {
+    if (placing) return;
+    for (const b of buildings) {
+      if (b.t === 'band' || b.t === 'garage' || !inBuilding(b, player.x, player.y)) continue;
+      const T = BTYPES[b.t], st = b.st;
+      // Staub aus dem Tank (Lager und Mühle)
+      if (tank > 0 && (b.t === 'lager' || T.input === 'dust')) {
+        const free = (b.t === 'lager' ? cap(b) : inCap(b)) - st.dust;
+        if (free <= 0) note(T.icon + ' ' + T.name + ' ist voll mit Staub');
+        else {
+          storeAcc += dt * Math.max(40, tankMax / 3);
+          const n = Math.min(free, tank, storeAcc | 0);
+          if (n > 0) { storeAcc -= n; tank -= n; st.dust += n; note(T.icon + ' Staub abgeben …'); }
+        }
+      }
+      // Getragenes abgeben: Lager nimmt Sand & Ziegel, die Presse nimmt Sand
+      for (const k of ['sand', 'brick']) {
+        if (!carry[k]) continue;
+        const free = b.t === 'lager' ? itemMax(b) - st[k] : T.input === k ? inCap(b) - st[k] : 0;
+        const n = Math.min(free, carry[k]);
+        if (n > 0) { carry[k] -= n; st[k] += n; say(ITEMS[k].icon + ' ' + n + ' ' + ITEMS[k].name + ' abgegeben', 1.5); }
+      }
+      // Fertiges aus Mühle oder Presse mitnehmen
+      if (T.output && st[T.output] > 0) {
+        const n = Math.min(st[T.output], carryCap() - carryN());
+        if (n > 0) { st[T.output] -= n; carry[T.output] += n; say(ITEMS[T.output].icon + ' ' + n + ' ' + ITEMS[T.output].name + ' mitgenommen', 1.5); }
+        else note('Du kannst nichts mehr tragen');
+      }
+      return;
+    }
+  }
+  // Maschinen arbeiten (Mühle: Staub → Sand, Presse: Sand → Ziegel)
+  function runMachines(dt) {
+    for (const b of buildings) {
+      const T = BTYPES[b.t]; if (!T.input) continue;
+      const st = b.st;
+      if (st.prog > 0) {
+        const before = st.prog; st.prog += dt / mTime(b);
+        if (b.t === 'presse' && before < .5 && st.prog >= .5) {
+          const cx = b.gx * BG + BG, cy = b.gy * BG + BG + 20;
+          for (let k = 0; k < 14; k++) { const a = Math.PI + Math.random() * Math.PI, sp = 120 + Math.random() * 160; spawn(cx + (Math.random() - .5) * 50, cy, Math.cos(a) * sp, Math.sin(a) * sp, .45, '255,190,90', 2, 'spark'); }
+        }
+        if (b.t === 'muehle' && Math.random() < dt * 6) spawn(b.gx * BG + BG + (Math.random() - .5) * 60, b.gy * BG + BG - 6 + (Math.random() - .5) * 60, (Math.random() - .5) * 30, -20 - Math.random() * 20, 1.2, '217,184,102', 6, 'puff');
+        if (st.prog >= 1) { st[T.output]++; st.prog = 0; }
+      }
+      else if (st[T.input] >= T.ratio && st[T.output] < outCap(b)) { st[T.input] -= T.ratio; st.prog = 1e-6; }
+    }
+  }
+  // Fließbänder
+  const amt = k => k === 'dust' ? PACK : 1; // ein Staubsack = 10 Staub, Sand und Ziegel einzeln
+  function accepts(b, k) {
+    const T = BTYPES[b.t], st = b.st;
+    if (b.t === 'band') return !b.it;
+    if (b.t === 'lager') return k === 'dust' ? st.dust + PACK <= cap(b) : st[k] < itemMax(b);
+    if (T.input) return k === T.input && st[k] + amt(k) <= inCap(b);
+    return false;
+  }
+  function insert(b, k) {
+    if (b.t === 'band') { b.it = { k, p: 0 }; return; }
+    b.st[k] += amt(k);
+  }
+  // Was braucht das Ende dieser Bandstrecke? (Mühle nur Staub, Presse nur Sand, sonst alles)
+  function chainWant(b) {
+    let cur = b;
+    for (let n = 0; n < 400; n++) {
+      const nx = bAt(cur.gx + DX[cur.dir], cur.gy + DY[cur.dir]);
+      if (!nx) return null;
+      if (nx.t !== 'band') { const T = BTYPES[nx.t]; return T.input || null; }
+      cur = nx;
+    }
+    return null;
+  }
+  function pullFrom(b, want) {
+    const T = BTYPES[b.t], st = b.st;
+    if (b.t === 'lager') {
+      for (const k of ['brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
+      return null;
+    }
+    if (T.output && st[T.output] > 0 && (!want || want === T.output)) { st[T.output]--; return T.output; }
+    return null;
+  }
+  let beltMoney = 0, beltMsgT = 0, basePop = 0, basePopT = 0;
+  function runBelts(dt) {
+    for (const b of buildings) {
+      if (b.t !== 'band') continue;
+      if (!b.it) {
+        const src = bAt(b.gx - DX[b.dir], b.gy - DY[b.dir]);
+        if (src && src.t !== 'band') { const k = pullFrom(src, chainWant(b)); if (k) b.it = { k, p: 0 }; }
+        continue;
+      }
+      b.it.p = Math.min(1, b.it.p + dt * bSpeed(b));
+      if (b.it.p < 1) continue;
+      const tx = b.gx + DX[b.dir], ty = b.gy + DY[b.dir];
+      const tgt = bAt(tx, ty);
+      if (tgt) { if (tgt !== b && accepts(tgt, b.it.k)) { insert(tgt, b.it.k); b.it = null; } }
+      else if (Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < BASE_R + 45) {
+        const v = ITEMS[b.it.k].price * P.mul; money += v; beltMoney += v; basePop += v; b.it = null;
+      }
+    }
+    basePopT -= dt;
+    if (basePop > 0 && basePopT <= 0) { popMoney(station.x + (Math.random() - .5) * 60, station.y - 40, basePop); basePop = 0; basePopT = .7; }
+    beltMsgT -= dt;
+    if (beltMoney > 0 && beltMsgT <= 0) { say('➡️ Band verkauft: +' + fmtN(beltMoney) + ' 🌙', 1.6); beltMoney = 0; beltMsgT = 4; }
+  }
+  function drawBelt(b, x, y) {
+    ctx.save(); ctx.translate(x + BG / 2, y + BG / 2); ctx.rotate(b.dir * Math.PI / 2);
+    ctx.fillStyle = '#2b3242'; ctx.fillRect(-32, -26, 64, 52);
+    ctx.fillStyle = MK_COL[mkOf(b)]; ctx.fillRect(-32, -31, 64, 6); ctx.fillRect(-32, 25, 64, 6);
+    { const ph = ((tGlobal * 2 + (b.gx + b.gy) * .25) % 1); ctx.fillStyle = ph < .3 ? '#7dffb0' : '#2b5a3d'; ctx.fillRect(-28, -30, 4, 4); ctx.fillRect(-28, 26, 4, 4); }
+    ctx.save(); ctx.beginPath(); ctx.rect(-32, -26, 64, 52); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,211,107,.6)'; ctx.lineWidth = 4;
+    const off = (tGlobal * bSpeed(b) * 64) % 32;
+    for (let k = -1; k < 3; k++) { const cx = -32 + off + k * 32; ctx.beginPath(); ctx.moveTo(cx - 6, -12); ctx.lineTo(cx + 4, 0); ctx.lineTo(cx - 6, 12); ctx.stroke(); }
+    ctx.restore();
+    if (b.it) {
+      const ix = (b.it.p - 0.5) * 64;
+      if (b.it.k === 'dust') {
+        ctx.fillStyle = '#8f877c'; ctx.strokeStyle = '#4a443c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ix, 0, 12, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4a443c'; ctx.fillRect(ix - 3, -14, 6, 5);
+      } else if (b.it.k === 'sand') {
+        ctx.fillStyle = '#d9b866'; ctx.strokeStyle = '#8a6d2c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(ix, 2, 13, 9, 0, Math.PI, 0); ctx.lineTo(ix + 13, 6); ctx.lineTo(ix - 13, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f0d48a'; ctx.fillRect(ix - 4, -4, 3, 3); ctx.fillRect(ix + 3, -1, 3, 3);
+      } else {
+        ctx.fillStyle = '#c4553a'; ctx.strokeStyle = '#5e2216'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(ix - 13, -8, 26, 16, 3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,220,200,.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(ix - 13, 0); ctx.lineTo(ix + 13, 0); ctx.moveTo(ix - 3, -8); ctx.lineTo(ix - 3, 0); ctx.moveTo(ix + 5, 0); ctx.lineTo(ix + 5, 8); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawBuildings(z) {
+    for (const b of buildings) if (b.t === 'band') drawBelt(b, player.x + wd(b.gx * BG - player.x), b.gy * BG);
+    for (const b of buildings) {
+      if (b.t === 'band') continue;
+      const T = BTYPES[b.t];
+      const x = player.x + wd(b.gx * BG - player.x), w = T.w * BG, h = T.h * BG;
+      let y = b.gy * BG;
+      // Neues Gebäude schwebt herunter und landet mit einer Staubwolke
+      const age = b.born !== undefined ? tGlobal - b.born : 9;
+      if (age < .6) {
+        const k = age / .6, drop = (1 - k * k) * 160;
+        ctx.fillStyle = `rgba(0,0,0,${.15 + k * .2})`; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * (.3 + k * .3), h * (.3 + k * .3), 0, 0, 7); ctx.fill();
+        y -= drop;
+      } else if (b.born !== undefined && !b.landed) {
+        b.landed = true;
+        for (let k = 0; k < 26; k++) { const a = k / 26 * 7, sp = 90 + Math.random() * 80; spawn(x + w / 2 + Math.cos(a) * w * .45, b.gy * BG + h / 2 + Math.sin(a) * h * .45, Math.cos(a) * sp, Math.sin(a) * sp, .9, '170,160,148', 10 + Math.random() * 8, 'puff'); }
+      }
+      if (b.t === 'lager') {
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
+        ctx.fillStyle = '#8a6a44'; ctx.strokeStyle = '#3d2c18'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a7845a';
+        for (let k = 0; k < 4; k++) ctx.fillRect(x + 12, y + 18 + k * 24, w - 24, 10);
+        const f = b.st.dust / cap(b);
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = f >= 1 ? '#ff7a7a' : '#d9dfee'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * f, 8);
+      } else if (b.t === 'garage') {
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
+        ctx.fillStyle = '#56627a'; ctx.strokeStyle = '#1f2533'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        // Dach mit Streifen
+        ctx.fillStyle = '#6c7a96'; for (let k = 0; k < 5; k++) ctx.fillRect(x + 12, y + 12 + k * 14, w - 24, 7);
+        // großes Rolltor unten
+        ctx.fillStyle = '#c9cfdc'; ctx.fillRect(x + 30, y + h - 46, w - 60, 40);
+        ctx.strokeStyle = '#8f97aa'; ctx.lineWidth = 2; for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(x + 30, y + h - 46 + k * 6.6); ctx.lineTo(x + w - 30, y + h - 46 + k * 6.6); ctx.stroke(); }
+        ctx.fillStyle = '#ffcc33'; for (let k = 0; k < 6; k++) ctx.fillRect(x + 30 + k * (w - 60) / 6, y + h - 8, (w - 60) / 12, 4);
+        const on = (tGlobal % 1.4) < .7;
+        ctx.fillStyle = on ? '#ffd36b' : '#7a5a1a'; ctx.beginPath(); ctx.arc(x + 22, y + h - 40, 5, 0, 7); ctx.arc(x + w - 22, y + h - 40, 5, 0, 7); ctx.fill();
+      } else if (b.t === 'muehle') {
+        const st = b.st, work = st.prog > 0;
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
+        ctx.fillStyle = '#7a6f5c'; ctx.strokeStyle = '#2f281c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        // Mahlstein dreht sich beim Arbeiten
+        const cx = x + w / 2, cy = y + h / 2 - 6, rot = work ? tGlobal * 4 : 0;
+        ctx.fillStyle = '#b8ad97'; ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+        ctx.strokeStyle = '#6b604c'; ctx.lineWidth = 5;
+        for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, 0); ctx.stroke(); ctx.rotate(Math.PI / 3); }
+        ctx.restore();
+        ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
+        if (work) { ctx.fillStyle = 'rgba(217,184,102,.6)'; for (let k = 0; k < 4; k++) { const a = tGlobal * 3 + k * 1.6; ctx.fillRect(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40, 4, 4); } }
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = '#d9b866'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      } else if (b.t === 'presse') {
+        const st = b.st, work = st.prog > 0;
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
+        ctx.fillStyle = '#5d6b85'; ctx.strokeStyle = '#232a3a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3a4357'; ctx.fillRect(x + w - 34, y + 10, 18, 26);
+        if (work) { ctx.fillStyle = 'rgba(230,235,245,.5)'; const puff = (st.prog * 3) % 1; ctx.beginPath(); ctx.arc(x + w - 25, y + 4 - puff * 20, 6 + puff * 8, 0, 7); ctx.fill(); }
+        const down = work ? Math.sin(st.prog * Math.PI) : 0;
+        ctx.fillStyle = '#2b3242'; ctx.fillRect(x + 28, y + 40, w - 56, 52);
+        ctx.fillStyle = '#ffb347'; ctx.fillRect(x + 32, y + 44 + down * 24, w - 64, 14);
+        ctx.fillStyle = '#9aa3b8'; ctx.fillRect(x + w / 2 - 4, y + 22, 8, 22 + down * 24);
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      }
+      if (z > 0.25) {
+        ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+        const mkT = UPGRADABLE[b.t] ? 'MK' + mkOf(b) + ' ' : '';
+        const label = b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick
+          : T.icon + ' ' + mkT + b.st[T.input] + '/' + inCap(b) + ' ' + (T.input === 'dust' ? 'Staub' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
+        const tw = ctx.measureText(label).width + 14;
+        const ly = flip ? y + h + 26 : y - 26; // Schild immer oberhalb (auf dem Bildschirm)
+        ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, ly - (flip ? 22 : 0), tw, 22, 11); ctx.fill();
+        ctx.fillStyle = '#fff'; uText(label, x + w / 2, flip ? ly - 6 : ly + 16);
+      }
+    }
+    if (!placing) return;
+    if (placing.t === '_up') {
+      if (!placing.list) return;
+      ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]); ctx.fillStyle = 'rgba(255,211,107,.25)';
+      for (const b of placing.list) { const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG; ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); }
+      ctx.setLineDash([]); return;
+    }
+    if (placing.t === '_del') {
+      const b = placing.target; if (!b) return;
+      const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG;
+      ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
+      ctx.fillStyle = 'rgba(255,80,80,.3)'; ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); ctx.setLineDash([]);
+      return;
+    }
+    if (placing.gx === undefined || placing.auto) return;
+    const T = BTYPES[placing.t];
+    const x = player.x + wd(placing.gx * BG - player.x), y = placing.gy * BG;
+    ctx.fillStyle = placing.why ? 'rgba(255,80,80,.35)' : 'rgba(80,230,120,.35)';
+    ctx.strokeStyle = placing.why ? '#ff6b6b' : '#5be38a'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
+    ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); ctx.setLineDash([]);
+    if (placing.t === 'band') {
+      ctx.save(); ctx.translate(x + BG / 2, y + BG / 2); ctx.rotate(placing.dir * Math.PI / 2);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-10, -14); ctx.lineTo(-10, 14); ctx.fill(); ctx.restore();
+    } else { ctx.font = '40px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText(T.icon, x + T.w * BG / 2, y + T.h * BG / 2); ctx.textBaseline = 'alphabetic'; }
+  }
+
+  // ---------- Speichern & Laden ----------
+  const SAVE_KEY = 'mondsauger_save_v1';
+  const WORLD_VER = 2; // 2 = großer Kugel-Mond (16000 x 8000)
+  function packBits(a) {
+    const parts = []; let run = 1;
+    for (let i = 1; i < a.length; i++) { if (a[i] === a[i - 1]) run++; else { parts.push(run.toString(36)); run = 1; } }
+    parts.push(run.toString(36));
+    return 'R' + (a[0] ? 1 : 0) + ':' + parts.join('.');
+  }
+  function unpackBits(str, a) { // liefert false, wenn es nicht passt (dann bleibt a unverändert)
+    if (!str || str[0] !== 'R') return false;
+    const tmp = new Uint8Array(a.length); let i = 0, v = +str[1];
+    for (const p of str.slice(3).split('.')) { const n = parseInt(p, 36); if (!(n > 0) || i + n > a.length) return false; if (v) tmp.fill(1, i, i + n); i += n; v ^= 1; }
+    if (i !== a.length) return false;
+    a.set(tmp); return true;
+  }
+  function packDust() { return packBits(dust); }
+  function unpackDust(s) {
+    if (s && s[0] === 'R') return unpackBits(s, dust);
+    if (!s || s.length !== Math.ceil(dust.length / 6)) return false;
+    for (let j = 0; j < s.length; j++) {
+      let v = s.charCodeAt(j) - 48;
+      for (let k = 5; k >= 0; k--) { const i = j * 6 + k; if (i < dust.length) dust[i] = v & 1; v >>= 1; }
+    }
+    return true;
+  }
+  let saveBlocked = false;
+  function save() {
+    if (saveBlocked) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, owned, vehId, laps, travelX, travelY, flip,
+        buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
+        px: player.x, py: player.y, dust: packDust(), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
+      }));
+    } catch (e) {}
+  }
+  const serBuildings = () => buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it, mk: b.mk }));
+  function restoreBuildings(arr, old) {
+    const kOf = k => old && k === 'stone' ? 'sand' : k;
+    const res = !Array.isArray(arr) ? [] : arr.map(b => {
+      const t = old && b.t === 'presse' ? 'muehle' : b.t;
+      if (!BTYPES[t]) return null;
+      const o = b.st || {};
+      const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, prog: +o.prog || 0 };
+      const k = b.it && kOf(b.it.k);
+      return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null, mk: Math.max(1, Math.min(MK_MAX, b.mk | 0)) };
+    }).filter(Boolean);
+    buildings = res; rebuildOcc();
+    // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
+    for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
+    return buildings;
+  }
+  let grewMsg = false;
+  function load() {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
+    if (!s) return false;
+    money = s.money | 0; toolLvl = s.toolLvl | 0; tankLvl = s.tankLvl | 0; speedLvl = s.speedLvl | 0;
+    tool = TOOLS[Math.min(toolLvl, TOOLS.length - 1)];
+    owned = s.owned && typeof s.owned === 'object' ? s.owned : {};
+    if (s.hasRover) owned.rover = true; // früher im Shop gekaufter Rover bleibt
+    vehId = s.vehId !== undefined ? (VEH[s.vehId] && owned[s.vehId] ? s.vehId : null) : (s.hasRover ? 'rover' : null);
+    recalc(); tank = Math.min(s.tank | 0, tankMax);
+    laps = s.laps | 0;
+    planetDone = s.planetDone && typeof s.planetDone === 'object' ? s.planetDone : {};
+    otherPlanets = s.otherPlanets && typeof s.otherPlanets === 'object' ? s.otherPlanets : {};
+    if (PLANETS[s.planet] && !PLANETS[s.planet].soon) { planet = s.planet; P = PLANETS[planet]; if (planet !== 'moon') { buildBase(); setSize(P.size); } }
+    if (s.world === WORLD_VER) {
+      travelX = +s.travelX || 0; travelY = +s.travelY || 0; flip = s.flip ? 1 : 0;
+      // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
+      const old = s.chain !== 2;
+      buildings = restoreBuildings(s.buildings, old);
+      carry = old ? { sand: s.stoneCarry | 0, brick: 0, trash: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0, trash: (s.carry && s.carry.trash) | 0 };
+      if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
+      if (s.trash && trashGot && unpackBits(s.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
+      if (s.dust && unpackDust(s.dust)) {
+        clearBaseArea(); dustLeft = countDust();
+      }
+    } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
+    return true;
+  }
+  const loaded = load();
+  let shownMoney = money;
+
+  // ---------- Staubschicht: 1 Pixel = 1 Feld, wird groß gezeichnet ----------
+  const dl = document.createElement('canvas');
+  dl.width = NX; dl.height = NY;
+  const d = dl.getContext('2d');
+  function buildDust() {
+    if (dl.width !== NX || dl.height !== NY) { dl.width = NX; dl.height = NY; }
+    const img = d.createImageData(NX, NY), px = img.data;
+    let sd = 3 + P.seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const sOff = P.seed * 7; // jeder Planet hat andere Gebiete
+    const RCX = Math.ceil(NX / 4), RCY = Math.ceil(NY / 4), regC = new Float32Array(RCX * RCY);
+    for (let y = 0; y < RCY; y++) for (let x = 0; x < RCX; x++) regC[y * RCX + x] = regionAt((x * 4 + sOff) % NX, y * 4);
+    for (let i = 0; i < dust.length; i++) {
+      const gx = i % NX, gy = (i / NX) | 0, reg = regC[(gy >> 2) * RCX + (gx >> 2)];
+      const g = 52 + reg * 95 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
+      starMap[i] = 0;
+      if (P.star && starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
+      else { const c = P.dust(g, gx, gy); px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; }
+      px[o + 3] = dust[i] ? 255 : 0;
+    }
+    d.putImageData(img, 0, 0);
+  }
+  buildDust();
+
+  // Feine Staub-Körnung (Kachel 400 x 400, passt genau in den Mond)
+  const SPK = 400;
+  const speck = document.createElement('canvas'); speck.width = speck.height = SPK;
+  {
+    const sc = speck.getContext('2d');
+    let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) {
+      const g = 70 + r() * 80 | 0;
+      sc.fillStyle = `rgba(${g},${g - 6},${g - 12},.55)`;
+      sc.fillRect(r() * SPK, r() * SPK, 1.5 + r() * 4, 1.5 + r() * 4);
+    }
+  }
+  const dv = document.createElement('canvas'), dvx = dv.getContext('2d');
+  let speckPat = null;
 
   // ---------- Saugen ----------
+  const particles = [];
   function suck() {
     if (tank >= tankMax) return;
-    const r = tool.radius;
-    const g0x = Math.max(0, (player.x - r) / CELL | 0), g1x = Math.min(N - 1, (player.x + r) / CELL | 0);
-    const g0y = Math.max(0, (player.y - r) / CELL | 0), g1y = Math.min(N - 1, (player.y + r) / CELL | 0);
+    const r = curRadius();
+    const g0x = Math.floor((player.x - r) / CELL), g1x = Math.floor((player.x + r) / CELL);
+    const g0y = Math.max(0, Math.floor((player.y - r) / CELL)), g1y = Math.min(NY - 1, Math.floor((player.y + r) / CELL));
     let got = 0;
-    for (let gy = g0y; gy <= g1y && tank < tankMax; gy++) for (let gx = g0x; gx <= g1x && tank < tankMax; gx++) {
-      const i = gy * N + gx;
-      if (dust[i] && Math.hypot(gx * CELL + 8 - player.x, gy * CELL + 8 - player.y) < r + 4) {
+    for (let gy = g0y; gy <= g1y && tank < tankMax; gy++) for (let ux = g0x; ux <= g1x && tank < tankMax; ux++) {
+      const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
+      if (dust[i] && Math.hypot(ux * CELL + 8 - player.x, gy * CELL + 8 - player.y) < r + 4) {
         dust[i] = 0; dustLeft--; tank++; got++;
-        d.save(); d.globalCompositeOperation = 'destination-out';
-        d.fillRect(gx * CELL, gy * CELL, CELL, CELL); d.restore();
-        particles.push({ x: gx * CELL + 8, y: gy * CELL + 8, t: 0 });
+        d.clearRect(gx, gy, 1, 1);
+        if (particles.length < 140 && Math.random() < .6) particles.push({ x: ux * CELL + 8, y: gy * CELL + 8, t: 0, s: 3 + Math.random() * 7, sw: Math.random() < .5 ? 1 : -1 });
       }
     }
     if (tank >= tankMax && got) say('Tank voll! Ab zur Station 🚀', 2);
   }
 
-  // ---------- Verkaufen ----------
-  let sellAcc = 0;
-  function sell(dt) {
-    if (tank <= 0) return;
-    if (Math.hypot(player.x - station.x, player.y - station.y) > station.r) return;
-    sellAcc += dt * 40; // 40 Staub pro Sekunde
-    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money++; }
-    if (tank === 0) say('Verkauft! 💰');
+  // Müll aufsammeln, wenn er im Saugbereich liegt
+  function pickTrash() {
+    if (!trashX) return;
+    const r = curRadius() + 8;
+    const bx0 = Math.floor((player.x - r) / CELL / TB), bx1 = Math.floor((player.x + r) / CELL / TB);
+    const by0 = Math.max(0, Math.floor((player.y - r) / CELL / TB)), by1 = Math.min(TBY - 1, Math.floor((player.y + r) / CELL / TB));
+    for (let by = by0; by <= by1; by++) for (let ub = bx0; ub <= bx1; ub++) {
+      const list = trashBlocks[by * TBX + (((ub % TBX) + TBX) % TBX)];
+      for (const i of list) {
+        if (trashGot[i] || Math.hypot(wd(trashX[i] - player.x), trashY[i] - player.y) > r) continue;
+        if (carryN() >= carryCap()) { note('🗑️ Voll – erst Müll an der Basis abgeben'); return; }
+        trashGot[i] = 1; trashLeft--; carry.trash = (carry.trash || 0) + 1;
+        for (let k = 0; k < 5; k++) spawn(trashX[i], trashY[i], (Math.random() - .5) * 80, (Math.random() - .5) * 80, .6, '200,190,170', 6, 'puff');
+      }
+    }
+  }
+  function drawTrash(x0, x1, y0, y1) {
+    if (!trashX) return;
+    const bx0 = Math.floor(x0 / CELL / TB), bx1 = Math.floor(x1 / CELL / TB);
+    const by0 = Math.max(0, Math.floor(y0 / CELL / TB)), by1 = Math.min(TBY - 1, Math.floor(y1 / CELL / TB));
+    for (let by = by0; by <= by1; by++) for (let ub = bx0; ub <= bx1; ub++) {
+      for (const i of trashBlocks[by * TBX + (((ub % TBX) + TBX) % TBX)]) {
+        if (trashGot[i]) continue;
+        const x = player.x + wd(trashX[i] - player.x), y = trashY[i];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(i * 2.39); ctx.scale(1.6, 1.6);
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(3, 4, 11, 7, 0, 0, 7); ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#1e222c';
+        const t = trashT[i];
+        if (t === 0) { ctx.fillStyle = '#3f9c55'; ctx.beginPath(); ctx.roundRect(-4, -8, 8, 14, 3); ctx.fill(); ctx.stroke(); ctx.fillRect(-2, -12, 4, 5); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-2, -6, 2, 8); }
+        else if (t === 1) { ctx.fillStyle = '#d9473a'; ctx.beginPath(); ctx.roundRect(-5, -7, 10, 13, 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#c9cfdc'; ctx.fillRect(-5, -7, 10, 3); ctx.fillStyle = '#fff'; ctx.fillRect(-3, -1, 6, 2); }
+        else if (t === 2) { ctx.fillStyle = '#f2f2ee'; ctx.beginPath(); ctx.moveTo(-8, 6); ctx.quadraticCurveTo(-10, -6, -3, -6); ctx.lineTo(3, -6); ctx.quadraticCurveTo(10, -6, 8, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -7, 3, Math.PI, 0); ctx.stroke(); }
+        else { ctx.strokeStyle = '#15171c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#3a3f4a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
   }
 
-  const particles = [];
+  // ---------- Verkaufen ----------
+  let sellAcc = 0;
+  const atStation = () => Math.hypot(wd(player.x - station.x), player.y - station.y) <= station.r;
+  let sellPop = 0, sellPopT = 0;
+  function sell(dt) {
+    if ((tank <= 0 && carryN() <= 0) || !atStation()) return;
+    if (carryN() > 0) {
+      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price + (carry.trash || 0) * ITEMS.trash.price) * P.mul;
+      money += v; popMoney(player.x, player.y - 30, v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + (carry.trash ? '🗑️ ' + carry.trash + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
+      carry = { sand: 0, brick: 0, trash: 0 };
+    }
+    sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
+    let sold = false;
+    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money += P.mul; sold = true; sellPop += P.mul; }
+    sellPopT -= dt;
+    if (sellPop > 0 && (sellPopT <= 0 || tank === 0)) { popMoney(player.x, player.y - 30, sellPop); sellPop = 0; sellPopT = .45; }
+    if (sold && tank === 0) say('Verkauft! 💰');
+  }
+
+  // ---------- Zoom ----------
+  const GK = 0.55; // Größe der Mondkugel in der Weltraum-Ansicht
+  const Z_MAX = 2, Z_MIN = 0.012, Z_FLAT = () => W / (WX * 0.3); // darunter: Kugel-Ansicht
+  let zoom = 1, zoomT = 1;
+  const clampZ = z => Math.max(Z_MIN, Math.min(Z_MAX, z));
+  document.getElementById('zIn').onclick = () => { zoomT = clampZ(zoomT * 1.8); };
+  document.getElementById('zOut').onclick = () => { zoomT = clampZ(zoomT / 1.8); };
+  document.getElementById('zAll').onclick = () => { zoomT = zoomT < Z_FLAT() ? 1 : clampZ(Math.min(W, H) * 0.36 * Math.PI / (WX * GK)); };
+  addEventListener('wheel', e => { e.preventDefault(); zoomT = clampZ(zoomT * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+  // ---------- Steuerung: 1 Finger = laufen, 2 Finger = zoomen ----------
+  const pts = new Map();
+  const joy = { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 };
+  let pinch = null;
+  cv.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { joy.active = true; joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.dx = joy.dy = 0; }
+    else if (pts.size === 2) {
+      joy.active = false; joy.dx = joy.dy = 0;
+      const [a, b2] = [...pts.values()];
+      pinch = { d0: Math.hypot(a.x - b2.x, a.y - b2.y) || 1, z0: zoom };
+    }
+  });
+  addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [a, b2] = [...pts.values()];
+      zoom = zoomT = clampZ(pinch.z0 * Math.hypot(a.x - b2.x, a.y - b2.y) / pinch.d0);
+    } else if (joy.active && e.pointerId === joy.id) { joy.dx = e.clientX - joy.sx; joy.dy = e.clientY - joy.sy; }
+  });
+  function up(e) {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (e.pointerId === joy.id || pts.size === 0) { joy.active = false; joy.dx = joy.dy = 0; joy.id = null; }
+  }
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  const keys = {};
+  addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+  addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+  // ---------- Sonne: Tag und Nacht (der Mond dreht sich in 5 Minuten einmal) ----------
+  const DAY = 300;
+  let sunLon = 0, night = 0, sdx = 6, sdy = 8;
+  function updateSun() {
+    sunLon = (Date.now() / 1000 / DAY) % 1 * Math.PI * 2;
+    const lonP = player.x / WX * Math.PI * 2, latP = (0.5 - player.y / WY) * Math.PI;
+    const local = Math.cos(lonP - sunLon) * Math.cos(latP); // 1 = Mittag, -1 = Mitternacht
+    night = Math.max(0, Math.min(1, (0.2 - local) / 0.45));
+    // Schatten fallen von der Sonne weg (Sonne kommt von Osten, geht im Westen unter)
+    sdx = Math.sin(lonP - sunLon) * 12; sdy = 6;
+  }
+  // Leuchten in der Nacht: Scheinwerfer, Basis, Gebäude
+  const lm = document.createElement('canvas'), lmx = lm.getContext('2d');
+  function drawNight(z) {
+    if (night <= 0.01) return;
+    if (lm.width !== cv.width || lm.height !== cv.height) { lm.width = cv.width; lm.height = cv.height; }
+    lmx.setTransform(1, 0, 0, 1, 0, 0); lmx.globalCompositeOperation = 'source-over';
+    lmx.clearRect(0, 0, lm.width, lm.height);
+    lmx.fillStyle = `rgba(4,7,22,${night * .72})`; lmx.fillRect(0, 0, lm.width, lm.height);
+    wT(lmx);
+    lmx.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, r, a = 1) => { const g = lmx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lmx.fillStyle = g; lmx.beginPath(); lmx.arc(x, y, r, 0, 7); lmx.fill(); };
+    hole(player.x, player.y, hasRover ? 130 : 90, .9);
+    // Scheinwerfer-Kegel nach vorn
+    const len = hasRover ? 420 : 260, spread = .42, a0 = player.angle;
+    const g = lmx.createRadialGradient(player.x, player.y, 20, player.x, player.y, len);
+    g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    lmx.fillStyle = g; lmx.beginPath(); lmx.moveTo(player.x, player.y); lmx.arc(player.x, player.y, len, a0 - spread, a0 + spread); lmx.closePath(); lmx.fill();
+    const bx = player.x + wd(station.x - player.x);
+    hole(bx, station.y, BASE_R * 1.9, .95);
+    for (const b of buildings) {
+      if (b.t === 'band') continue;
+      const T = BTYPES[b.t], x = player.x + wd(b.gx * BG + T.w * BG / 2 - player.x), y = b.gy * BG + T.h * BG / 2;
+      if (Math.abs(x - player.x) > W / z || Math.abs(y - player.y) > H / z) continue;
+      hole(x, y, 130, .85);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lm, 0, 0);
+    // warmer Schein der Scheinwerfer
+    wT(ctx);
+    const wg = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, len);
+    wg.addColorStop(0, `rgba(255,230,170,${.16 * night})`); wg.addColorStop(1, 'rgba(255,230,170,0)');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.arc(player.x, player.y, len, a0 - spread, a0 + spread); ctx.closePath(); ctx.fill();
+  }
+
+  // ---------- Kugel-Ansicht (von weit weg) ----------
+  // Kraterkarte für die Kugel: verkleinerte Bodenkachel
+  const craterMap = new Uint8Array(40000);
+  function buildCraterMap() { const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'); g.drawImage(base, 0, 0, 200, 200); const dd = g.getImageData(0, 0, 200, 200).data; for (let i = 0; i < 40000; i++) craterMap[i] = (dd[i * 4] + dd[i * 4 + 1] + dd[i * 4 + 2]) / 3; }
+  buildCraterMap();
+  const globe = document.createElement('canvas');
+  const gctx = globe.getContext('2d');
+  let gImg = null, gSize = 0;
+  function renderGlobe(S) {
+    if (S !== gSize) { gSize = S; globe.width = globe.height = S; gImg = gctx.createImageData(S, S); }
+    const px = gImg.data;
+    const lon0 = player.x / WX * Math.PI * 2, lat0 = (0.5 - player.y / WY) * Math.PI;
+    const cl = Math.cos(lat0), sl = Math.sin(lat0);
+    for (let j = 0; j < S; j++) {
+      const ny = (j + .5) / S * 2 - 1;
+      for (let i = 0; i < S; i++) {
+        const nx = (i + .5) / S * 2 - 1, o = (j * S + i) * 4, d2 = nx * nx + ny * ny;
+        if (d2 > 1) { px[o + 3] = 0; continue; }
+        const nz = Math.sqrt(1 - d2), Y = -ny;
+        const y2 = Y * cl + nz * sl, z2 = -Y * sl + nz * cl;
+        const lat = Math.asin(Math.max(-1, Math.min(1, y2)));
+        let lon = lon0 + Math.atan2(nx, z2);
+        let gx = Math.floor(lon / (Math.PI * 2) * NX) % NX; if (gx < 0) gx += NX;
+        const gy = Math.min(NY - 1, Math.max(0, Math.floor((0.5 - lat / Math.PI) * NY)));
+        const ci = gy * NX + gx, dirty = dust[ci];
+        // Sonnenlicht: Tagseite hell, Nachtseite dunkel (mit weichem Übergang)
+        const sunDot = Math.cos(lat) * Math.cos(lon - sunLon);
+        const light = 0.06 + 0.94 * Math.max(0, Math.min(1, sunDot * 1.6 + .25)) * (0.55 + 0.45 * nz);
+        const cm = craterMap[((gy * 16 * 200 / TILE | 0) % 200) * 200 + ((gx * 16 * 200 / TILE | 0) % 200)] / 214;
+        const k = (0.55 + 0.45 * cm) * light;
+        let col = dirty ? (starMap[ci] ? [150, 156, 190] : P.dust(dustShade[ci], gx, gy)) : P.clean;
+        if (terr) {
+          const tt = terr[Math.min(TNY - 1, gy >> 2) * TNX + (gx >> 2)];
+          if (tt === 3) col = [34, 90, 170]; else if (!dirty) col = tt === 1 ? [226, 196, 130] : tt === 2 ? [240, 244, 250] : P.clean;
+          const cl = vnoise((gx + tGlobal * 6) % NX, gy, 185, 9);
+          if (cl > .6) { const a = Math.min(.85, (cl - .6) * 4); col = [col[0] + (250 - col[0]) * a, col[1] + (250 - col[1]) * a, col[2] + (252 - col[2]) * a]; }
+        }
+        px[o] = col[0] * k; px[o + 1] = col[1] * k; px[o + 2] = col[2] * k + (1 - light) * 18; px[o + 3] = 255;
+      }
+    }
+    gctx.putImageData(gImg, 0, 0);
+  }
+  // Punkt auf der Kugel in Bildschirm-Koordinaten (oder null, wenn auf der Rückseite)
+  function onGlobe(wx, wy, R, cx, cy) {
+    const lon0 = player.x / WX * Math.PI * 2, lat0 = (0.5 - player.y / WY) * Math.PI;
+    const lat = (0.5 - wy / WY) * Math.PI, lon = wx / WX * Math.PI * 2 - lon0;
+    const x = Math.cos(lat) * Math.sin(lon), y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lon);
+    const Y = y * Math.cos(lat0) - z * Math.sin(lat0), Z = y * Math.sin(lat0) + z * Math.cos(lat0);
+    if (Z < 0) return null;
+    return [cx + x * R, cy - Y * R];
+  }
+
+  // ---------- Effekte: Funken, Staubwolken, Glitzern, Geld-Zahlen ----------
+  const fx = [], pops = [];
+  function spawn(x, y, vx, vy, life, col, size, kind) { if (fx.length < 320) fx.push({ x, y, vx, vy, t: 0, life, col, size, kind }); }
+  function popMoney(x, y, v) {
+    pops.push({ x, y, text: '+' + fmtN(v), t: 0 });
+    for (let k = 0; k < 6; k++) { const a = Math.random() * 7, sp = 40 + Math.random() * 60; spawn(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 30, .8, '255,215,110', 5, 'star'); }
+  }
+  function drawFx(dt, z) {
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const p = fx[i]; p.t += dt;
+      if (p.t >= p.life) { fx.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2;
+      const a = 1 - p.t / p.life, x = player.x + wd(p.x - player.x), y = p.y;
+      if (p.kind === 'puff') { ctx.fillStyle = `rgba(${p.col},${a * .45})`; ctx.beginPath(); ctx.arc(x, y, p.size * (1.4 - a * .6), 0, 7); ctx.fill(); }
+      else if (p.kind === 'spark') { ctx.strokeStyle = `rgba(${p.col},${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * .04, y - p.vy * .04); ctx.stroke(); }
+      else { const sz = p.size * a; ctx.strokeStyle = `rgba(${p.col},${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - sz, y); ctx.lineTo(x + sz, y); ctx.moveTo(x, y - sz); ctx.lineTo(x, y + sz); ctx.stroke(); }
+    }
+    const fs = Math.max(16, Math.min(60, 18 / z));
+    ctx.font = `900 ${fs}px system-ui`; ctx.textAlign = 'center';
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const p = pops[i]; p.t += dt;
+      if (p.t > 1.4) { pops.splice(i, 1); continue; }
+      const a = Math.min(1, (1.4 - p.t) * 2), x = player.x + wd(p.x - player.x), y = p.y - (flip ? -1 : 1) * p.t * 50 / Math.max(z, .3);
+      ctx.lineWidth = fs * .18; ctx.strokeStyle = `rgba(40,25,0,${a})`;
+      ctx.fillStyle = `rgba(255,215,110,${a})`; uText(p.text + ' 🌙', x, y, true);
+    }
+  }
+
+  // ---------- Reifen- und Fußspuren ----------
+  const tracks = []; let lastTrack = null, stepFlip = 1;
+  function addTrack() {
+    if (lastTrack && Math.hypot(wd(player.x - lastTrack.x), player.y - lastTrack.y) < (hasRover ? 14 : 18)) return;
+    stepFlip = -stepFlip;
+    lastTrack = { x: player.x, y: player.y, a: player.angle, t: tGlobal, rover: hasRover, tw: vehId === 'buggy' ? 17 : vehId === 'truck' ? 32 : 24, f: stepFlip };
+    tracks.push(lastTrack); if (tracks.length > 500) tracks.shift();
+  }
+  function drawTracks(z) {
+    if (z < 0.2) return;
+    while (tracks.length && tGlobal - tracks[0].t > 30) tracks.shift();
+    for (const p of tracks) {
+      const age = (tGlobal - p.t) / 30, x = player.x + wd(p.x - player.x), y = p.y;
+      const nx = -Math.sin(p.a), ny = Math.cos(p.a);
+      ctx.fillStyle = `rgba(60,62,75,${.28 * (1 - age)})`;
+      ctx.beginPath();
+      if (p.rover) { const tw = p.tw || 24; for (const s of [-tw, tw]) ctx.ellipse(x + nx * s, y + ny * s, 8, 5, p.a, 0, 7); }
+      else ctx.ellipse(x + nx * 6 * p.f, y + ny * 6 * p.f, 6, 3.5, p.a, 0, 7);
+      ctx.fill();
+    }
+  }
 
   // ---------- Spielschleife ----------
-  let last = performance.now();
+  let last = performance.now(), tGlobal = 0;
   function loop(now) {
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const dt = Math.min(.05, (now - last) / 1000); last = now; tGlobal += dt;
+    // sanft zum Ziel-Zoom
+    zoom = Math.exp(Math.log(zoom) + (Math.log(zoomT) - Math.log(zoom)) * Math.min(1, dt * 8));
 
     let mx = 0, my = 0;
     if (joy.active) {
@@ -220,64 +1330,61 @@
     if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1;
     if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
-    if (ml > 0.05) player.angle = Math.atan2(my, mx);
-    player.x = Math.max(20, Math.min(WORLD - 20, player.x + mx * player.speed * dt));
-    player.y = Math.max(20, Math.min(WORLD - 20, player.y + my * player.speed * dt));
+    moving += ((ml > 0.05 ? 1 : 0) - moving) * Math.min(1, dt * 8);
+    walk += ml * player.speed * dt;
+    const sg = flip ? -1 : 1, wmx = mx * sg, wmy = my * sg; // Bildschirm-Richtung → Mond-Richtung
+    if (ml > 0.05) { player.angle = Math.atan2(wmy, wmx); if (vehId !== 'hover') addTrack(); }
+    const ox = player.x, oy = player.y;
+    player.x = wrap(ox + wmx * player.speed * dt);
+    player.y = oy + wmy * player.speed * dt;
+    if (terr && vehId !== 'hover' && player.y > 0 && player.y < WY && isWater(player.x, player.y)) {
+      // am Ufer: an der Küste entlangrutschen
+      if (!isWater(player.x, oy)) player.y = oy; else if (!isWater(ox, player.y)) player.x = ox; else { player.x = ox; player.y = oy; }
+      if (waterMsgT <= 0) { say('🌊 Wasser! Nur der Schwebe-Sauger kann darüber fliegen', 2.5); waterMsgT = 5; }
+    }
+    waterMsgT -= dt;
+    // Über den Nord- oder Südpol: auf der anderen Seite des Mondes weiter, Ansicht dreht sich mit
+    if (player.y < 0 || player.y > WY) {
+      player.y = player.y < 0 ? -player.y : 2 * WY - player.y;
+      player.x = wrap(player.x + WX / 2); flip ^= 1; player.angle += Math.PI; lastTrack = null;
+      say(player.y < WY / 2 ? '🧭 Über den Nordpol!' : '🧭 Über den Südpol!', 2);
+    }
+    // Umrundung: einmal 16.000 in eine Richtung (egal ob über die Pole oder am Äquator entlang)
+    travelX += mx * player.speed * dt; travelY += my * player.speed * dt;
+    if (Math.abs(travelX) >= WX || Math.abs(travelY) >= WX) {
+      if (Math.abs(travelX) >= WX) travelX -= Math.sign(travelX) * WX; else travelY -= Math.sign(travelY) * WX;
+      laps++; say(P.icon + ' Einmal um ' + P.around + '! (' + laps + '×)', 3);
+    }
 
-    suck(); sell(dt);
-    const atStation = Math.hypot(player.x - station.x, player.y - station.y) <= station.r;
-    if (!atStation && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
-    shopBtn.style.display = atStation && !shopOpen ? 'block' : 'none';
+    suck(); pickTrash(); sell(dt);
+    checkDone(); updatePlacing(); interactBuildings(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
+    const here = atStation();
+    if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
+    shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
+    const inG = atGarage();
+    if (!inG && garageOpen) { garageOpen = false; garagePanel.style.display = 'none'; }
+    garageBtn.style.display = inG && !garageOpen && !placing ? 'block' : 'none';
+    if (garageOpen) { const m = '🌙 ' + fmtN(money) + ' Mondtaler'; if (document.getElementById('garageMoney').textContent !== m) renderGarage(); }
+    if (buildPanel.style.display === 'block') { const m = '🌙 ' + fmtN(money); if (document.getElementById('buildMoney').textContent !== m) renderBuild(); }
     if (shopOpen) { const m = '🌙 ' + money + ' Mondtaler'; if (document.getElementById('shopMoney').textContent !== m) renderShop(); }
     if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) msgEl.style.opacity = 0; }
 
-    // Kamera
-    const camX = player.x - W / 2, camY = player.y - H / 2;
-    ctx.fillStyle = '#05060d'; ctx.fillRect(0, 0, W, H);
-    // Sterne
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 60; i++) { const sx = (i * 97.3 - camX * .1) % W, sy = (i * 53.7 - camY * .1) % H; ctx.fillRect((sx + W) % W, (sy + H) % H, 1.5, 1.5); }
-    ctx.save(); ctx.translate(-camX, -camY);
-    ctx.drawImage(base, 0, 0); ctx.drawImage(dl, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(gal, 0, 0);
 
-    // Station
-    ctx.fillStyle = 'rgba(90,200,255,.18)';
-    ctx.beginPath(); ctx.arc(station.x, station.y, station.r, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#5ac8ff'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#e8ecf5'; ctx.fillRect(station.x - 28, station.y - 22, 56, 40);
-    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(station.x - 28, station.y - 30, 56, 10);
-    ctx.fillStyle = '#1b2240'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('ANKAUF', station.x, station.y + 4);
-
-    // Partikel (Staub fliegt zum Sauger)
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]; p.t += dt * 4;
-      p.x += (player.x - p.x) * p.t; p.y += (player.y - p.y) * p.t;
-      ctx.fillStyle = 'rgba(120,110,100,' + (1 - p.t) + ')'; ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
-      if (p.t >= 1) particles.splice(i, 1);
+    fxDt = dt; updateSun();
+    const zf = Z_FLAT();
+    if (zoom >= zf * 1.3) drawFlatView();
+    else if (zoom < zf * .8) drawGlobeView();
+    else { // Überblendung
+      drawFlatView();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = Math.min(1, (zf * 1.3 - zoom) / (zf * .5));
+      ctx.drawImage(gal, 0, 0); drawGlobeView();
+      ctx.globalAlpha = 1;
     }
 
-    // Saugradius
-    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(player.x, player.y, tool.radius, 0, 7); ctx.stroke();
-
-    // Spieler (Astronaut mit Zahnbürste)
-    ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle + Math.PI / 2);
-    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(0, -5, 9, 6, 0, 0, 7); ctx.fill(); // Visier
-    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-3, -player.radius - 12, 6, 12); // Bürste
-    ctx.restore();
-
-    // Pfeil zur Station, wenn Tank voll
-    if (tank >= tankMax) {
-      const a = Math.atan2(station.y - player.y, station.x - player.x);
-      ctx.save(); ctx.translate(player.x + Math.cos(a) * 42, player.y + Math.sin(a) * 42); ctx.rotate(a);
-      ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // Joystick anzeigen
     if (joy.active) {
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
@@ -288,66 +1395,518 @@
     }
 
     // HUD
-    document.getElementById('money').textContent = '🌙 ' + money + ' Mondtaler';
-    document.getElementById('clean').textContent = ((1 - dustLeft / totalDust) * 100).toFixed(2) + '% sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + tool.name;
+    if (Math.abs(money - shownMoney) < 1) shownMoney = money; else shownMoney += (money - shownMoney) * Math.min(1, dt * 6);
+    document.getElementById('money').classList.toggle('up', shownMoney < money - 0.5);
+    document.getElementById('money').textContent = '🌙 ' + fmtN(Math.round(shownMoney));
+    document.getElementById('clean').textContent = (night > .5 ? '🌙 ' : '☀️ ') + ((1 - dustLeft / totalDust) * 100).toFixed(3).replace('.', ',') + ' % sauber';
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + (carry.trash ? ' 🗑️' + carry.trash : '') + '/' + carryCap() : '');
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
 
     requestAnimationFrame(loop);
   }
-  // ---------- Speichern & Laden ----------
-  const SAVE_KEY = 'mondsauger_save_v1';
-  function packDust() {
-    let s = '';
-    for (let i = 0; i < dust.length; i += 6) {
-      let v = 0;
-      for (let k = 0; k < 6; k++) v = v * 2 + (dust[i + k] || 0);
-      s += String.fromCharCode(48 + v);
+
+  // ---------- Figuren: Astronaut, Rover, Raumschiff ----------
+  let walk = 0, moving = 0;
+  function drawAstronaut() {
+    const sw = Math.sin(walk * .09) * moving; // Schrittbewegung
+    // Beine
+    ctx.fillStyle = '#d9dde8'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-9, 2 + sw * 7, 7, 14, 3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(2, 2 - sw * 7, 7, 14, 3); ctx.fill(); ctx.stroke();
+    // Rucksack
+    ctx.fillStyle = '#9aa3b8'; ctx.beginPath(); ctx.roundRect(-11, 4, 22, 12, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff9f43'; ctx.fillRect(-7, 12, 4, 3); ctx.fillRect(3, 12, 4, 3);
+    // Körper
+    ctx.fillStyle = '#f4f6fb'; ctx.beginPath(); ctx.ellipse(0, 0, 13, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+    // Arme halten das Werkzeug nach vorn
+    ctx.beginPath(); ctx.roundRect(-14, -8 - sw * 2, 6, 12, 3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(8, -8 + sw * 2, 6, 12, 3); ctx.fill(); ctx.stroke();
+    // Werkzeug
+    const tl = toolLvl;
+    if (tl === 0) { ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-2, -26, 4, 16); ctx.fillStyle = '#fff'; ctx.fillRect(-4, -30, 8, 5); }
+    else if (tl === 1) { ctx.fillStyle = '#a0703c'; ctx.fillRect(-2, -34, 4, 26); ctx.fillStyle = '#e8c36a'; ctx.beginPath(); ctx.moveTo(-14, -40); ctx.lineTo(14, -40); ctx.lineTo(10, -32); ctx.lineTo(-10, -32); ctx.fill(); ctx.stroke(); }
+    else if (tl === 2) { ctx.strokeStyle = '#5ac8ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(10, -20, 0, -34); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#2a2f45'; ctx.fillStyle = '#2b3242'; ctx.fillRect(-12, -40, 24, 7); }
+    else { ctx.fillStyle = '#ff9f43'; ctx.fillRect(-3, -30, 6, 22); ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.roundRect(-22, -42, 44, 10, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e8ecf5'; ctx.fillRect(-14, -40, 4, 6); ctx.fillRect(10, -40, 4, 6); }
+    // Helm mit goldenem Visier
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, -4, 9, 0, 7); ctx.fill(); ctx.stroke();
+    const vg = ctx.createLinearGradient(-6, -12, 6, -4); vg.addColorStop(0, '#ffe08a'); vg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = vg; ctx.beginPath(); ctx.ellipse(0, -7, 6.5, 4.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-2.5, -8.5, 2, 1.2, -.5, 0, 7); ctx.fill();
+  }
+  function drawTruck() {
+    const bob = Math.sin(walk * .2) * 1 * moving, f = Math.min(1, tank / tankMax);
+    // Räder (doppelt hinten)
+    for (const [wx, wy] of [[-30, -34], [30, -34], [-32, 16], [32, 16], [-32, 36], [32, 36]]) {
+      ctx.fillStyle = '#1e222c'; ctx.beginPath(); ctx.roundRect(wx - 8, wy - 10, 16, 20, 4); ctx.fill();
+      ctx.strokeStyle = '#4a5165'; ctx.lineWidth = 2; const off = (walk * .5) % 5;
+      for (let k = -2; k < 4; k++) { const ly = wy - 10 + ((k * 5 + off + 25) % 20); ctx.beginPath(); ctx.moveTo(wx - 7, ly); ctx.lineTo(wx + 7, ly); ctx.stroke(); }
     }
-    return s;
+    // breite Saugwalze vorne
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-60, -64, 120, 10); ctx.fillStyle = '#2a2f45'; ctx.fillRect(-6, -56, 12, 8);
+    ctx.save(); ctx.translate(0, bob);
+    ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
+    // Fahrerhaus
+    ctx.fillStyle = '#e04f3f'; ctx.beginPath(); ctx.roundRect(-26, -50, 52, 30, 7); ctx.fill(); ctx.stroke();
+    const cg = ctx.createLinearGradient(-20, -48, 20, -38); cg.addColorStop(0, '#ffe08a'); cg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(-20, -48, 40, 11, 4); ctx.fill();
+    ctx.fillStyle = (tGlobal % .8) < .4 ? '#ffd36b' : '#7a5a1a'; ctx.beginPath(); ctx.arc(-15, -28, 3, 0, 7); ctx.arc(15, -28, 3, 0, 7); ctx.fill();
+    // großer Tank mit Füllstand
+    ctx.fillStyle = '#c9cfdc'; ctx.beginPath(); ctx.roundRect(-28, -16, 56, 66, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.roundRect(-20, -8, 40, 50, 10); ctx.fill();
+    ctx.fillStyle = '#d9dfee'; ctx.beginPath(); ctx.roundRect(-20, -8 + 50 * (1 - f), 40, 50 * f, 10); ctx.fill();
+    ctx.strokeStyle = '#8f97aa'; ctx.lineWidth = 3; for (const yy of [-2, 22, 44]) { ctx.beginPath(); ctx.moveTo(-28, yy); ctx.lineTo(28, yy); ctx.stroke(); }
+    ctx.fillStyle = '#ffcc33'; ctx.fillRect(-28, 46, 56, 4);
+    ctx.restore();
   }
-  function unpackDust(s) {
-    for (let j = 0; j < s.length; j++) {
-      let v = s.charCodeAt(j) - 48;
-      for (let k = 5; k >= 0; k--) { const i = j * 6 + k; if (i < dust.length) dust[i] = v & 1; v >>= 1; }
+  function drawHover() {
+    const hov = 6 + Math.sin(tGlobal * 3) * 3, f = Math.min(1, tank / tankMax);
+    // Schatten auf dem Boden (das Gefährt schwebt)
+    ctx.fillStyle = 'rgba(0,0,4,.45)'; ctx.beginPath(); ctx.ellipse(hov * .8, hov * 1.4, 40, 40, 0, 0, 7); ctx.fill();
+    // Saugstrahl
+    const bg = ctx.createRadialGradient(0, 0, 10, 0, 0, 60); bg.addColorStop(0, 'rgba(120,220,255,.35)'); bg.addColorStop(1, 'rgba(120,220,255,0)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 60, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(-hov * .3, -hov * .5); ctx.scale(1 + hov * .006, 1 + hov * .006);
+    // Untertasse
+    const g = ctx.createRadialGradient(-12, -14, 4, 0, 0, 42); g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#b8c2d6'); g.addColorStop(1, '#6d7488');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.fill(); ctx.stroke();
+    // umlaufende Lichter
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + tGlobal * 2; const on = (k + Math.floor(tGlobal * 6)) % 3 === 0;
+      ctx.fillStyle = on ? '#7df0ff' : '#2b4a5a'; ctx.beginPath(); ctx.arc(Math.cos(a) * 33, Math.sin(a) * 33, 3.2, 0, 7); ctx.fill(); }
+    // Ring mit Füllstand
+    ctx.strokeStyle = 'rgba(40,46,62,.5)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 24, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+    // Glaskuppel mit Pilot
+    ctx.fillStyle = 'rgba(190,225,255,.75)'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 2, 7, 0, 7); ctx.fill(); ctx.stroke();
+    const vg = ctx.createLinearGradient(-5, -6, 5, 0); vg.addColorStop(0, '#ffe08a'); vg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = vg; ctx.beginPath(); ctx.ellipse(0, -1, 5, 3, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-6, -8, 4, 2, -.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawBuggy() {
+    const bob = Math.sin(walk * .3) * 1.5 * moving;
+    for (const [wx, wy] of [[-17, -14], [17, -14], [-17, 16], [17, 16]]) {
+      ctx.fillStyle = '#1e222c'; ctx.beginPath(); ctx.roundRect(wx - 6, wy - 8, 12, 16, 4); ctx.fill();
+      ctx.strokeStyle = '#4a5165'; ctx.lineWidth = 2; const off = (walk * .5) % 5;
+      for (let k = -2; k < 3; k++) { const ly = wy - 8 + ((k * 5 + off + 20) % 16); ctx.beginPath(); ctx.moveTo(wx - 5, ly); ctx.lineTo(wx + 5, ly); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-30, -30, 60, 6);
+    ctx.save(); ctx.translate(0, bob);
+    // Rahmen
+    ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-17, -14); ctx.lineTo(17, -14); ctx.moveTo(-17, 16); ctx.lineTo(17, 16); ctx.stroke();
+    ctx.fillStyle = '#ff9f43'; ctx.beginPath(); ctx.roundRect(-12, -22, 24, 44, 6); ctx.fill(); ctx.stroke();
+    // Überrollbügel
+    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-12, 4); ctx.quadraticCurveTo(0, -2, 12, 4); ctx.stroke();
+    // Fahrer mit Helm
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -3, 7, 0, 7); ctx.fill(); ctx.stroke();
+    const vg = ctx.createLinearGradient(-5, -9, 5, -4); vg.addColorStop(0, '#ffe08a'); vg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = vg; ctx.beginPath(); ctx.ellipse(0, -6, 5, 3, 0, 0, 7); ctx.fill();
+    // kleiner Tank hinten
+    ctx.fillStyle = '#9aa3b8'; ctx.beginPath(); ctx.roundRect(-8, 9, 16, 11, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d9dfee'; const f = Math.min(1, tank / tankMax); ctx.fillRect(-6, 18 - 7 * f, 12, 7 * f);
+    ctx.fillStyle = (tGlobal % .8) < .4 ? '#ffd36b' : '#7a5a1a'; ctx.beginPath(); ctx.arc(-9, -20, 2.5, 0, 7); ctx.arc(9, -20, 2.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawRover() {
+    const bob = Math.sin(walk * .25) * 1.2 * moving; // Federung
+    // Räder mit laufendem Profil
+    for (const [wx, wy] of [[-24, -20], [24, -20], [-24, 0], [24, 0], [-24, 20], [24, 20]]) {
+      ctx.fillStyle = '#1e222c'; ctx.beginPath(); ctx.roundRect(wx - 7, wy - 8, 14, 16, 4); ctx.fill();
+      ctx.strokeStyle = '#4a5165'; ctx.lineWidth = 2;
+      const off = (walk * .5) % 5;
+      for (let k = -2; k < 3; k++) { const ly = wy - 8 + ((k * 5 + off + 20) % 16); ctx.beginPath(); ctx.moveTo(wx - 6, ly); ctx.lineTo(wx + 6, ly); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-46, -40, 92, 8);
+    ctx.fillStyle = '#2a2f45'; ctx.fillRect(-4, -34, 8, 6);
+    ctx.save(); ctx.translate(0, bob);
+    ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-20, -30, 40, 60, 8); ctx.fill(); ctx.stroke();
+    const cg = ctx.createLinearGradient(-12, -22, 12, -6); cg.addColorStop(0, '#ffe08a'); cg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, -14, 12, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-4, -17, 4, 2, -.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9aa3b8'; ctx.beginPath(); ctx.roundRect(-12, 4, 24, 20, 4); ctx.fill(); ctx.stroke();
+    // Füllstand des Tanks sichtbar am Rover
+    ctx.fillStyle = '#d9dfee'; const f = tank / tankMax; ctx.fillRect(-9, 21 - 14 * f, 18, 14 * f);
+    // Antenne mit Licht
+    ctx.strokeStyle = '#2a2f45'; ctx.beginPath(); ctx.moveTo(14, 20); ctx.lineTo(18, 30); ctx.stroke();
+    ctx.fillStyle = (tGlobal % 1) < .5 ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(18, 30, 3, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // Raumschiff landet regelmäßig auf dem Landeplatz der Mondbasis und holt die Ware ab
+  const SHIP_CYCLE = 50;
+  function drawShip() {
+    const c = tGlobal % SHIP_CYCLE; if (c > 14) return;
+    let h; // 0 = gelandet, 1 = weit oben
+    if (c < 4) { const k = c / 4; h = (1 - k) * (1 - k); }
+    else if (c < 10) h = 0;
+    else { const k = (c - 10) / 4; h = k * k; }
+    const px = player.x + wd(station.x - 52 - player.x), py = station.y + 52;
+    // Schatten auf dem Landeplatz
+    ctx.fillStyle = `rgba(0,0,0,${.35 * (1 - h)})`; ctx.beginPath(); ctx.ellipse(px + h * 40, py + h * 50, 26 * (1 - h * .5), 20 * (1 - h * .5), 0, 0, 7); ctx.fill();
+    const sc = 1 + h * 1.6, x = px, y = py - h * 260;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    // Triebwerksflamme beim Landen und Starten
+    if (h > 0.02 || (c > 9.5 && c < 10.5)) {
+      const fl = 14 + Math.random() * 10;
+      const g = ctx.createRadialGradient(0, 18, 2, 0, 18, fl + 8); g.addColorStop(0, 'rgba(255,255,220,.95)'); g.addColorStop(.4, 'rgba(255,170,60,.8)'); g.addColorStop(1, 'rgba(255,90,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 18, fl + 8, 0, 7); ctx.fill();
+      if (h < .15 && Math.random() < .6) spawn(px + (Math.random() - .5) * 50, py + (Math.random() - .5) * 50, (Math.random() - .5) * 160, (Math.random() - .5) * 160, .8, '180,170,160', 9, 'puff');
+    }
+    // Rumpf
+    ctx.fillStyle = '#c9cfdc'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-26, 14); ctx.lineTo(-12, -2); ctx.lineTo(-12, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(26, 14); ctx.lineTo(12, -2); ctx.lineTo(12, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const bg = ctx.createLinearGradient(-14, 0, 14, 0); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#9aa3b8');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -30); ctx.quadraticCurveTo(15, -12, 13, 16); ctx.lineTo(-13, 16); ctx.quadraticCurveTo(-15, -12, 0, -30); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff6b6b'; ctx.fillRect(-13, 8, 26, 5);
+    ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(0, -10, 6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(-2, -12, 2, 0, 7); ctx.fill();
+    // Positionslichter
+    const on = (tGlobal % .8) < .4;
+    ctx.fillStyle = on ? '#ff4d4d' : '#6b1d1d'; ctx.beginPath(); ctx.arc(-24, 13, 2.5, 0, 7); ctx.fill();
+    ctx.fillStyle = on ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(24, 13, 2.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  // Horizont: Der Mondrand ist ein Bogen oben im Bild. Beim Rauszoomen wird der Bogen immer kleiner,
+  // bis er genau die Kugel der Weltraum-Ansicht ist.
+  function horizonCircle(z) {
+    const zf = Z_FLAT(), Rf = WX * zf / Math.PI * GK;
+    const t = Math.max(0, Math.min(1, Math.log(1 / z) / Math.log(1 / zf)));
+    // Bogen deutlich sichtbar gekrümmt, beim Rauszoomen wird daraus genau die Mondkugel
+    const Rl = Math.exp(Math.log(W * 1.5) + (Math.log(Rf) - Math.log(W * 1.5)) * t);
+    const dTop = H * .3 + (Rl - H * .3) * t * t; // Abstand Spieler → Mondrand oben
+    return { cx: W / 2, cy: H / 2 - dTop + Rl, R: Rl, t };
+  }
+  function drawHorizon(z) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const h = horizonCircle(z);
+    // Wölbung: zum Rand der Kugel hin wird es dunkler
+    const sh = ctx.createRadialGradient(h.cx, h.cy, Math.max(0, Math.min(h.R * .985 - H * .35, h.R * .6)), h.cx, h.cy, h.R);
+    sh.addColorStop(0, 'rgba(0,0,6,0)'); sh.addColorStop(.75, 'rgba(0,0,6,.25)'); sh.addColorStop(1, 'rgba(0,0,6,.7)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+    // Alles außerhalb des Mondrands ist Weltall
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2, true); ctx.clip('evenodd');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(gal, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const er = Math.max(16, Math.min(38, W * .085));
+    if (h.t < .6) { const ey = Math.max(er + 70, h.cy - h.R - er * 1.1 - 10);
+      if (P.earth) drawMoonSky(W * .6, ey, er * .7); else drawEarth(W * .6, ey, planet === 'mars' ? er * .35 : er); }
+    ctx.restore();
+    // heller Rand des Mondes (Sonnenlicht am Horizont)
+    if (planet === 'mars' || P.earth) { // Atmosphäre am Horizont (Erde: dicker und blau)
+      if (P.earth) { ctx.strokeStyle = `rgba(${P.glow},.25)`; ctx.lineWidth = 34; ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R + 17, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.strokeStyle = `rgba(${P.glow},.35)`; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R + 7, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(${P.limb},.55)`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Nach einer Fahrt über den Pol ist man „auf dem Kopf“ unterwegs: die Ansicht wird um 180° gedreht,
+  // damit vorwärts weiter oben auf dem Bildschirm ist.
+  function wT(c, ex) {
+    const sg = flip ? -1 : 1, z = zoom;
+    c.setTransform(sg * DPR * z, 0, 0, sg * DPR * z, DPR * (W / 2 - sg * player.x * z), DPR * (H / 2 - sg * player.y * z));
+    if (ex) c.transform(ex[0], ex[1], ex[2], ex[3], ex[4], ex[5]);
+  }
+  // Text bleibt immer lesbar (auch wenn die Ansicht gedreht ist)
+  function uText(str, x, y, stroke) {
+    if (!flip) { if (stroke) ctx.strokeText(str, x, y); ctx.fillText(str, x, y); return; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); if (stroke) ctx.strokeText(str, 0, 0); ctx.fillText(str, 0, 0); ctx.restore();
+  }
+  // Boden und Staub zeichnen – für die eigene Seite und, nahe am Pol, für die andere Seite des Mondes dahinter
+  function drawTerr(cnv, ps) { // grobe Geländekarte zeichnen (1 Pixel = 64 Weltpixel)
+    ctx.imageSmoothingEnabled = true; const RS = CELL * 4;
+    for (let ox = Math.floor(ps.qx0 / WX) * WX; ox < ps.qx1; ox += WX) {
+      const a0 = Math.max(0, Math.floor((ps.qx0 - ox) / RS) - 1), a1 = Math.min(TNX, Math.ceil((ps.qx1 - ox) / RS) + 1);
+      const b0 = Math.max(0, Math.floor(ps.qy0 / RS) - 1), b1 = Math.min(TNY, Math.ceil(ps.qy1 / RS) + 1);
+      if (a1 > a0 && b1 > b0) ctx.drawImage(cnv, a0, b0, a1 - a0, b1 - b0, ox + a0 * RS, b0 * RS, (a1 - a0) * RS, (b1 - b0) * RS);
     }
   }
-  let saveBlocked = false;
-  function save() {
-    if (saveBlocked) return;
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({
-        money, tank, toolLvl, tankLvl, speedLvl, px: player.x, py: player.y, dust: packDust(), t: Date.now()
-      }));
-    } catch (e) {}
-  }
-  function load() {
-    let s;
-    try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
-    if (!s) return false;
-    money = s.money | 0; toolLvl = s.toolLvl | 0; tankLvl = s.tankLvl | 0; speedLvl = s.speedLvl | 0;
-    tool = TOOLS[Math.min(toolLvl, TOOLS.length - 1)];
-    tankMax = tankCap(tankLvl); tank = Math.min(s.tank | 0, tankMax);
-    player.speed = speedOf(speedLvl);
-    if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
-    if (s.dust) {
-      unpackDust(s.dust);
-      dustLeft = 0;
-      d.save(); d.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < dust.length; i++) {
-        if (dust[i]) dustLeft++;
-        else d.fillRect((i % N) * CELL, (i / N | 0) * CELL, CELL, CELL);
+  function drawGround(z, x0, x1, yv0, yv1) {
+    const passes = [{ ex: null, qx0: x0, qx1: x1, qy0: Math.max(0, yv0), qy1: Math.min(WY, yv1) }];
+    const mx = 2 * player.x + WX / 2;
+    if (yv0 < 0) passes.push({ ex: [-1, 0, 0, -1, mx, 0], qx0: mx - x1, qx1: mx - x0, qy0: 0, qy1: Math.min(WY, -yv0) });
+    if (yv1 > WY) passes.push({ ex: [-1, 0, 0, -1, mx, 2 * WY], qx0: mx - x1, qx1: mx - x0, qy0: Math.max(0, 2 * WY - yv1), qy1: WY });
+    if (dv.width !== cv.width || dv.height !== cv.height) { dv.width = cv.width; dv.height = cv.height; speckPat = null; }
+    if (!speckPat) speckPat = dvx.createPattern(speck, 'repeat');
+    dvx.setTransform(1, 0, 0, 1, 0, 0); dvx.globalCompositeOperation = 'source-over'; dvx.clearRect(0, 0, dv.width, dv.height);
+    for (const ps of passes) {
+      if (ps.qy1 <= ps.qy0) continue;
+      wT(ctx, ps.ex); ctx.imageSmoothingEnabled = false;
+      for (let tx = Math.floor(ps.qx0 / TILE) * TILE; tx < ps.qx1; tx += TILE)
+        for (let ty = Math.floor(ps.qy0 / TILE) * TILE; ty < ps.qy1; ty += TILE) {
+          const hgt = Math.min(TILE, WY - ty); if (hgt <= 0) continue;
+          ctx.drawImage(base, 0, 0, TILE, hgt, tx, ty, TILE, hgt);
+        }
+      if (terr) drawTerr(tc, ps); // Wüste und Schnee über die Wiese legen
+      wT(dvx, ps.ex); dvx.imageSmoothingEnabled = true; // weiche, runde Saugkanten
+      for (let ox = Math.floor(ps.qx0 / WX) * WX; ox < ps.qx1; ox += WX) {
+        const cx0 = Math.max(0, Math.floor((ps.qx0 - ox) / CELL)), cx1 = Math.min(NX, Math.ceil((ps.qx1 - ox) / CELL));
+        const cy0 = Math.max(0, Math.floor(ps.qy0 / CELL)), cy1 = Math.min(NY, Math.ceil(ps.qy1 / CELL));
+        if (cx1 > cx0 && cy1 > cy0) dvx.drawImage(dl, cx0, cy0, cx1 - cx0, cy1 - cy0, ox + cx0 * CELL, cy0 * CELL, (cx1 - cx0) * CELL, (cy1 - cy0) * CELL);
       }
-      d.restore();
     }
-    return true;
+    if (z > 0.15) { wT(dvx); dvx.globalCompositeOperation = 'source-atop'; dvx.fillStyle = speckPat; dvx.fillRect(x0, yv0, x1 - x0, yv1 - yv0); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dv, 0, 0);
+    if (terr) for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawTerr(tw, ps); } // Wasser obendrauf: weiche Küste
+    wT(ctx); ctx.imageSmoothingEnabled = true;
   }
-  const loaded = load();
-  setInterval(save, 3000);
+
+  let fxDt = 0;
+  function drawFlatView() {
+    const z = zoom;
+    const x0 = player.x - W / 2 / z, x1 = player.x + W / 2 / z, yv0 = player.y - H / 2 / z, yv1 = player.y + H / 2 / z;
+    const y0 = Math.max(0, yv0), y1 = Math.min(WY, yv1);
+    drawGround(z, x0, x1, yv0, yv1);
+    if (z > 0.12) drawTrash(x0, x1, Math.max(0, yv0), Math.min(WY, yv1));
+    // Sternenstaub funkelt
+    if (z > 0.2) {
+      const slot = Math.floor(tGlobal * 3);
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 60; k++) {
+        let hh = (slot * 2654435761 + k * 40503) >>> 0; hh = (hh ^ (hh >>> 15)) * 2246822519 >>> 0;
+        const wx = x0 + (hh % 10007) / 10007 * (x1 - x0), wy = y0 + ((hh >>> 8) % 10007) / 10007 * (y1 - y0);
+        const gx = ((Math.floor(wx / CELL) % NX) + NX) % NX, gy = Math.floor(wy / CELL);
+        if (gy < 0 || gy >= NY || !dust[gy * NX + gx] || !starMap[gy * NX + gx]) continue;
+        const ph = (tGlobal * 3) % 1, a = Math.sin(ph * Math.PI), sz = 3 + a * 4;
+        ctx.strokeStyle = `rgba(230,240,255,${a})`;
+        ctx.beginPath(); ctx.moveTo(wx - sz, wy); ctx.lineTo(wx + sz, wy); ctx.moveTo(wx, wy - sz); ctx.lineTo(wx, wy + sz); ctx.stroke();
+      }
+    }
+    drawTracks(z);
+
+    // Station (nächste Kopie rundherum)
+    const sx = player.x + wd(station.x - player.x), sy = station.y;
+    drawBase(sx, sy, z);
+    if (z < 0.15) { // von weiter weg: Station deutlich markieren
+      ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
+    }
+
+    drawBuildings(z);
+    drawFx(fxDt, z);
+
+    // Partikel
+    // Staubwolken: wirbeln in die Saugdüse
+    const nd = nozzleDist(), nzx = player.x + Math.cos(player.angle) * nd, nzy = player.y + Math.sin(player.angle) * nd;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.t += 1 / 22;
+      p.x = player.x + wd(p.x - player.x);
+      const sw = (1 - p.t) * 1.2 * p.sw, dx = nzx - p.x, dy = nzy - p.y;
+      p.x += (dx * Math.cos(sw) - dy * Math.sin(sw)) * p.t * .5; p.y += (dx * Math.sin(sw) + dy * Math.cos(sw)) * p.t * .5;
+      const a = Math.max(0, 1 - p.t);
+      ctx.fillStyle = `rgba(150,140,128,${a * .5})`; ctx.beginPath(); ctx.arc(p.x, p.y, 3 + p.s * a, 0, 7); ctx.fill();
+      if (p.t >= 1) particles.splice(i, 1);
+    }
+
+    // Saugradius
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5 / Math.max(z, .2);
+    ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke();
+
+    // Spieler (bei weitem Zoom etwas größer, damit man ihn findet)
+    const ps = Math.max(1, 0.5 / z);
+    ctx.save(); ctx.translate(player.x, player.y); ctx.scale(ps, ps); ctx.rotate(player.angle + Math.PI / 2);
+    if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
+    ctx.restore();
+    drawShip();
+
+    // Pfeil zur Station, wenn Tank voll
+    if (tank >= tankMax) {
+      const a = Math.atan2(station.y - player.y, wd(station.x - player.x));
+      ctx.save(); ctx.translate(player.x + Math.cos(a) * 42 * ps, player.y + Math.sin(a) * 42 * ps); ctx.scale(ps, ps); ctx.rotate(a);
+      ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.fill();
+      ctx.restore();
+    }
+
+    drawNight(z);
+
+    drawHorizon(z);
+  }
+
+  // ---------- Mondbasis (in der Mitte, hier wird verkauft) ----------
+  function dome(x, y, r, body, glass) {
+    ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.beginPath(); ctx.arc(x + sdx, y + sdy * 1.5, r, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.6, body); g.addColorStop(1, '#6d7488');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    // Fensterband und Glanz
+    ctx.strokeStyle = glass; ctx.lineWidth = r * .16; ctx.beginPath(); ctx.arc(x, y, r * .62, Math.PI * .1, Math.PI * .9); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * .35, y - r * .4, r * .22, r * .12, -.6, 0, 7); ctx.fill();
+  }
+  function drawBase(x, y, z) {
+    const t = tGlobal, R = BASE_R;
+    ctx.save();
+    // Bodenplatte mit Plattenfugen und Warnring
+    ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.beginPath(); ctx.arc(x + sdx * 1.2, y + sdy * 1.5, R, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7d8496'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 8, 0, 7); ctx.clip();
+    ctx.fillStyle = '#9aa1b2'; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    ctx.strokeStyle = 'rgba(40,46,62,.35)'; ctx.lineWidth = 1.5;
+    for (let k = -R; k <= R; k += 28) { ctx.beginPath(); ctx.moveTo(x + k, y - R); ctx.lineTo(x + k, y + R); ctx.moveTo(x - R, y + k); ctx.lineTo(x + R, y + k); ctx.stroke(); }
+    ctx.restore();
+    ctx.lineWidth = 8; ctx.setLineDash([12, 12]);
+    ctx.strokeStyle = '#ffcc33'; ctx.beginPath(); ctx.arc(x, y, R - 4, 0, 7); ctx.stroke();
+    ctx.lineDashOffset = 12; ctx.strokeStyle = '#2a2f45'; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+
+    // Landeplatz unten links
+    const lx = x - 52, ly = y + 52;
+    ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.arc(lx, ly, 30, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffcc33'; ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    uText('H', lx, ly + 1);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, on = Math.sin(t * 4 + k) > 0;
+      ctx.fillStyle = on ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(lx + Math.cos(a) * 30, ly + Math.sin(a) * 30, 3, 0, 7); ctx.fill(); }
+
+    // Solarfelder oben rechts
+    for (let k = 0; k < 3; k++) {
+      const px = x + 30 + k * 20, py = y - 92 + k * 8;
+      ctx.fillStyle = '#1d3f8a'; ctx.strokeStyle = '#c9d3ea'; ctx.lineWidth = 2;
+      ctx.fillRect(px, py, 16, 34); ctx.strokeRect(px, py, 16, 34);
+      ctx.strokeStyle = 'rgba(160,200,255,.6)'; ctx.lineWidth = 1;
+      for (let j = 1; j < 4; j++) { ctx.beginPath(); ctx.moveTo(px, py + j * 8.5); ctx.lineTo(px + 16, py + j * 8.5); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(px + 8, py); ctx.lineTo(px + 8, py + 34); ctx.stroke();
+    }
+
+    // Verbindungsröhren zwischen den Modulen
+    const mods = [[x, y], [x - 58, y - 40], [x + 62, y + 14], [x + 10, y + 70]];
+    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    for (let k = 1; k < mods.length; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mods[k][0], mods[k][1]); ctx.stroke(); }
+    ctx.strokeStyle = '#8f97aa'; ctx.lineWidth = 4;
+    for (let k = 1; k < mods.length; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mods[k][0], mods[k][1]); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+
+    // Gewächshaus (grüne Kuppel)
+    dome(x - 58, y - 40, 24, '#bfe8c6', 'rgba(60,170,90,.85)');
+    ctx.fillStyle = '#3f9c55'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x - 66 + k * 4, y - 44 + (k % 2) * 6, 3, 0, 7); ctx.fill(); }
+    // Frachtmodul (Ankauf-Lager)
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 44, y - 2, 44, 36);
+    ctx.fillStyle = '#e3e7f0'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(x + 40, y - 6, 44, 36, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff9f43'; ctx.fillRect(x + 40, y - 6, 44, 8);
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(x + 48, y + 8, 28, 4); ctx.fillRect(x + 48, y + 16, 28, 4);
+    // kleines Wohnmodul unten
+    dome(x + 10, y + 70, 18, '#dfe5f2', 'rgba(90,200,255,.85)');
+
+    // Antennenmast mit Radarschüssel und Blinklicht
+    const ax = x + 84, ay = y - 50;
+    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay + 20); ctx.lineTo(ax, ay - 14); ctx.stroke();
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(t * 0.8);
+    ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#2a2f45'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, -8); ctx.stroke();
+    ctx.restore();
+    const blink = (t % 1.2) < 0.25;
+    ctx.fillStyle = blink ? '#ff3b3b' : '#6b1d1d'; ctx.beginPath(); ctx.arc(ax, ay - 16, 4, 0, 7); ctx.fill();
+    if (blink) { ctx.fillStyle = 'rgba(255,60,60,.3)'; ctx.beginPath(); ctx.arc(ax, ay - 16, 12, 0, 7); ctx.fill(); }
+
+    // Hauptkuppel in der Mitte
+    dome(x, y, 36, '#eef2fa', 'rgba(90,200,255,.9)');
+    // Leuchtpunkte rund um die Hauptkuppel
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + t * .5; ctx.fillStyle = `rgba(120,220,255,${.4 + .6 * (Math.sin(t * 3 + k) * .5 + .5)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 42, y + Math.sin(a) * 42, 2.5, 0, 7); ctx.fill(); }
+
+    // Verkaufszone (pulsierender Ring)
+    const pulse = .5 + .5 * Math.sin(t * 2.5);
+    ctx.strokeStyle = `rgba(90,200,255,${.25 + .35 * pulse})`; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -t * 20;
+    ctx.beginPath(); ctx.arc(x, y, station.r, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+
+    // Schild
+    if (z > 0.3) {
+      ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const label = P.icon + ' ' + P.base + ' · ANKAUF', tw = ctx.measureText(label).width + 16;
+      const sy0 = flip ? y + R + 8 : y - R - 30;
+      ctx.fillStyle = 'rgba(10,12,30,.85)'; ctx.beginPath(); ctx.roundRect(x - tw / 2, sy0, tw, 22, 11); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,200,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; uText(label, x, sy0 + 11);
+    }
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  }
+
+  const shooting = [];
+  function drawEarth(ex, ey, er) {
+    const g = ctx.createRadialGradient(ex - er * .3, ey - er * .3, er * .1, ex, ey, er);
+    g.addColorStop(0, '#5fb0ff'); g.addColorStop(1, '#1d4f9c');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.clip();
+    const rot = tGlobal * .02;
+    ctx.fillStyle = '#4caf50';
+    for (const [a, b2, r] of [[.1, -.3, .35], [.5, .1, .3], [-.4, .25, .28], [-.2, -.5, .2], [.8, -.4, .22]]) { const x = ex + Math.sin(a + rot) * er * .9, y = ey + b2 * er; if (Math.cos(a + rot) > -.2) { ctx.beginPath(); ctx.ellipse(x, y, r * er * Math.max(.2, Math.cos(a + rot)), r * er * .7, .3, 0, 7); ctx.fill(); } }
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    for (const [a, b2, r] of [[0, .4, .25], [.9, -.1, .2], [-.6, -.2, .3]]) { const x = ex + Math.sin(a + rot * 1.6) * er * .9, y = ey + b2 * er; if (Math.cos(a + rot * 1.6) > 0) { ctx.beginPath(); ctx.ellipse(x, y, r * er, r * er * .3, 0, 0, 7); ctx.fill(); } }
+    // Nachtseite
+    const sh = ctx.createLinearGradient(ex - er, ey, ex + er, ey); sh.addColorStop(.45, 'rgba(0,0,10,0)'); sh.addColorStop(1, 'rgba(0,0,10,.75)');
+    ctx.fillStyle = sh; ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+    ctx.restore();
+    const at = ctx.createRadialGradient(ex, ey, er * .95, ex, ey, er * 1.2); at.addColorStop(0, 'rgba(120,180,255,.5)'); at.addColorStop(1, 'rgba(120,180,255,0)');
+    ctx.fillStyle = at; ctx.beginPath(); ctx.arc(ex, ey, er * 1.2, 0, 7); ctx.fill();
+  }
+  function drawMoonSky(mx, my, mr) {
+    const g = ctx.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr);
+    g.addColorStop(0, '#f2f2f4'); g.addColorStop(1, '#8a8a90');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(90,90,98,.45)';
+    for (const [a, b2, r] of [[-.3, -.2, .25], [.35, .1, .18], [-.1, .4, .14], [.2, -.45, .12]]) { ctx.beginPath(); ctx.arc(mx + a * mr, my + b2 * mr, r * mr, 0, 7); ctx.fill(); }
+    const sh = ctx.createLinearGradient(mx - mr, my, mx + mr, my); sh.addColorStop(.5, 'rgba(0,0,10,0)'); sh.addColorStop(1, 'rgba(0,0,10,.7)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  }
+  function drawSatellite(x, y, s) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tGlobal * .3); ctx.scale(s, s);
+    ctx.fillStyle = '#1d3f8a'; ctx.strokeStyle = '#c9d3ea'; ctx.lineWidth = 1;
+    ctx.fillRect(-22, -4, 14, 8); ctx.strokeRect(-22, -4, 14, 8); ctx.fillRect(8, -4, 14, 8); ctx.strokeRect(8, -4, 14, 8);
+    ctx.fillStyle = '#e3e7f0'; ctx.fillRect(-6, -5, 12, 10);
+    ctx.fillStyle = (tGlobal % 1) < .3 ? '#ff4d4d' : '#6b1d1d'; ctx.beginPath(); ctx.arc(0, -7, 1.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawGlobeView() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const R = WX * zoom / Math.PI * GK, cx = W / 2, cy = H / 2;
+    // Sternschnuppen
+    if (Math.random() < fxDt * .35) shooting.push({ x: Math.random() * W, y: Math.random() * H * .5, vx: -260 - Math.random() * 200, vy: 120 + Math.random() * 80, t: 0 });
+    for (let i = shooting.length - 1; i >= 0; i--) {
+      const sStar = shooting[i]; sStar.t += fxDt; sStar.x += sStar.vx * fxDt; sStar.y += sStar.vy * fxDt;
+      if (sStar.t > 1.2) { shooting.splice(i, 1); continue; }
+      const a = Math.sin(sStar.t / 1.2 * Math.PI), sg = ctx.createLinearGradient(sStar.x, sStar.y, sStar.x - sStar.vx * .15, sStar.y - sStar.vy * .15);
+      sg.addColorStop(0, `rgba(255,255,255,${a})`); sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = sg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sStar.x, sStar.y); ctx.lineTo(sStar.x - sStar.vx * .15, sStar.y - sStar.vy * .15); ctx.stroke();
+    }
+    // Die Erde in der Ferne
+    const er = Math.max(14, Math.min(60, R * .27)) * (planet === 'mars' ? .4 : 1); // vom Mars aus ist die Erde weit weg
+    if (P.earth) drawMoonSky(W * .2, H * .78, er * .6); else drawEarth(W * .2, H * .78, er);
+    // Satellit kreist um den Mond (hinter oder vor der Kugel)
+    const sa = tGlobal * .5, sxp = cx + Math.cos(sa) * R * 1.45, syp = cy + Math.sin(sa) * R * .35 - Math.cos(sa) * R * .2, front = Math.sin(sa) > 0;
+    const ss = Math.max(.5, Math.min(1.6, R / 120));
+    if (!front) drawSatellite(sxp, syp, ss);
+    // Leuchten der Atmosphäre
+    const glow = ctx.createRadialGradient(cx, cy, R * .95, cx, cy, R * 1.25);
+    glow.addColorStop(0, `rgba(${P.glow},.35)`); glow.addColorStop(1, `rgba(${P.glow},0)`);
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
+    const S = Math.max(48, Math.min(300, Math.round(R * 2 * Math.min(DPR, 1.5))));
+    renderGlobe(S);
+    ctx.save(); if (flip) { ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); } // nach Polfahrt mitgedreht
+    ctx.drawImage(globe, cx - R, cy - R, R * 2, R * 2);
+    // Gebäude als kleine Punkte
+    for (const bd of buildings) { if (bd.t === 'band') continue; const T = BTYPES[bd.t], q = onGlobe(bd.gx * BG + T.w * BG / 2, bd.gy * BG + T.h * BG / 2, R, cx, cy); if (q) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); } }
+    // Station
+    const st = onGlobe(station.x, station.y, R, cx, cy);
+    if (st) {
+      ctx.fillStyle = '#5ac8ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(st[0], st[1], Math.max(4, R * .025), 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    // Spieler (Mitte), pulsiert
+    const pr = 4 + Math.sin(tGlobal * 5) * 1.5;
+    ctx.fillStyle = '#ffd36b'; ctx.strokeStyle = '#2a1d00'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, pr + 2, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,211,107,.25)'; ctx.beginPath(); ctx.arc(cx, cy, pr + 10, 0, 7); ctx.fill();
+    if (front) drawSatellite(sxp, syp, ss);
+  }
+
+  setInterval(save, 4000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   addEventListener('pagehide', save);
 
-  // Spielstand löschen (zweimal tippen zur Sicherheit)
   const resetBtn = document.getElementById('resetBtn');
   let resetArmed = false;
   resetBtn.onclick = () => {
@@ -357,8 +1916,9 @@
     location.reload();
   };
 
-  say(loaded ? 'Willkommen zurück! 🌙' : 'Zieh mit dem Finger, um zu laufen 👆', 3);
+  say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! ' + P.icon : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
   requestAnimationFrame(loop);
+
 })();
 </script>
 </body>
