@@ -16,6 +16,8 @@
   #shopBtn { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 72px); left: 50%; transform: translateX(-50%); background: #5ac8ff; color: #0b1530; border: none; border-radius: 999px; padding: 12px 28px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 14px rgba(90,200,255,.5); display: none; }
   #zoomBox { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); display: flex; flex-direction: column; gap: 8px; }
   #zoomBox button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,12,30,.8); color: #fff; font-size: 22px; font-weight: 800; padding: 0; }
+  #power { position: fixed; left: 136px; top: calc(env(safe-area-inset-top, 0px) + 81px); color: #fff; font-size: 14px; padding: 5px 11px; pointer-events: none; display: none; }
+  #power.low { border-color: #ff6b5b; color: #ffb0a6; }
   #buildBtn { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); background: rgba(10,12,30,.85); color: #fff; border: 1px solid rgba(255,200,90,.6); border-radius: 999px; padding: 10px 16px; font-size: 16px; font-weight: 800; }
   #placeBar { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0) + 70px); background: rgba(10,12,30,.92); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 10px; color: #fff; display: none; z-index: 9; text-align: center; }
   #placeBar .row { display: flex; gap: 8px; margin-top: 8px; }
@@ -46,6 +48,7 @@
   <div class="pill" id="money">🌙 0 Mondtaler</div>
   <div class="pill" id="clean">0% sauber</div>
 </div>
+<div class="pill" id="power"></div>
 <div id="msg"></div>
 <div id="travelFx"></div>
 <div id="zoomBox">
@@ -432,15 +435,21 @@
   const PACK = 10; // ein Staubsack auf dem Band = 10 Mondstaub
   const BTYPES = {
     lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, itemMax: 100,
-      desc: '1.000 Staub, je 100 Sand & Ziegel. Reinfahren lagert ein.' },
+      desc: '1.000 Staub, je 100 Sand, Ziegel & Glas. Reinfahren lagert ein.' },
+    solar: { name: 'Solarfeld', icon: '☀️', cost: 250, w: 2, h: 2, power: 6,
+      desc: 'Macht tagsüber 6 ⚡ Strom/Sek. Ohne Strom laufen keine Maschinen und Bänder.' },
+    akku: { name: 'Akku', icon: '🔋', cost: 400, w: 1, h: 2, store: 600,
+      desc: 'Speichert 600 ⚡ Strom für die Nacht.' },
     muehle: { name: 'Mühle', icon: '⚙️', cost: 400, w: 2, h: 2, input: 'dust', output: 'sand', inCap: 200, outCap: 50, ratio: 10, time: 2,
       desc: '10 Mondstaub → 1 Mondsand, alle 2 Sek.' },
     presse: { name: 'Presse', icon: '🏭', cost: 800, w: 2, h: 2, input: 'sand', output: 'brick', inCap: 20, outCap: 30, ratio: 2, time: 3,
       desc: '2 Mondsand → 1 Mondziegel, alle 3 Sek.' },
+    ofen: { name: 'Schmelzofen', icon: '🔥', cost: 1200, w: 2, h: 2, input: 'sand', output: 'glass', inCap: 30, outCap: 30, ratio: 3, time: 4,
+      desc: '3 Mondsand → 1 Mondglas, alle 4 Sek.' },
     garage: { name: 'Garage', icon: '🚗', cost: 1500, w: 3, h: 2, needTool: 2, max: 1,
       desc: 'Hier gibt es Fahrzeuge. Reinfahren öffnet die Garage.' },
     band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
-      desc: 'Läuft in Fahrtrichtung, zieht aus Lager/Presse dahinter.' },
+      desc: 'Läuft in Fahrtrichtung, zieht aus Lager/Maschine dahinter.' },
   };
   let buildings = [];
   // Herstellung: Mondstaub → Mondsand (Mühle) → Mondziegel (Presse)
@@ -448,15 +457,16 @@
     dust: { name: 'Mondstaub', icon: '🌫️', price: PACK },   // ein Staubsack (10 Staub) = 10 Taler
     sand: { name: 'Mondsand', icon: '🟨', price: 15 },       // aus 10 Staub
     brick: { name: 'Mondziegel', icon: '🧱', price: 45 },    // aus 2 Sand
+    glass: { name: 'Mondglas', icon: '🔷', price: 75 },      // aus 3 Sand (Schmelzofen)
     trash: { name: 'Müll', icon: '🗑️', price: 20 },          // nur auf der Erde
   };
-  let carry = { sand: 0, brick: 0, trash: 0 };
+  let carry = { sand: 0, brick: 0, glass: 0, trash: 0 };
   const carryCap = () => Math.max(10, Math.ceil(tankMax / 10));
-  const carryN = () => carry.sand + carry.brick + (carry.trash || 0);
-  const newSt = () => ({ dust: 0, sand: 0, brick: 0, prog: 0 });
+  const carryN = () => carry.sand + carry.brick + (carry.glass || 0) + (carry.trash || 0);
+  const newSt = () => ({ dust: 0, sand: 0, brick: 0, glass: 0, prog: 0, e: 0 });
   // ---------- MK-Stufen (MK1 bis MK5) ----------
   const MK_MAX = 5;
-  const UPGRADABLE = { lager: 1, muehle: 1, presse: 1, band: 1 };
+  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, band: 1 };
   const mkOf = b => b.mk || 1;
   const capF = b => Math.pow(2, mkOf(b) - 1);          // Platz: ×2 je Stufe
   const spdF = b => Math.pow(1.5, mkOf(b) - 1);        // Tempo: ×1,5 je Stufe
@@ -706,7 +716,7 @@
         }
       }
       // Getragenes abgeben: Lager nimmt Sand & Ziegel, die Presse nimmt Sand
-      for (const k of ['sand', 'brick']) {
+      for (const k of ['sand', 'brick', 'glass']) {
         if (!carry[k]) continue;
         const free = b.t === 'lager' ? itemMax(b) - st[k] : T.input === k ? inCap(b) - st[k] : 0;
         const n = Math.min(free, carry[k]);
@@ -721,21 +731,48 @@
       return;
     }
   }
+  // ---------- Strom: Solarfelder machen tagsüber Strom, Akkus speichern ihn, Maschinen und Bänder verbrauchen ihn ----------
+  const PWR = { muehle: 2, presse: 3, ofen: 4, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
+  const solarOut = b => BTYPES.solar.power * capF(b), akkuCap = b => BTYPES.akku.store * capF(b);
+  function lightAt(b) { // 0 = Nacht, 1 = voller Tag – am Ort des Gebäudes
+    const T = BTYPES[b.t], lon = (b.gx + T.w / 2) * BG / WX * Math.PI * 2, lat = (0.5 - (b.gy + T.h / 2) * BG / WY) * Math.PI;
+    return Math.max(0, Math.min(1, (Math.cos(lon - sunLon) * Math.cos(lat) + 0.25) / 0.45));
+  }
+  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; return b.t === 'band' ? !!b.it : st.prog > 0 || (st[T.input] >= T.ratio && st[T.output] < outCap(b)); };
+  const pw = { f: 1, gen: 0, use: 0, e: 0, cap: 0, any: false };
+  let pwMsgT = 0;
+  function runPower(dt) {
+    let gen = 0, use = 0, e = 0, cp = 0, any = false; const ak = [];
+    for (const b of buildings) {
+      if (b.t === 'solar') { gen += solarOut(b) * lightAt(b); any = true; }
+      else if (b.t === 'akku') { e += b.st.e || 0; cp += akkuCap(b); ak.push(b); any = true; }
+      else if (PWR[b.t]) { any = true; if (wantsRun(b)) use += PWR[b.t] * spdF(b); }
+    }
+    const need = use * dt, have = gen * dt + e;
+    pw.f = need > 0 ? Math.min(1, have / need) : 1;
+    const total = Math.max(0, Math.min(cp, e + gen * dt - need * pw.f));
+    for (const a of ak) a.st.e = cp > 0 ? total * akkuCap(a) / cp : 0;
+    Object.assign(pw, { gen, use, e: total, cap: cp, any });
+    pwMsgT -= dt;
+    if (pw.f < .99 && use > 0 && pwMsgT <= 0) { say(gen <= 0 && !e ? '⚡ Kein Strom! Bau ☀️ Solarfelder (und 🔋 Akkus für die Nacht)' : '⚡ Zu wenig Strom – bau mehr ☀️ Solarfelder', 2.5); pwMsgT = 12; }
+  }
   // Maschinen arbeiten (Mühle: Staub → Sand, Presse: Sand → Ziegel)
   function runMachines(dt) {
     for (const b of buildings) {
       const T = BTYPES[b.t]; if (!T.input) continue;
       const st = b.st;
       if (st.prog > 0) {
-        const before = st.prog; st.prog += dt / mTime(b);
+        const before = st.prog; st.prog += dt * pw.f / mTime(b);
         if (b.t === 'presse' && before < .5 && st.prog >= .5) {
           const cx = b.gx * BG + BG, cy = b.gy * BG + BG + 20;
           for (let k = 0; k < 14; k++) { const a = Math.PI + Math.random() * Math.PI, sp = 120 + Math.random() * 160; spawn(cx + (Math.random() - .5) * 50, cy, Math.cos(a) * sp, Math.sin(a) * sp, .45, '255,190,90', 2, 'spark'); }
         }
+        if (pw.f < .05) continue;
         if (b.t === 'muehle' && Math.random() < dt * 6) spawn(b.gx * BG + BG + (Math.random() - .5) * 60, b.gy * BG + BG - 6 + (Math.random() - .5) * 60, (Math.random() - .5) * 30, -20 - Math.random() * 20, 1.2, '217,184,102', 6, 'puff');
+        if (b.t === 'ofen' && Math.random() < dt * 8) spawn(b.gx * BG + BG + (Math.random() - .5) * 40, b.gy * BG + 30, (Math.random() - .5) * 40, -40 - Math.random() * 40, .8, '255,150,60', 3, 'spark');
         if (st.prog >= 1) { st[T.output]++; st.prog = 0; }
       }
-      else if (st[T.input] >= T.ratio && st[T.output] < outCap(b)) { st[T.input] -= T.ratio; st.prog = 1e-6; }
+      else if (pw.f > .05 && st[T.input] >= T.ratio && st[T.output] < outCap(b)) { st[T.input] -= T.ratio; st.prog = 1e-6; }
     }
   }
   // Fließbänder
@@ -765,7 +802,7 @@
   function pullFrom(b, want) {
     const T = BTYPES[b.t], st = b.st;
     if (b.t === 'lager') {
-      for (const k of ['brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
+      for (const k of ['glass', 'brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
       return null;
     }
     if (T.output && st[T.output] > 0 && (!want || want === T.output)) { st[T.output]--; return T.output; }
@@ -777,10 +814,10 @@
       if (b.t !== 'band') continue;
       if (!b.it) {
         const src = bAt(b.gx - DX[b.dir], b.gy - DY[b.dir]);
-        if (src && src.t !== 'band') { const k = pullFrom(src, chainWant(b)); if (k) b.it = { k, p: 0 }; }
+        if (src && src.t !== 'band' && pw.f > .05) { const k = pullFrom(src, chainWant(b)); if (k) b.it = { k, p: 0 }; }
         continue;
       }
-      b.it.p = Math.min(1, b.it.p + dt * bSpeed(b));
+      b.it.p = Math.min(1, b.it.p + dt * bSpeed(b) * pw.f);
       if (b.it.p < 1) continue;
       const tx = b.gx + DX[b.dir], ty = b.gy + DY[b.dir];
       const tgt = bAt(tx, ty);
@@ -801,7 +838,7 @@
     { const ph = ((tGlobal * 2 + (b.gx + b.gy) * .25) % 1); ctx.fillStyle = ph < .3 ? '#7dffb0' : '#2b5a3d'; ctx.fillRect(-28, -30, 4, 4); ctx.fillRect(-28, 26, 4, 4); }
     ctx.save(); ctx.beginPath(); ctx.rect(-32, -26, 64, 52); ctx.clip();
     ctx.strokeStyle = 'rgba(255,211,107,.6)'; ctx.lineWidth = 4;
-    const off = (tGlobal * bSpeed(b) * 64) % 32;
+    const off = pw.f < .05 ? 0 : (tGlobal * bSpeed(b) * 64) % 32;
     for (let k = -1; k < 3; k++) { const cx = -32 + off + k * 32; ctx.beginPath(); ctx.moveTo(cx - 6, -12); ctx.lineTo(cx + 4, 0); ctx.lineTo(cx - 6, 12); ctx.stroke(); }
     ctx.restore();
     if (b.it) {
@@ -814,6 +851,11 @@
         ctx.fillStyle = '#d9b866'; ctx.strokeStyle = '#8a6d2c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(ix, 2, 13, 9, 0, Math.PI, 0); ctx.lineTo(ix + 13, 6); ctx.lineTo(ix - 13, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f0d48a'; ctx.fillRect(ix - 4, -4, 3, 3); ctx.fillRect(ix + 3, -1, 3, 3);
+      } else if (b.it.k === 'glass') {
+        ctx.fillStyle = 'rgba(140,210,255,.85)'; ctx.strokeStyle = '#2d6a99'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(ix - 12, -10, 24, 20, 3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ix - 7, 5); ctx.lineTo(ix + 1, -5); ctx.moveTo(ix - 1, 6); ctx.lineTo(ix + 6, -3); ctx.stroke();
       } else {
         ctx.fillStyle = '#c4553a'; ctx.strokeStyle = '#5e2216'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(ix - 13, -8, 26, 16, 3); ctx.fill(); ctx.stroke();
@@ -891,11 +933,67 @@
         ctx.fillStyle = '#9aa3b8'; ctx.fillRect(x + w / 2 - 4, y + 22, 8, 22 + down * 24);
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
         ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      } else if (b.t === 'solar') {
+        const L = lightAt(b);
+        ctx.fillStyle = 'rgba(0,0,4,.5)'; ctx.fillRect(x + sdx * 1.2, y + sdy * 1.2, w, h);
+        ctx.fillStyle = '#8b93a6'; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 6); ctx.fill(); ctx.stroke();
+        for (let py = 0; py < 2; py++) for (let px = 0; px < 2; px++) {
+          const qx = x + 10 + px * (w - 20) / 2 + 2, qy = y + 10 + py * (h - 20) / 2 + 2, qw = (w - 20) / 2 - 4, qh = (h - 20) / 2 - 4;
+          const g = ctx.createLinearGradient(qx, qy, qx + qw, qy + qh);
+          g.addColorStop(0, `rgb(${30 + 40 * L | 0},${60 + 70 * L | 0},${120 + 90 * L | 0})`); g.addColorStop(1, `rgb(${12 + 20 * L | 0},${24 + 40 * L | 0},${60 + 60 * L | 0})`);
+          ctx.fillStyle = g; ctx.fillRect(qx, qy, qw, qh);
+          ctx.strokeStyle = 'rgba(200,220,255,.35)'; ctx.lineWidth = 1;
+          for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(qx + qw * k / 4, qy); ctx.lineTo(qx + qw * k / 4, qy + qh); ctx.moveTo(qx, qy + qh * k / 4); ctx.lineTo(qx + qw, qy + qh * k / 4); ctx.stroke(); }
+        }
+        if (L > .2) { // Sonnenglanz wandert über die Platten
+          const sx = x + ((tGlobal * 40 + b.gx * 17) % (w + 60)) - 30;
+          ctx.save(); ctx.beginPath(); ctx.rect(x + 10, y + 10, w - 20, h - 20); ctx.clip();
+          ctx.fillStyle = `rgba(255,255,255,${.25 * L})`; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + 16, y); ctx.lineTo(sx - 30, y + h); ctx.lineTo(sx - 46, y + h); ctx.fill(); ctx.restore();
+        }
+      } else if (b.t === 'akku') {
+        const f = akkuCap(b) ? (b.st.e || 0) / akkuCap(b) : 0;
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
+        ctx.fillStyle = '#3a4152'; ctx.fillRect(x + w / 2 - 10, y + 6, 20, 10);
+        ctx.fillStyle = '#20242f'; ctx.strokeStyle = '#0d0f15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 8, y + 14, w - 16, h - 22, 8); ctx.fill(); ctx.stroke();
+        const ih = h - 34, fh = ih * f;
+        ctx.fillStyle = f < .2 ? '#ff6b5b' : f < .5 ? '#ffd36b' : '#5be38a'; ctx.fillRect(x + 14, y + 20 + ih - fh, w - 28, fh);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center'; uText('⚡', x + w / 2, y + h / 2 + 8);
+      } else if (b.t === 'ofen') {
+        const st = b.st, work = st.prog > 0, fl = work ? .75 + Math.sin(tGlobal * 18) * .15 + Math.sin(tGlobal * 7) * .1 : 0;
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
+        ctx.fillStyle = '#6b4a3a'; ctx.strokeStyle = '#2a1810'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        // Ziegelmuster
+        ctx.strokeStyle = 'rgba(30,15,8,.45)'; ctx.lineWidth = 2;
+        for (let r = 0; r < 4; r++) { const yy = y + 14 + r * 14; ctx.beginPath(); ctx.moveTo(x + 10, yy); ctx.lineTo(x + w - 10, yy); ctx.stroke();
+          for (let c = 0; c < 6; c++) { const xx = x + 14 + c * 20 + (r % 2) * 10; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy + 14); ctx.stroke(); } }
+        // Schornstein
+        ctx.fillStyle = '#3b2a22'; ctx.fillRect(x + w - 32, y + 8, 16, 24);
+        if (work) { const pf = (tGlobal * 1.5) % 1; ctx.fillStyle = `rgba(120,110,105,${.5 - pf * .4})`; ctx.beginPath(); ctx.arc(x + w - 24, y + 4 - pf * 26, 6 + pf * 10, 0, 7); ctx.fill(); }
+        // Ofenloch mit Glut
+        const ox = x + w / 2, oy = y + h / 2 + 12;
+        ctx.fillStyle = '#1a0d08'; ctx.beginPath(); ctx.arc(ox, oy, 30, Math.PI, 0); ctx.lineTo(ox + 30, oy + 22); ctx.lineTo(ox - 30, oy + 22); ctx.closePath(); ctx.fill();
+        if (work) {
+          const g = ctx.createRadialGradient(ox, oy + 10, 2, ox, oy + 10, 34);
+          g.addColorStop(0, `rgba(255,240,160,${fl})`); g.addColorStop(.5, `rgba(255,140,40,${fl * .9})`); g.addColorStop(1, 'rgba(200,40,10,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox, oy, 28, Math.PI, 0); ctx.lineTo(ox + 28, oy + 20); ctx.lineTo(ox - 28, oy + 20); ctx.closePath(); ctx.fill();
+        }
+        ctx.strokeStyle = '#c9a089'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ox, oy, 31, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = '#8cd2ff'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      }
+      if (PWR[b.t] && pw.f < .99 && wantsRun(b) && (tGlobal % 1) < .6) { // kein Strom: rotes Blitz-Schild blinkt
+        ctx.fillStyle = 'rgba(200,30,30,.9)'; ctx.beginPath(); ctx.arc(x + w - 14, y + 14, 14, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; uText('⚡', x + w - 14, y + 20);
       }
       if (z > 0.25) {
         ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
         const mkT = UPGRADABLE[b.t] ? 'MK' + mkOf(b) + ' ' : '';
-        const label = b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick
+        const label = b.t === 'solar' ? '☀️ ' + mkT + (solarOut(b) * lightAt(b)).toFixed(1).replace('.', ',') + ' ⚡/s'
+          : b.t === 'akku' ? '🔋 ' + mkT + Math.round(100 * (b.st.e || 0) / akkuCap(b)) + '%'
+          : b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick + (b.st.glass ? ' · 🔷 ' + b.st.glass : '')
           : T.icon + ' ' + mkT + b.st[T.input] + '/' + inCap(b) + ' ' + (T.input === 'dust' ? 'Staub' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
         const tw = ctx.measureText(label).width + 14;
         const ly = flip ? y + h + 26 : y - 26; // Schild immer oberhalb (auf dem Bildschirm)
@@ -973,7 +1071,7 @@
       const t = old && b.t === 'presse' ? 'muehle' : b.t;
       if (!BTYPES[t]) return null;
       const o = b.st || {};
-      const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, prog: +o.prog || 0 };
+      const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, glass: o.glass | 0, prog: +o.prog || 0, e: Math.max(0, +o.e || 0) };
       const k = b.it && kOf(b.it.k);
       return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null, mk: Math.max(1, Math.min(MK_MAX, b.mk | 0)) };
     }).filter(Boolean);
@@ -1002,7 +1100,7 @@
       // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
       const old = s.chain !== 2;
       buildings = restoreBuildings(s.buildings, old);
-      carry = old ? { sand: s.stoneCarry | 0, brick: 0, trash: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0, trash: (s.carry && s.carry.trash) | 0 };
+      carry = old ? { sand: s.stoneCarry | 0, brick: 0, glass: 0, trash: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0, glass: (s.carry && s.carry.glass) | 0, trash: (s.carry && s.carry.trash) | 0 };
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
       if (s.trash && trashGot && unpackBits(s.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
       if (s.dust && unpackDust(s.dust)) {
@@ -1116,9 +1214,9 @@
   function sell(dt) {
     if ((tank <= 0 && carryN() <= 0) || !atStation()) return;
     if (carryN() > 0) {
-      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price + (carry.trash || 0) * ITEMS.trash.price) * P.mul;
-      money += v; popMoney(player.x, player.y - 30, v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + (carry.trash ? '🗑️ ' + carry.trash + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
-      carry = { sand: 0, brick: 0, trash: 0 };
+      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price + (carry.glass || 0) * ITEMS.glass.price + (carry.trash || 0) * ITEMS.trash.price) * P.mul;
+      money += v; popMoney(player.x, player.y - 30, v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + (carry.glass ? '🔷 ' + carry.glass + ' ' : '') + (carry.trash ? '🗑️ ' + carry.trash + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
+      carry = { sand: 0, brick: 0, glass: 0, trash: 0 };
     }
     sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
     let sold = false;
@@ -1358,7 +1456,7 @@
     }
 
     suck(); pickTrash(); sell(dt);
-    checkDone(); updatePlacing(); interactBuildings(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
+    checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
     shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
@@ -1400,7 +1498,9 @@
     document.getElementById('money').classList.toggle('up', shownMoney < money - 0.5);
     document.getElementById('money').textContent = '🌙 ' + fmtN(Math.round(shownMoney));
     document.getElementById('clean').textContent = (night > .5 ? '🌙 ' : '☀️ ') + ((1 - dustLeft / totalDust) * 100).toFixed(3).replace('.', ',') + ' % sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + (carry.trash ? ' 🗑️' + carry.trash : '') + '/' + carryCap() : '');
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + (carry.glass ? ' 🔷' + carry.glass : '') + (carry.trash ? ' 🗑️' + carry.trash : '') + '/' + carryCap() : '');
+    { const el = document.getElementById('power'); el.style.display = pw.any ? 'block' : 'none';
+      if (pw.any) { el.textContent = '⚡ ' + fmtN(Math.round(pw.gen)) + ' / ' + fmtN(Math.round(pw.use)) + (pw.cap ? ' · 🔋 ' + Math.round(100 * pw.e / pw.cap) + '%' : ''); el.classList.toggle('low', pw.f < .99 && pw.use > 0); } }
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
 
     requestAnimationFrame(loop);
