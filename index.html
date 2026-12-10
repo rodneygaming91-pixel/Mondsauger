@@ -347,8 +347,8 @@
   }
 
   // Station am Äquator
-  const station = { x: WX / 2, y: WY / 2, r: 70 };
-  const BASE_R = 110; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
+  const station = { x: WX / 2, y: WY / 2, r: 91 };
+  const BASE_R = 143; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
   function clearBaseArea() {
     for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
       for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
@@ -371,7 +371,7 @@
   const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig
 
   // ---------- Spieler & Ausrüstung ----------
-  const player = { x: WX / 2, y: WY / 2 + 150, speed: 170, radius: 16, angle: -Math.PI / 2 };
+  const player = { x: WX / 2, y: WY / 2 + 195, speed: 170, radius: 16, angle: -Math.PI / 2 };
   const TOOLS = [
     { name: 'Zahnbürste', icon: '🪥', radius: 14, cost: 0 },
     { name: 'Besen', icon: '🧹', radius: 26, cost: 80 },
@@ -588,7 +588,7 @@
     if (o && o.trash && trashGot && unpackBits(o.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
     clearBaseArea(); dustLeft = countDust();
     restoreBuildings(o ? o.buildings : [], false);
-    player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + 150; flip = o && o.flip ? 1 : 0;
+    player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + BASE_R + 50; flip = o && o.flip ? 1 : 0;
     travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
     tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
     buildBase(); buildCraterMap(); buildDust();
@@ -1365,7 +1365,16 @@
       const k = b.it && kOf(b.it.k);
       return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null, mk: Math.max(1, Math.min(MK_MAX, b.mk | 0)) };
     }).filter(Boolean);
-    buildings = res; rebuildOcc();
+    // Die Basis ist größer geworden: was jetzt darunter stünde, wird abgebaut und voll erstattet
+    let back = 0, nBack = 0;
+    const kept = res.filter(b => {
+      const T = BTYPES[b.t], cx = b.gx * BG + T.w * BG / 2, cy = b.gy * BG + T.h * BG / 2;
+      const near = b.t === 'band' ? BASE_R - 20 : BASE_R + Math.max(T.w, T.h) * BG / 2 - 20;
+      if (Math.hypot(wd(cx - station.x), cy - station.y) >= near) return true;
+      back += invested(b); nBack++; return false;
+    });
+    if (nBack) { money += back; setTimeout(() => say('🏗️ Die Basis ist größer geworden: ' + nBack + ' Gebäude abgebaut, +' + fmtN(back) + ' 🌙 erstattet', 5), 800); }
+    buildings = kept; rebuildOcc();
     // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
     for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
     return buildings;
@@ -2005,11 +2014,11 @@
     if (c < 4) { const k = c / 4; h = (1 - k) * (1 - k); }
     else if (c < 10) h = 0;
     else { const k = (c - 10) / 4; h = k * k; }
-    const px = player.x + wd(station.x - 52 - player.x), py = station.y + 52;
+    const SK = BASE_R / 110, px = player.x + wd(station.x - 110 * BASE_R / 225 - player.x), py = station.y + 110 * BASE_R / 225;
     // Schatten auf dem Landeplatz
-    ctx.fillStyle = `rgba(0,0,0,${.35 * (1 - h)})`; ctx.beginPath(); ctx.ellipse(px + h * 40, py + h * 50, 26 * (1 - h * .5), 20 * (1 - h * .5), 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(0,0,0,${.35 * (1 - h)})`; ctx.beginPath(); ctx.ellipse(px + h * 40, py + h * 50, 26 * SK * .8 * (1 - h * .5), 20 * SK * .8 * (1 - h * .5), 0, 0, 7); ctx.fill();
     const sc = 1 + h * 1.6, x = px, y = py - h * 260;
-    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc * SK * .8, sc * SK * .8);
     // Triebwerksflamme beim Landen und Starten
     if (h > 0.02 || (c > 9.5 && c < 10.5)) {
       const fl = 14 + Math.random() * 10;
