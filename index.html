@@ -1437,7 +1437,7 @@
       if (b.t === 'band') continue;
       const T = BTYPES[b.t], x = player.x + wd(b.gx * BG + T.w * BG / 2 - player.x), y = b.gy * BG + T.h * BG / 2;
       if (Math.abs(x - player.x) > W / z || Math.abs(y - player.y) > H / z) continue;
-      hole(x, y, 130, .85);
+      hole(x, y, 95, .55);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lm, 0, 0);
     // warmer Schein der Scheinwerfer
@@ -1445,6 +1445,42 @@
     const wg = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, len);
     wg.addColorStop(0, `rgba(255,230,170,${.16 * night})`); wg.addColorStop(1, 'rgba(255,230,170,0)');
     ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.arc(player.x, player.y, len, a0 - spread, a0 + spread); ctx.closePath(); ctx.fill();
+    drawNightGlow(z);
+  }
+  // Leuchtende Fenster, Lampen und Glut in der Nacht (wird hell dazuaddiert)
+  function drawNightGlow(z) {
+    const A = Math.min(1.3, night * 1.6), t = tGlobal, sg = flip ? -1 : 1;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const glow = (x, y, r, col, a) => { if (a <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a * A})`); g.addColorStop(.35, `rgba(${col},${a * A * .45})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    const vis = (x, y) => Math.abs(x - player.x) < W / z + 200 && Math.abs(y - player.y) < H / z + 200;
+    // Basis: Kuppel leuchtet von innen, Landeplatz-Lichter
+    const sx = player.x + wd(station.x - player.x), sy = station.y, K = BASE_R / 225;
+    if (vis(sx, sy)) {
+      glow(sx - 2 * K, sy - 25 * K, 120 * K, '120,210,255', .45 + Math.sin(t * 1.5) * .05);
+      glow(sx - 110 * K, sy + 110 * K, 60 * K, '125,255,176', .35);
+      glow(sx - 130 * K, sy - 105 * K, 45 * K, '160,220,255', .35); glow(sx + 135 * K, sy - 90 * K, 40 * K, '255,190,120', .3);
+      if ((t % 1.2) < .25) glow(sx + 180 * K, sy + 46 * K, 40 * K, '255,60,60', .8);
+    }
+    for (const b of buildings) {
+      const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG, w = T.w * BG, h = T.h * BG;
+      if (!vis(x + w / 2, y + h / 2)) continue;
+      if (b.t === 'band') { // Lämpchen am Geländer: grün wenn es läuft, rot ohne Strom
+        const on = pw.f > .05, cx = x + BG / 2, cy = y + BG / 2 - BH * sg;
+        glow(cx, cy, 14, on ? '90,255,140' : '255,70,60', (on ? .5 : .7) * (.6 + .4 * Math.sin(t * 4 + b.gx + b.gy)));
+        continue;
+      }
+      const H3 = HGT[b.t] || 20, wy = sg > 0 ? y + h - 4 - H3 : y + 4, wm = wy + H3 / 2, cx = x + w / 2, roofY = y + h / 2 - H3 * sg;
+      const work = b.st && b.st.prog > 0;
+      if (b.t === 'muehle') { glow(x + 23, wy + 11, 30, '255,215,130', .6); glow(x + w - 19, wy + 11, 30, '255,215,130', .6); if (work) glow(cx, wm, 26, '255,200,110', .4); }
+      else if (b.t === 'presse') { for (let k = 0; k < 4; k++) glow(x + 20 + k * (w - 24) / 4 + (w - 24) / 8, wy + 10, 24, '170,225,255', .55); }
+      else if (b.t === 'ofen') { const f = work ? .75 + Math.sin(t * 15) * .15 : .25; glow(cx, wy + H3 - 8, 70, '255,130,40', f); glow(cx, roofY + 12, 55, '255,120,30', f * .8); }
+      else if (b.t === 'lager') glow(cx, wy + 2, 34, '255,200,120', .6);
+      else if (b.t === 'garage') { const on = (t % 1.4) < .7; glow(x + 15, wy + 9, 26, '255,200,90', on ? .8 : .2); glow(x + w - 15, wy + 9, 26, '255,200,90', on ? .2 : .8); }
+      else if (b.t === 'akku') glow(cx, wm, 26, '90,255,140', .25 + .5 * ((b.st.e || 0) / akkuCap(b)));
+      // rotes Positionslicht auf jedem Dach
+      if ((t + b.gx * .37) % 2 < .3) glow(x + w - 12, y + 12 - H3 * sg, 22, '255,60,60', .8);
+    }
+    ctx.restore();
   }
 
   // ---------- Kugel-Ansicht (von weit weg) ----------
