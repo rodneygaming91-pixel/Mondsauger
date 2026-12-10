@@ -185,11 +185,13 @@
 
   // Saubere Oberfläche als nahtlose Kachel (1600 x 1600), wird wiederholt
   const TILE = 1600;
+  const glDirty = { base: true, terr: true }; // was die Grafikkarte neu laden muss
   const base = document.createElement('canvas');
   base.width = base.height = TILE;
   const b = base.getContext('2d');
   const onTile = (x0, y0, r, fn) => { for (const ox of [-TILE, 0, TILE]) for (const oy of [-TILE, 0, TILE]) { const x = x0 + ox, y = y0 + oy; if (x + r < 0 || x - r > TILE || y + r < 0 || y - r > TILE) continue; fn(x, y); } };
   function buildBase() {
+    glDirty.base = true;
     seed = P.seed;
     b.fillStyle = P.ground; b.fillRect(0, 0, TILE, TILE);
     if (P.earth) {
@@ -287,7 +289,7 @@
   const tc = document.createElement('canvas'); // Farbschicht für Wüste und Schnee (unter dem Dreck)
   const tw = document.createElement('canvas'); // Wasser (über dem Dreck, damit die Küste weich ist)
   function genTerrain() {
-    terr = null;
+    terr = null; glDirty.terr = true;
     if (!P.earth) return;
     TNX = NX / 4; TNY = Math.ceil(NY / 4); terr = new Uint8Array(TNX * TNY); landC = new Float32Array(TNX * TNY);
     tc.width = tw.width = TNX; tc.height = tw.height = TNY;
@@ -338,7 +340,7 @@
       const list = [], n = r() < .3 ? 0 : 1 + (r() * 3 | 0);
       for (let k = 0; k < n; k++) {
         const x = (bx * TB + r() * TB) * CELL, y = (by * TB + r() * TB) * CELL, t = r() * 4 | 0;
-        if (y >= WY - POLE_R || y < POLE_R || x >= WX || isWater(x, y) || Math.hypot(wd(x - station.x), y - station.y) < BASE_R + 40) continue;
+        if (y >= WY - 20 || x >= WX || isWater(x, y) || Math.hypot(wd(x - station.x), y - station.y) < BASE_R + 40) continue;
         list.push(xs.length); xs.push(x); ys.push(y); ts.push(t);
       }
       trashBlocks[by * TBX + bx] = list;
@@ -349,10 +351,7 @@
   // Station am Äquator
   const station = { x: WX / 2, y: WY / 2, r: 91 };
   const BASE_R = 143; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
-  const POLE_R = 260; // Polkappe aus Eis: verdeckt die Naht am Pol, dort liegt kein Staub
   function clearBaseArea() {
-    const pr = Math.ceil(POLE_R / CELL);
-    dust.fill(0, 0, pr * NX); dust.fill(0, (NY - pr) * NX);
     for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
       for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
         if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
@@ -372,6 +371,51 @@
   }
   const cleanPct = () => (1 - dustLeft / totalDust) * 100;
   const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig
+
+  // ---------- Echte Kugel: Geometrie, Kamera und Projektion ----------
+  // Die Spielwelt bleibt eine Karte (x = Länge, y = Breite), gezeichnet und gefahren wird aber auf einer echten Kugel.
+  const RS = () => WX / (Math.PI * 2); // Kugelradius in Weltpixeln
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const latOf = y => Math.PI / 2 - y / WY * Math.PI;
+  function sph(x, y) { const l = x / WX * Math.PI * 2, f = latOf(y), c = Math.cos(f); return [c * Math.cos(l), c * Math.sin(l), Math.sin(f)]; }
+  function fromSph(q) { const f = Math.asin(Math.max(-1, Math.min(1, q[2]))), l = Math.atan2(q[1], q[0]); return [wrap(l / (Math.PI * 2) * WX), (Math.PI / 2 - f) / Math.PI * WY]; }
+  const eastAt = x => { const l = x / WX * Math.PI * 2; return [-Math.sin(l), Math.cos(l), 0]; };
+  const northAt = (x, y) => { const l = x / WX * Math.PI * 2, f = latOf(y); return [-Math.sin(f) * Math.cos(l), -Math.sin(f) * Math.sin(l), Math.cos(f)]; };
+  // Kamera: P = Spieler auf der Kugel, E = rechts auf dem Bildschirm, N = oben auf dem Bildschirm
+  const cam = { P: [1, 0, 0], E: [0, 1, 0], N: [0, 0, 1], ok: false };
+  function camReset() {
+    cam.P = sph(player.x, player.y); const s = flip ? -1 : 1;
+    cam.E = eastAt(player.x).map(v => v * s); cam.N = northAt(player.x, player.y).map(v => v * s); cam.ok = true;
+  }
+  function camFollow() { // Kamera zum Spieler mitnehmen, ohne sie zu verdrehen
+    if (!cam.ok) camReset();
+    cam.P = sph(player.x, player.y);
+    cam.E = norm3(cam.E.map((v, i) => v - dot3(cam.E, cam.P) * cam.P[i]));
+    cam.N = cross3(cam.P, cam.E);
+  }
+  const camAlpha = () => { const n = northAt(player.x, player.y); return Math.atan2(dot3(n, cam.E), dot3(n, cam.N)); }; // wo Norden auf dem Bildschirm liegt
+  function camRotate(d) { const c = Math.cos(d), s = Math.sin(d), E = cam.E, N = cam.N; cam.E = E.map((v, i) => v * c + N[i] * s); cam.N = N.map((v, i) => v * c - E[i] * s); }
+  // Welt → Bildschirm (CSS-Pixel). [2] > 0 heißt: auf der sichtbaren Seite
+  function proj(x, y) { const q = sph(x, y), Rz = RS() * zoom; return [W / 2 + dot3(q, cam.E) * Rz, H / 2 - dot3(q, cam.N) * Rz, dot3(q, cam.P)]; }
+  // Zeichnen in Weltkoordinaten rund um einen Punkt: die Kugel wird dort durch eine Ebene angenähert
+  function wAt(c, ax, ay) {
+    const l = ax / WX * Math.PI * 2, f = latOf(ay), cf = Math.max(.02, Math.cos(f));
+    const e = [-Math.sin(l), Math.cos(l), 0], n = [-Math.sin(f) * Math.cos(l), -Math.sin(f) * Math.sin(l), Math.cos(f)];
+    const p = proj(ax, ay), a = zoom * cf * dot3(e, cam.E), b = -zoom * cf * dot3(e, cam.N), cc = -zoom * dot3(n, cam.E), dd = zoom * dot3(n, cam.N);
+    c.setTransform(DPR * a, DPR * b, DPR * cc, DPR * dd, DPR * (p[0] - a * ax - cc * ay), DPR * (p[1] - b * ax - dd * ay));
+    return p[2];
+  }
+  // Ausschnitt der Karte, der gerade zu sehen ist (für schnelles Aussortieren)
+  function viewBox() {
+    const Dv = Math.hypot(W, H) / 2 / zoom + 200, rho = Math.min(Math.PI / 2, Dv / RS()), f = latOf(player.y);
+    const fa = Math.min(Math.PI / 2, f + rho), fb = Math.max(-Math.PI / 2, f - rho);
+    const y0 = (Math.PI / 2 - fa) / Math.PI * WY, y1 = (Math.PI / 2 - fb) / Math.PI * WY;
+    let dx = WX / 2;
+    if (Math.abs(f) + rho < Math.PI / 2 - .02) dx = Math.min(WX / 2, Math.asin(Math.min(1, Math.sin(rho) / Math.cos(Math.abs(f) + rho))) / (Math.PI * 2) * WX + 100);
+    return { x0: player.x - dx, x1: player.x + dx, y0, y1 };
+  }
 
   // ---------- Spieler & Ausrüstung ----------
   const player = { x: WX / 2, y: WY / 2 + 195, speed: 170, radius: 16, angle: -Math.PI / 2 };
@@ -536,7 +580,7 @@
     if (terr) for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isWater((gx + x) * BG + BG / 2, (gy + y) * BG + BG / 2)) return 'Im Wasser kann man nicht bauen';
     if (T.max && buildings.filter(b => b.t === t).length >= T.max) return 'Gibt es nur einmal';
     if (money < T.cost) return 'Zu wenig Mondtaler';
-    if (gy * BG < POLE_R || (gy + T.h) * BG > WY - POLE_R) return 'Zu nah am Pol';
+    if (Math.abs(latOf((gy + T.h / 2) * BG)) > 55 * Math.PI / 180) return 'Zu nah am Pol';
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
     const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
     const near = t === 'band' ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
@@ -591,7 +635,7 @@
     if (o && o.trash && trashGot && unpackBits(o.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
     clearBaseArea(); dustLeft = countDust();
     restoreBuildings(o ? o.buildings : [], false);
-    player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + BASE_R + 50; flip = o && o.flip ? 1 : 0;
+    player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + BASE_R + 50; flip = o && o.flip ? 1 : 0; cam.ok = false;
     travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
     tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
     buildBase(); buildCraterMap(); buildDust();
@@ -694,7 +738,7 @@
     if (placing.t !== 'band') stopPlacing();
     save();
   };
-  const headingDir = () => ((Math.round(player.angle / (Math.PI / 2)) % 4) + 4) % 4;
+  const headingDir = () => ((Math.round((player.wa || 0) / (Math.PI / 2)) % 4) + 4) % 4;
   function updatePlacing() {
     if (!placing) return;
     const txt = document.getElementById('placeTxt');
@@ -812,12 +856,8 @@
   const roboTank = b => ROBO.tank * capF(b), roboSpeed = b => ROBO.speed * Math.pow(1.25, mkOf(b) - 1);
   function cleanAt(x, y, r, max) { // saugt Staub im Kreis weg, liefert die Menge
     let got = 0;
-    const g0x = Math.floor((x - r) / CELL), g1x = Math.floor((x + r) / CELL);
-    const g0y = Math.max(0, Math.floor((y - r) / CELL)), g1y = Math.min(NY - 1, Math.floor((y + r) / CELL));
-    for (let gy = g0y; gy <= g1y && got < max; gy++) for (let ux = g0x; ux <= g1x && got < max; ux++) {
-      const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
-      if (dust[i] && Math.hypot(ux * CELL + 8 - x, gy * CELL + 8 - y) < r + 4) { dust[i] = 0; dustLeft--; got++; d.clearRect(gx, gy, 1, 1); }
-    }
+    if (max <= 0) return 0;
+    forCircle(x, y, r + 4, (gx, ux, gy, i) => { if (dust[i]) { dust[i] = 0; dustLeft--; got++; dlClear(gx, gy); } return got < max; });
     return got;
   }
   const dirtyAt = (x, y) => { const gx = ((Math.floor(x / CELL) % NX) + NX) % NX, gy = Math.floor(y / CELL); return gy >= 0 && gy < NY && dust[gy * NX + gx] === 1; };
@@ -870,6 +910,7 @@
       if (b.t !== 'robo' || !b.rob) continue;
       const r = b.rob, x = player.x + wd(r.x - player.x), y = r.y;
       if (Math.abs(x - player.x) > W / z + 100 || Math.abs(y - player.y) > H / z + 100) continue;
+      if (wAt(ctx, x, y) < .05) continue;
       ctx.save(); ctx.translate(x, y);
       ctx.fillStyle = 'rgba(0,0,8,.4)'; ctx.beginPath(); ctx.ellipse(sdx * .4, 5, 15, 12, 0, 0, 7); ctx.fill();
       ctx.rotate(r.a);
@@ -936,6 +977,7 @@
       for (const q of b.drones) {
         const x = player.x + wd(q.x - player.x), y = q.y;
         if (Math.abs(x - player.x) > W / z + 100 || Math.abs(y - player.y) > H / z + 100) continue;
+        if (wAt(ctx, x, y) < .05) continue;
         const fly = q.mode !== 'home' || q.wait <= 0, hgt = fly ? 26 + Math.sin(t * 3 + q.k) * 3 : 4;
         ctx.fillStyle = 'rgba(0,0,8,.3)'; ctx.beginPath(); ctx.ellipse(x + sdx / 12 * hgt, y + hgt * .5, 16, 12, 0, 0, 7); ctx.fill();
         ctx.save(); ctx.translate(x, y - hgt * .6); ctx.rotate(q.a);
@@ -1145,13 +1187,15 @@
   }
   function drawBuildings(z) {
     { const belts = buildings.filter(b => b.t === 'band').sort((a, c) => flip ? c.gy - a.gy : a.gy - c.gy);
-      for (const b of belts) drawBeltShadow(b, player.x + wd(b.gx * BG - player.x), b.gy * BG);
-      for (const b of belts) drawBelt(b, player.x + wd(b.gx * BG - player.x), b.gy * BG); }
+      const vis = belts.filter(b => wAt(ctx, player.x + wd(b.gx * BG + BG / 2 - player.x), b.gy * BG + BG / 2) > .05);
+      for (const b of vis) { wAt(ctx, player.x + wd(b.gx * BG + BG / 2 - player.x), b.gy * BG + BG / 2); drawBeltShadow(b, player.x + wd(b.gx * BG - player.x), b.gy * BG); }
+      for (const b of vis) { wAt(ctx, player.x + wd(b.gx * BG + BG / 2 - player.x), b.gy * BG + BG / 2); drawBelt(b, player.x + wd(b.gx * BG - player.x), b.gy * BG); } }
     for (const b of buildings) {
       if (b.t === 'band') continue;
       const T = BTYPES[b.t];
       const x = player.x + wd(b.gx * BG - player.x), w = T.w * BG, h = T.h * BG;
       let y = b.gy * BG;
+      if (wAt(ctx, x + w / 2, y + h / 2) < .05) continue;
       // Neues Gebäude schwebt herunter und landet mit einer Staubwolke
       const age = b.born !== undefined ? tGlobal - b.born : 9;
       if (age < .6) {
@@ -1298,12 +1342,13 @@
     if (placing.t === '_up') {
       if (!placing.list) return;
       ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]); ctx.fillStyle = 'rgba(255,211,107,.25)';
-      for (const b of placing.list) { const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG; ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); }
+      for (const b of placing.list) { const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG; wAt(ctx, x + T.w * BG / 2, y + T.h * BG / 2); ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); }
       ctx.setLineDash([]); return;
     }
     if (placing.t === '_del') {
       const b = placing.target; if (!b) return;
       const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG;
+      wAt(ctx, x + T.w * BG / 2, y + T.h * BG / 2);
       ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
       ctx.fillStyle = 'rgba(255,80,80,.3)'; ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); ctx.setLineDash([]);
       return;
@@ -1311,6 +1356,7 @@
     if (placing.gx === undefined || placing.auto) return;
     const T = BTYPES[placing.t];
     const x = player.x + wd(placing.gx * BG - player.x), y = placing.gy * BG;
+    wAt(ctx, x + T.w * BG / 2, y + T.h * BG / 2);
     ctx.fillStyle = placing.why ? 'rgba(255,80,80,.35)' : 'rgba(80,230,120,.35)';
     ctx.strokeStyle = placing.why ? '#ff6b6b' : '#5be38a'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
     ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); ctx.setLineDash([]);
@@ -1403,7 +1449,7 @@
       const old = s.chain !== 2;
       buildings = restoreBuildings(s.buildings, old);
       carry = old ? { sand: s.stoneCarry | 0, brick: 0, glass: 0, trash: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0, glass: (s.carry && s.carry.glass) | 0, trash: (s.carry && s.carry.trash) | 0 };
-      if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
+      if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; } cam.ok = false;
       if (s.trash && trashGot && unpackBits(s.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
       if (s.dust && unpackDust(s.dust)) {
         clearBaseArea(); dustLeft = countDust();
@@ -1417,19 +1463,26 @@
   // ---------- Staubschicht: 1 Pixel = 1 Feld, wird groß gezeichnet ----------
   const dl = document.createElement('canvas');
   dl.width = NX; dl.height = NY;
-  const d = dl.getContext('2d');
-  function buildDust() {
+  const d = dl.getContext('2d', { willReadFrequently: true });
+  const dlBox = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, full: true };
+  function dlClear(gx, gy) { d.clearRect(gx, gy, 1, 1); if (gx < dlBox.x0) dlBox.x0 = gx; if (gx > dlBox.x1) dlBox.x1 = gx; if (gy < dlBox.y0) dlBox.y0 = gy; if (gy > dlBox.y1) dlBox.y1 = gy; }
+  function buildDust() { dlBox.full = true;
     if (dl.width !== NX || dl.height !== NY) { dl.width = NX; dl.height = NY; }
     const img = d.createImageData(NX, NY), px = img.data;
     let sd = 3 + P.seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const sOff = P.seed * 7; // jeder Planet hat andere Gebiete
-    const RCX = Math.ceil(NX / 4), RCY = Math.ceil(NY / 4), regC = new Float32Array(RCX * RCY);
-    for (let y = 0; y < RCY; y++) for (let x = 0; x < RCX; x++) regC[y * RCX + x] = regionAt((x * 4 + sOff) % NX, y * 4);
+    // Gebiete und Sternenstaub hängen vom Punkt auf der Kugel ab: so gibt es an den Polen keine Streifen
+    let ws = 17 + P.seed; const wr = () => (ws = (ws * 16807) % 2147483647) / 2147483647;
+    const waves = (n, f0, f1) => Array.from({ length: n }, () => { const d = norm3([wr() - .5, wr() - .5, wr() - .5]); return [d, f0 + wr() * (f1 - f0), wr() * 7]; });
+    const WR = waves(6, 5, 13), WS = waves(5, 22, 40);
+    const wsum = (W, x, y, z) => { let v = 0; for (const [d, f, p] of W) v += Math.sin((d[0] * x + d[1] * y + d[2] * z) * f + p); return v / W.length; };
+    const cl = new Float32Array(NX), sl = new Float32Array(NX);
+    for (let gx = 0; gx < NX; gx++) { const l = (gx + .5) / NX * Math.PI * 2; cl[gx] = Math.cos(l); sl[gx] = Math.sin(l); }
     for (let i = 0; i < dust.length; i++) {
-      const gx = i % NX, gy = (i / NX) | 0, reg = regC[(gy >> 2) * RCX + (gx >> 2)];
-      const g = 46 + reg * 78 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
+      const gx = i % NX, gy = (i / NX) | 0, f = latOf(gy * CELL + 8), cf = Math.cos(f), qx = cf * cl[gx], qy = cf * sl[gx], qz = Math.sin(f);
+      const reg = Math.max(0, Math.min(1, .5 + wsum(WR, qx, qy, qz) * 1.6));
+      const g = 46 + reg * 78 + r() * 12 * Math.min(1, cf * 3) | 0, o = i * 4; dustShade[i] = g;
       starMap[i] = 0;
-      if (P.star && starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
+      if (P.star && wsum(WS, qx, qy, qz) > .42 && reg > .45) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
       else { const c = P.dust(g, gx, gy); px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; }
       px[o + 3] = dust[i] ? 255 : 0;
     }
@@ -1456,21 +1509,32 @@
   // ---------- Saugen ----------
   const particles = [];
   let suckT = -9, lastPctStep = -1;
+  // ruft fn(gx, ux, gy, i) für jedes Feld, dessen Mitte auf der Kugel näher als r am Punkt (x, y) liegt
+  function forCircle(x, y, r, fn) {
+    const Rs = RS(), P0 = sph(x, y), lim = (r / Rs) * (r / Rs);
+    const g0y = Math.max(0, Math.floor((y - r) / CELL)), g1y = Math.min(NY - 1, Math.floor((y + r) / CELL));
+    for (let gy = g0y; gy <= g1y; gy++) {
+      const cy = gy * CELL + 8, cf = Math.cos(latOf(cy)), half = cf < .002 ? WX / 2 : Math.min(WX / 2, (r + CELL) / cf);
+      const g0x = Math.floor((x - half) / CELL), g1x = Math.floor((x + half) / CELL);
+      for (let ux = g0x; ux <= g1x; ux++) {
+        const gx = ((ux % NX) + NX) % NX, q = sph(ux * CELL + 8, cy), dx = q[0] - P0[0], dy = q[1] - P0[1], dz = q[2] - P0[2];
+        if (dx * dx + dy * dy + dz * dz < lim) { if (fn(gx, ux, gy, gy * NX + gx) === false) return; }
+      }
+    }
+  }
   function suck() {
     if (tank >= tankMax) return;
     const r = curRadius();
-    const g0x = Math.floor((player.x - r) / CELL), g1x = Math.floor((player.x + r) / CELL);
-    const g0y = Math.max(0, Math.floor((player.y - r) / CELL)), g1y = Math.min(NY - 1, Math.floor((player.y + r) / CELL));
     let got = 0;
-    for (let gy = g0y; gy <= g1y && tank < tankMax; gy++) for (let ux = g0x; ux <= g1x && tank < tankMax; ux++) {
-      const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
-      if (dust[i] && Math.hypot(ux * CELL + 8 - player.x, gy * CELL + 8 - player.y) < r + 4) {
+    forCircle(player.x, player.y, r + 4, (gx, ux, gy, i) => {
+      if (tank >= tankMax) return false;
+      if (dust[i]) {
         dust[i] = 0; dustLeft--; tank++; got++;
-        d.clearRect(gx, gy, 1, 1);
-        if (particles.length < 220 && Math.random() < .85) particles.push({ x: ux * CELL + 8, y: gy * CELL + 8, t: 0, s: 3 + Math.random() * 7, sw: Math.random() < .5 ? 1 : -1, px: ux * CELL + 8, py: gy * CELL + 8 });
+        dlClear(gx, gy);
+        if (particles.length < 220 && Math.random() < .85) particles.push({ t: 0, s: 3 + Math.random() * 7, sw: Math.random() < .5 ? 1 : -1, px: ux * CELL + 8, py: gy * CELL + 8 });
         if (Math.random() < .05) spawn(ux * CELL + 4 + Math.random() * 8, gy * CELL + 4 + Math.random() * 8, 0, 0, .5 + Math.random() * .5, Math.random() < .5 ? '255,255,255' : '170,230,255', 4 + Math.random() * 4, 'glint');
       }
-    }
+    });
     if (got) suckT = tGlobal;
     if (tank >= tankMax && got) say('Tank voll! Ab zur Station 🚀', 2);
     // Meilenstein: jedes volle Prozent sauber gibt ein Glitzerfeuerwerk
@@ -1507,6 +1571,7 @@
       for (const i of trashBlocks[by * TBX + (((ub % TBX) + TBX) % TBX)]) {
         if (trashGot[i]) continue;
         const x = player.x + wd(trashX[i] - player.x), y = trashY[i];
+        if (wAt(ctx, x, y) < .05) continue;
         ctx.save(); ctx.translate(x, y); ctx.rotate(i * 2.39); ctx.scale(1.6, 1.6);
         ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(3, 4, 11, 7, 0, 0, 7); ctx.fill();
         ctx.lineWidth = 1.5; ctx.strokeStyle = '#1e222c';
@@ -1619,29 +1684,29 @@
     lmx.setTransform(1, 0, 0, 1, 0, 0); lmx.globalCompositeOperation = 'source-over';
     lmx.clearRect(0, 0, lm.width, lm.height);
     lmx.fillStyle = `rgba(4,7,22,${night * .62})`; lmx.fillRect(0, 0, lm.width, lm.height);
-    wT(lmx);
+    lmx.setTransform(DPR, 0, 0, DPR, 0, 0);
     lmx.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a = 1) => { const g = lmx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lmx.fillStyle = g; lmx.beginPath(); lmx.arc(x, y, r, 0, 7); lmx.fill(); };
-    hole(player.x, player.y, hasRover ? 130 : 90, .9);
+    const cxs = W / 2, cys = H / 2;
+    hole(cxs, cys, (hasRover ? 130 : 90) * z, .9);
     // Scheinwerfer-Kegel nach vorn
-    const len = hasRover ? 420 : 260, spread = .42, a0 = player.angle;
-    const g = lmx.createRadialGradient(player.x, player.y, 20, player.x, player.y, len);
+    const len = (hasRover ? 420 : 260) * z, spread = .42, a0 = player.angle;
+    const g = lmx.createRadialGradient(cxs, cys, 20 * z, cxs, cys, len);
     g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    lmx.fillStyle = g; lmx.beginPath(); lmx.moveTo(player.x, player.y); lmx.arc(player.x, player.y, len, a0 - spread, a0 + spread); lmx.closePath(); lmx.fill();
-    const bx = player.x + wd(station.x - player.x);
-    hole(bx, station.y, BASE_R * 1.9, .95);
+    lmx.fillStyle = g; lmx.beginPath(); lmx.moveTo(cxs, cys); lmx.arc(cxs, cys, len, a0 - spread, a0 + spread); lmx.closePath(); lmx.fill();
+    { const q = proj(station.x, station.y); if (q[2] > 0) hole(q[0], q[1], BASE_R * 1.9 * z, .95); }
     for (const b of buildings) {
       if (b.t === 'band') continue;
-      const T = BTYPES[b.t], x = player.x + wd(b.gx * BG + T.w * BG / 2 - player.x), y = b.gy * BG + T.h * BG / 2;
-      if (Math.abs(x - player.x) > W / z || Math.abs(y - player.y) > H / z) continue;
-      hole(x, y, 95, .55);
+      const T = BTYPES[b.t], q = proj(b.gx * BG + T.w * BG / 2, b.gy * BG + T.h * BG / 2);
+      if (q[2] < .05 || q[0] < -200 || q[1] < -200 || q[0] > W + 200 || q[1] > H + 200) continue;
+      hole(q[0], q[1], 95 * z, .55);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lm, 0, 0);
     // warmer Schein der Scheinwerfer
-    wT(ctx);
-    const wg = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, len);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const wg = ctx.createRadialGradient(cxs, cys, 10 * z, cxs, cys, len);
     wg.addColorStop(0, `rgba(255,230,170,${.16 * night})`); wg.addColorStop(1, 'rgba(255,230,170,0)');
-    ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.arc(player.x, player.y, len, a0 - spread, a0 + spread); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(cxs, cys); ctx.arc(cxs, cys, len, a0 - spread, a0 + spread); ctx.closePath(); ctx.fill();
     drawNightGlow(z);
   }
   // Leuchtende Fenster, Lampen und Glut in der Nacht (wird hell dazuaddiert)
@@ -1649,10 +1714,11 @@
     const A = Math.min(1.3, night * 1.6), t = tGlobal, sg = flip ? -1 : 1;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const glow = (x, y, r, col, a) => { if (a <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a * A})`); g.addColorStop(.35, `rgba(${col},${a * A * .45})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-    const vis = (x, y) => Math.abs(x - player.x) < W / z + 200 && Math.abs(y - player.y) < H / z + 200;
+    const vis = (x, y) => { const q = proj(x, y); return q[2] > .05 && q[0] > -300 && q[1] > -300 && q[0] < W + 300 && q[1] < H + 300; };
     // Basis: Kuppel leuchtet von innen, Landeplatz-Lichter
     const sx = player.x + wd(station.x - player.x), sy = station.y, K = BASE_R / 225;
     if (vis(sx, sy)) {
+      wAt(ctx, sx, sy);
       glow(sx - 2 * K, sy - 25 * K, 120 * K, '120,210,255', .45 + Math.sin(t * 1.5) * .05);
       glow(sx - 110 * K, sy + 110 * K, 60 * K, '125,255,176', .35);
       glow(sx - 130 * K, sy - 105 * K, 45 * K, '160,220,255', .35); glow(sx + 135 * K, sy - 90 * K, 40 * K, '255,190,120', .3);
@@ -1661,6 +1727,7 @@
     for (const b of buildings) {
       const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG, w = T.w * BG, h = T.h * BG;
       if (!vis(x + w / 2, y + h / 2)) continue;
+      wAt(ctx, x + w / 2, y + h / 2);
       if (b.t === 'band') { // Lämpchen am Geländer: grün wenn es läuft, rot ohne Strom
         const on = pw.f > .05, cx = x + BG / 2, cy = y + BG / 2 - BH * sg;
         glow(cx, cy, 14, on ? '90,255,140' : '255,70,60', (on ? .5 : .7) * (.6 + .4 * Math.sin(t * 4 + b.gx + b.gy)));
@@ -1745,6 +1812,7 @@
       if (p.t >= p.life) { fx.splice(i, 1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2;
       const a = 1 - p.t / p.life, x = player.x + wd(p.x - player.x), y = p.y;
+      if (wAt(ctx, x, y) < .05) continue;
       if (p.kind === 'puff') { ctx.fillStyle = `rgba(${p.col},${a * .45})`; ctx.beginPath(); ctx.arc(x, y, p.size * (1.4 - a * .6), 0, 7); ctx.fill(); }
       else if (p.kind === 'glint') { // funkelnder Stern: wächst und schrumpft
         const k = Math.max(0, Math.sin(p.t / p.life * Math.PI)), sz = p.size * k;
@@ -1761,7 +1829,9 @@
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i]; p.t += dt;
       if (p.t > 1.4) { pops.splice(i, 1); continue; }
-      const a = Math.min(1, (1.4 - p.t) * 2), x = player.x + wd(p.x - player.x), y = p.y - (flip ? -1 : 1) * p.t * 50 / Math.max(z, .3);
+      const px0 = player.x + wd(p.x - player.x);
+      if (wAt(ctx, px0, p.y) < .05) continue;
+      const a = Math.min(1, (1.4 - p.t) * 2), x = px0, y = p.y - (flip ? -1 : 1) * p.t * 50 / Math.max(z, .3);
       ctx.lineWidth = fs * .18; ctx.strokeStyle = `rgba(40,25,0,${a})`;
       ctx.fillStyle = `rgba(255,215,110,${a})`; uText(p.text + ' 🌙', x, y, true);
     }
@@ -1772,19 +1842,22 @@
   function addTrack() {
     if (lastTrack && Math.hypot(wd(player.x - lastTrack.x), player.y - lastTrack.y) < (hasRover ? 14 : 18)) return;
     stepFlip = -stepFlip;
-    lastTrack = { x: player.x, y: player.y, a: player.angle, t: tGlobal, rover: hasRover, tw: vehId === 'buggy' ? 17 : vehId === 'truck' ? 32 : 24, f: stepFlip };
+    const ca = Math.cos(player.angle), sa = Math.sin(player.angle);
+    lastTrack = { x: player.x, y: player.y, a: player.angle, d3: cam.E.map((v, i) => v * ca - cam.N[i] * sa), t: tGlobal, rover: hasRover, tw: vehId === 'buggy' ? 17 : vehId === 'truck' ? 32 : 24, f: stepFlip };
     tracks.push(lastTrack); if (tracks.length > 500) tracks.shift();
   }
   function drawTracks(z) {
     if (z < 0.2) return;
     while (tracks.length && tGlobal - tracks[0].t > 30) tracks.shift();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     for (const p of tracks) {
-      const age = (tGlobal - p.t) / 30, x = player.x + wd(p.x - player.x), y = p.y;
-      const nx = -Math.sin(p.a), ny = Math.cos(p.a);
+      const q = proj(p.x, p.y); if (q[2] < .05) continue;
+      const age = (tGlobal - p.t) / 30, x = q[0], y = q[1], a = p.d3 ? Math.atan2(-dot3(p.d3, cam.N), dot3(p.d3, cam.E)) : p.a;
+      const nx = -Math.sin(a) * z, ny = Math.cos(a) * z;
       ctx.fillStyle = `rgba(60,62,75,${.28 * (1 - age)})`;
       ctx.beginPath();
-      if (p.rover) { const tw = p.tw || 24; for (const s of [-tw, tw]) ctx.ellipse(x + nx * s, y + ny * s, 8, 5, p.a, 0, 7); }
-      else ctx.ellipse(x + nx * 6 * p.f, y + ny * 6 * p.f, 6, 3.5, p.a, 0, 7);
+      if (p.rover) { const tw = p.tw || 24; for (const s of [-tw, tw]) ctx.ellipse(x + nx * s, y + ny * s, 8 * z, 5 * z, a, 0, 7); }
+      else ctx.ellipse(x + nx * 6 * p.f, y + ny * 6 * p.f, 6 * z, 3.5 * z, a, 0, 7);
       ctx.fill();
     }
   }
@@ -1806,23 +1879,32 @@
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     moving += ((ml > 0.05 ? 1 : 0) - moving) * Math.min(1, dt * 8);
     walk += ml * player.speed * dt;
-    const sg = flip ? -1 : 1, wmx = mx * sg, wmy = my * sg; // Bildschirm-Richtung → Mond-Richtung
-    if (ml > 0.05) { player.angle = Math.atan2(wmy, wmx); if (vehId !== 'hover') addTrack(); }
+    // Fahren auf der echten Kugel: geradeaus auf dem Bildschirm = geradeaus auf der Kugel, auch über die Pole
+    camFollow();
+    if (ml > 0.05) player.angle = Math.atan2(my, mx); // Richtung auf dem Bildschirm
     const ox = player.x, oy = player.y;
-    player.x = wrap(ox + wmx * player.speed * dt);
-    player.y = oy + wmy * player.speed * dt;
-    if (terr && vehId !== 'hover' && player.y > 0 && player.y < WY && isWater(player.x, player.y)) {
-      // am Ufer: an der Küste entlangrutschen
-      if (!isWater(player.x, oy)) player.y = oy; else if (!isWater(ox, player.y)) player.x = ox; else { player.x = ox; player.y = oy; }
-      if (waterMsgT <= 0) { say('🌊 Wasser! Nur der Schwebe-Sauger kann darüber fliegen', 2.5); waterMsgT = 5; }
+    if (ml > 0.001) {
+      const st = player.speed * dt / RS(), stepTo = (a, b) => fromSph(norm3(cam.P.map((v, i) => v + (cam.E[i] * a - cam.N[i] * b) * st)));
+      let np = stepTo(mx, my);
+      if (terr && vehId !== 'hover' && isWater(np[0], np[1])) {
+        // am Ufer: an der Küste entlangrutschen
+        const pa = stepTo(mx, 0), pb = stepTo(0, my);
+        np = !isWater(pa[0], pa[1]) ? pa : !isWater(pb[0], pb[1]) ? pb : [ox, oy];
+        if (waterMsgT <= 0) { say('🌊 Wasser! Nur der Schwebe-Sauger kann darüber fliegen', 2.5); waterMsgT = 5; }
+      }
+      player.x = np[0]; player.y = np[1];
+      const dxw = wd(player.x - ox), dyw = player.y - oy;
+      if (Math.abs(dxw) + Math.abs(dyw) > 1e-6) player.wa = Math.atan2(dyw, dxw * Math.cos(latOf(player.y))); // Richtung auf der Karte
+      camFollow();
+      if (ml > 0.05 && vehId !== 'hover') addTrack();
     }
     waterMsgT -= dt;
-    // Über den Nord- oder Südpol: auf der anderen Seite des Mondes weiter, Ansicht dreht sich mit
-    if (player.y < 0 || player.y > WY) {
-      player.y = player.y < 0 ? -player.y : 2 * WY - player.y;
-      player.x = wrap(player.x + WX / 2); flip ^= 1; player.angle += Math.PI; lastTrack = null;
-      say(player.y < WY / 2 ? '🧭 Über den Nordpol!' : '🧭 Über den Südpol!', 2);
-    }
+    // Außerhalb der Polgebiete richtet sich die Ansicht langsam wieder nach Norden (oder Süden) aus
+    { const lat = Math.abs(latOf(player.y)), al = camAlpha();
+      if (lat < 1.22) { const tg = Math.abs(al) < Math.PI / 2 ? 0 : (al > 0 ? Math.PI : -Math.PI); camRotate(-(al - tg) * Math.min(1, dt * 2.5)); }
+      flip = Math.abs(camAlpha()) > Math.PI / 2 ? 1 : 0;
+      if (lat > 1.553 && !player.atPole) { player.atPole = true; say(player.y < WY / 2 ? '🧭 Am Nordpol!' : '🧭 Am Südpol!', 2); }
+      else if (lat < 1.4) player.atPole = false; }
     // Umrundung: einmal 16.000 in eine Richtung (egal ob über die Pole oder am Äquator entlang)
     travelX += mx * player.speed * dt; travelY += my * player.speed * dt;
     if (Math.abs(travelX) >= WX || Math.abs(travelY) >= WX) {
@@ -2082,14 +2164,99 @@
   // Nach einer Fahrt über den Pol ist man „auf dem Kopf“ unterwegs: die Ansicht wird um 180° gedreht,
   // damit vorwärts weiter oben auf dem Bildschirm ist.
   function wT(c, ex) {
-    const sg = flip ? -1 : 1, z = zoom;
-    c.setTransform(sg * DPR * z, 0, 0, sg * DPR * z, DPR * (W / 2 - sg * player.x * z), DPR * (H / 2 - sg * player.y * z));
+    wAt(c, player.x, player.y);
     if (ex) c.transform(ex[0], ex[1], ex[2], ex[3], ex[4], ex[5]);
   }
   // Text bleibt immer lesbar (auch wenn die Ansicht gedreht ist)
-  function uText(str, x, y, stroke) {
-    if (!flip) { if (stroke) ctx.strokeText(str, x, y); ctx.fillText(str, x, y); return; }
-    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); if (stroke) ctx.strokeText(str, 0, 0); ctx.fillText(str, 0, 0); ctx.restore();
+  function uText(str, x, y, stroke) { // Text immer aufrecht und unverzerrt, egal wie die Kugel gerade liegt
+    const m = ctx.getTransform(), p = m.transformPoint({ x, y }), s = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
+    ctx.save(); ctx.setTransform(s, 0, 0, s, p.x, p.y); if (stroke) ctx.strokeText(str, 0, 0); ctx.fillText(str, 0, 0); ctx.restore();
+  }
+  // ---------- Boden als echte Kugel (Grafikkarte, WebGL2) ----------
+  const glc = document.createElement('canvas');
+  const gl = (() => { try { return glc.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true }); } catch (e) { return null; } })();
+  const G = {};
+  if (gl) {
+    const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+    const FS = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uScale; uniform vec3 uE, uN, uP;
+uniform float uRsT, uRsS, uTerr, uSpeck, uEdge, uO;
+uniform sampler2D tBase, tDust, tSpk, tTc, tTw;
+out vec4 o;
+const float PI = 3.14159265;
+vec2 uvOf(vec3 q){ return vec2(atan(q.y, q.x) / (2. * PI), (PI * .5 - asin(clamp(q.z, -1., 1.))) / PI); }
+vec4 tri(sampler2D t, vec3 p, vec3 w){ return texture(t, p.yz) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z; }
+vec3 unpm(vec4 c){ return c.a > .002 ? c.rgb / c.a : vec3(0.); }
+void main(){
+  vec2 c = (gl_FragCoord.xy - uRes * .5) / uScale;
+  float r2 = dot(c, c);
+  if (r2 > 1.) { o = vec4(0.); return; }
+  vec3 q = normalize(c.x * uE + c.y * uN + sqrt(1. - r2) * uP);
+  vec3 w = pow(abs(q), vec3(8.)); w /= (w.x + w.y + w.z);
+  vec3 col = tri(tBase, q * uRsT, w).rgb;
+  vec2 uv = uvOf(q);
+  if (uTerr > .5) { vec4 t = texture(tTc, uv); col = mix(col, unpm(t), t.a); }
+  vec3 dx = dFdx(q), dy = dFdy(q);
+  if (uEdge > .5) {
+    float aS = texture(tDust, uvOf(normalize(q - dx * uO + dy * uO))).a;
+    float aH = texture(tDust, uvOf(normalize(q + (dx - dy) * uO * .5))).a;
+    col = mix(col, vec3(0.), .55 * aS); col = mix(col, vec3(1.), .35 * aH);
+  }
+  vec4 d = texture(tDust, uv);
+  vec3 dc = unpm(d);
+  if (uSpeck > .5) { vec4 sp = tri(tSpk, q * uRsS, w); dc = mix(dc, unpm(sp), sp.a); }
+  col = mix(col, dc, d.a);
+  if (uTerr > .5) { vec4 t = texture(tTw, uv); col = mix(col, unpm(t), t.a); }
+  o = vec4(col, 1.);
+}`;
+    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    try {
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      G.pr = pr; gl.useProgram(pr);
+      const bu = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bu); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
+      G.u = {}; for (const n of ['uRes', 'uScale', 'uE', 'uN', 'uP', 'uRsT', 'uRsS', 'uTerr', 'uSpeck', 'uEdge', 'uO', 'tBase', 'tDust', 'tSpk', 'tTc', 'tTw']) G.u[n] = gl.getUniformLocation(pr, n);
+      const mk = (unit, wrapS, wrapT, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+      G.tBase = mk(0, gl.REPEAT, gl.REPEAT, true); G.tDust = mk(1, gl.REPEAT, gl.CLAMP_TO_EDGE, false); G.tSpk = mk(2, gl.REPEAT, gl.REPEAT, true);
+      G.tTc = mk(3, gl.REPEAT, gl.CLAMP_TO_EDGE, false); G.tTw = mk(4, gl.REPEAT, gl.CLAMP_TO_EDGE, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      const up = (unit, tex, src, mip) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); if (mip) gl.generateMipmap(gl.TEXTURE_2D); };
+      G.up = up; up(2, G.tSpk, speck, true);
+      for (const [n, u] of [['tBase', 0], ['tDust', 1], ['tSpk', 2], ['tTc', 3], ['tTw', 4]]) gl.uniform1i(G.u[n], u);
+      G.ok = true;
+    } catch (e) { console.warn('WebGL-Boden aus:', e); G.ok = false; }
+  }
+  function drawGroundGL(z) {
+    if (!gl || !G.ok || gl.isContextLost()) return false;
+    const sc = Math.min(DPR, 2), gw = Math.round(W * sc), gh = Math.round(H * sc);
+    if (glc.width !== gw || glc.height !== gh) { glc.width = gw; glc.height = gh; }
+    gl.viewport(0, 0, gw, gh); gl.useProgram(G.pr);
+    // Texturen aktuell halten
+    if (glDirty.base) { G.up(0, G.tBase, base, true); glDirty.base = false; }
+    if (glDirty.terr) { if (terr) { G.up(3, G.tTc, tc, false); G.up(4, G.tTw, tw, false); } glDirty.terr = false; }
+    if (dlBox.full) { G.up(1, G.tDust, dl, false); dlBox.full = false; dlBox.x0 = dlBox.y0 = 1e9; dlBox.x1 = dlBox.y1 = -1; }
+    else if (dlBox.x1 >= 0) {
+      const w = dlBox.x1 - dlBox.x0 + 1, h = dlBox.y1 - dlBox.y0 + 1, img = d.getImageData(dlBox.x0, dlBox.y0, w, h);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.tDust);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, dlBox.x0, dlBox.y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      dlBox.x0 = dlBox.y0 = 1e9; dlBox.x1 = dlBox.y1 = -1;
+    }
+    const u = G.u;
+    gl.uniform2f(u.uRes, gw, gh); gl.uniform1f(u.uScale, RS() * z * sc);
+    gl.uniform3fv(u.uE, cam.E); gl.uniform3fv(u.uN, cam.N); gl.uniform3fv(u.uP, cam.P);
+    gl.uniform1f(u.uRsT, RS() / TILE); gl.uniform1f(u.uRsS, RS() / SPK);
+    gl.uniform1f(u.uTerr, terr ? 1 : 0); gl.uniform1f(u.uSpeck, z > .15 ? 1 : 0); gl.uniform1f(u.uEdge, z > .08 ? 1 : 0);
+    gl.uniform1f(u.uO, Math.max(1, Math.min(4, 2 + z * 1.5)) * sc);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(glc, 0, 0, cv.width, cv.height);
+    wT(ctx);
+    return true;
   }
   // Boden und Staub zeichnen – für die eigene Seite und, nahe am Pol, für die andere Seite des Mondes dahinter
   function drawTerr(cnv, ps) { // grobe Geländekarte zeichnen (1 Pixel = 64 Weltpixel)
@@ -2101,6 +2268,7 @@
     }
   }
   function drawGround(z, x0, x1, yv0, yv1) {
+    if (drawGroundGL(z)) return;
     const passes = [{ ex: null, qx0: x0, qx1: x1, qy0: Math.max(0, yv0), qy1: Math.min(WY, yv1) }];
     const mx = 2 * player.x + WX / 2;
     if (yv0 < 0) passes.push({ ex: [-1, 0, 0, -1, mx, 0], qx0: mx - x1, qx1: mx - x0, qy0: 0, qy1: Math.min(WY, -yv0) });
@@ -2136,62 +2304,42 @@
       ctx.drawImage(de, -o * .5, -o * .5);
     }
     ctx.drawImage(dv, 0, 0);
-    // Polkappen aus Eis (auch auf der gespiegelten Seite hinter dem Pol)
-    for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawPoleCaps(ps.qx0, ps.qx1, ps.qy0, ps.qy1, z); }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (terr) for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawTerr(tw, ps); } // Wasser obendrauf: weiche Küste
     wT(ctx); ctx.imageSmoothingEnabled = true;
   }
 
-  function drawPoleCaps(qx0, qx1, qy0, qy1, z) {
-    const ice = P.earth ? '244,248,252' : P === PLANETS.mars ? '242,240,238' : '226,234,246';
-    for (const [ya, yb] of [[0, POLE_R], [WY, WY - POLE_R]]) {
-      const lo = Math.min(ya, yb), hi = Math.max(ya, yb);
-      if (qy1 < lo || qy0 > hi) continue;
-      const g = ctx.createLinearGradient(0, ya, 0, yb);
-      g.addColorStop(0, `rgb(${ice})`); g.addColorStop(.5, `rgb(${ice})`); g.addColorStop(.78, `rgba(${ice},.55)`); g.addColorStop(1, `rgba(${ice},0)`);
-      ctx.fillStyle = g; ctx.fillRect(qx0 - 50, lo, qx1 - qx0 + 100, hi - lo);
-      // bläuliche Eisschollen-Muster und Glitzern
-      if (z > 0.15) {
-        const s0 = Math.floor(qx0 / 90), s1 = Math.ceil(qx1 / 90), slot = Math.floor(tGlobal * 2);
-        for (let k = s0; k <= s1; k++) {
-          let h = (k * 2654435761) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0;
-          const fx = k * 90 + (h % 60), dy = 20 + ((h >>> 8) % 150), fy = ya === 0 ? dy : WY - dy;
-          ctx.strokeStyle = 'rgba(150,185,225,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx - 30, fy); ctx.lineTo(fx, fy - 8); ctx.lineTo(fx + 26, fy + 4); ctx.stroke();
-          if (((h >>> 4) + slot) % 7 === 0) { const a = Math.sin((tGlobal * 2 % 1) * Math.PI), sz = 3 + a * 5; ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(fx + 10 - sz, fy + 12); ctx.lineTo(fx + 10 + sz, fy + 12); ctx.moveTo(fx + 10, fy + 12 - sz); ctx.lineTo(fx + 10, fy + 12 + sz); ctx.stroke(); }
-        }
-      }
-    }
-  }
   let fxDt = 0;
   function drawFlatView() {
     const z = zoom;
     const x0 = player.x - W / 2 / z, x1 = player.x + W / 2 / z, yv0 = player.y - H / 2 / z, yv1 = player.y + H / 2 / z;
     const y0 = Math.max(0, yv0), y1 = Math.min(WY, yv1);
     drawGround(z, x0, x1, yv0, yv1);
-    if (z > 0.12) drawTrash(x0, x1, Math.max(0, yv0), Math.min(WY, yv1));
+    const vb = viewBox();
+    if (z > 0.12) drawTrash(vb.x0, vb.x1, Math.max(0, vb.y0), Math.min(WY, vb.y1));
     // Sternenstaub funkelt
     if (z > 0.2) {
       const slot = Math.floor(tGlobal * 3);
-      ctx.lineWidth = 1.5;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.lineWidth = 1.5;
       for (let k = 0; k < 60; k++) {
         let hh = (slot * 2654435761 + k * 40503) >>> 0; hh = (hh ^ (hh >>> 15)) * 2246822519 >>> 0;
-        const wx = x0 + (hh % 10007) / 10007 * (x1 - x0), wy = y0 + ((hh >>> 8) % 10007) / 10007 * (y1 - y0);
+        const wx = vb.x0 + (hh % 10007) / 10007 * (vb.x1 - vb.x0), wy = Math.max(0, vb.y0) + ((hh >>> 8) % 10007) / 10007 * (Math.min(WY, vb.y1) - Math.max(0, vb.y0));
         const gx = ((Math.floor(wx / CELL) % NX) + NX) % NX, gy = Math.floor(wy / CELL);
         if (gy < 0 || gy >= NY || !dust[gy * NX + gx] || !starMap[gy * NX + gx]) continue;
-        const ph = (tGlobal * 3) % 1, a = Math.sin(ph * Math.PI), sz = 3 + a * 4;
+        const q = proj(wx, wy); if (q[2] < .05) continue;
+        const ph = (tGlobal * 3) % 1, a = Math.sin(ph * Math.PI), sz = (3 + a * 4) * z;
         ctx.strokeStyle = `rgba(230,240,255,${a})`;
-        ctx.beginPath(); ctx.moveTo(wx - sz, wy); ctx.lineTo(wx + sz, wy); ctx.moveTo(wx, wy - sz); ctx.lineTo(wx, wy + sz); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(q[0] - sz, q[1]); ctx.lineTo(q[0] + sz, q[1]); ctx.moveTo(q[0], q[1] - sz); ctx.lineTo(q[0], q[1] + sz); ctx.stroke();
       }
     }
     drawTracks(z);
 
     // Station (nächste Kopie rundherum)
     const sx = player.x + wd(station.x - player.x), sy = station.y;
-    drawBase(sx, sy, z);
-    if (z < 0.15) { // von weiter weg: Station deutlich markieren
-      ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
+    if (wAt(ctx, sx, sy) > -.1) {
+      drawBase(sx, sy, z);
+      if (z < 0.15) { // von weiter weg: Station deutlich markieren
+        ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
+      }
     }
 
     drawBuildings(z);
@@ -2200,28 +2348,31 @@
     drawFx(fxDt, z);
 
     // Partikel
+    // Ab hier im Bildschirm-Maßstab: der Spieler steht immer in der Mitte
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const cxs = W / 2, cys = H / 2, pa = player.angle;
     // Staubwolken: wirbeln in die Saugdüse
-    const nd = nozzleDist(), nzx = player.x + Math.cos(player.angle) * nd, nzy = player.y + Math.sin(player.angle) * nd;
+    const nd = nozzleDist() * z, nzx = cxs + Math.cos(pa) * nd, nzy = cys + Math.sin(pa) * nd;
     const dcs = P.dust(95, 0, 0).map(v => v + (215 - v) * .55 | 0).join(',');
     ctx.lineCap = 'round';
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.t += 1 / 22;
-      p.x = player.x + wd(p.x - player.x);
-      const ox = p.x, oy = p.y;
-      const sw = (1 - p.t) * 1.4 * p.sw, dx = nzx - p.x, dy = nzy - p.y;
-      p.x += (dx * Math.cos(sw) - dy * Math.sin(sw)) * p.t * .5; p.y += (dx * Math.sin(sw) + dy * Math.cos(sw)) * p.t * .5;
+      if (p.sx === undefined) { const q = proj(p.px, p.py); p.sx = q[0]; p.sy = q[1]; }
+      const ox = p.sx, oy = p.sy;
+      const sw = (1 - p.t) * 1.4 * p.sw, dx = nzx - p.sx, dy = nzy - p.sy;
+      p.sx += (dx * Math.cos(sw) - dy * Math.sin(sw)) * p.t * .5; p.sy += (dx * Math.sin(sw) + dy * Math.cos(sw)) * p.t * .5;
       const a = Math.max(0, 1 - p.t);
       // Schweif hinter dem Staubkorn
-      ctx.strokeStyle = `rgba(${dcs},${a * .3})`; ctx.lineWidth = 1.5 + p.s * a * .4;
-      ctx.beginPath(); ctx.moveTo(ox - (p.x - ox) * .6, oy - (p.y - oy) * .6); ctx.lineTo(p.x, p.y); ctx.stroke();
-      ctx.fillStyle = `rgba(${dcs},${a * .6})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2 + p.s * a * .7, 0, 7); ctx.fill();
+      ctx.strokeStyle = `rgba(${dcs},${a * .3})`; ctx.lineWidth = (1.5 + p.s * a * .4) * z;
+      ctx.beginPath(); ctx.moveTo(ox - (p.sx - ox) * .6, oy - (p.sy - oy) * .6); ctx.lineTo(p.sx, p.sy); ctx.stroke();
+      ctx.fillStyle = `rgba(${dcs},${a * .6})`; ctx.beginPath(); ctx.arc(p.sx, p.sy, (2 + p.s * a * .7) * z, 0, 7); ctx.fill();
       if (p.t >= 1) particles.splice(i, 1);
     }
     ctx.lineCap = 'butt';
     // Wirbel an der Düse, solange gesaugt wird
     { const on = Math.max(0, 1 - (tGlobal - suckT) * 3);
       if (on > 0) {
-        ctx.save(); ctx.translate(nzx, nzy);
+        ctx.save(); ctx.translate(nzx, nzy); ctx.scale(z, z);
         for (let k = 0; k < 3; k++) {
           const rot = -tGlobal * 9 + k * Math.PI * 2 / 3;
           ctx.strokeStyle = `rgba(220,235,255,${.45 * on})`; ctx.lineWidth = 2.5;
@@ -2231,20 +2382,21 @@
       } }
 
     // Saugradius
-    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5 / Math.max(z, .2);
-    ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cxs, cys, curRadius() * z, 0, 7); ctx.stroke();
 
     // Spieler (bei weitem Zoom etwas größer, damit man ihn findet)
     const ps = Math.max(1, 0.5 / z);
-    ctx.save(); ctx.translate(player.x, player.y); ctx.scale(ps, ps); ctx.rotate(player.angle + Math.PI / 2);
+    ctx.save(); ctx.translate(cxs, cys); ctx.scale(ps * z, ps * z); ctx.rotate(pa + Math.PI / 2);
     if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
     ctx.restore();
-    drawShip();
+    { const sxs = player.x + wd(station.x - player.x); if (wAt(ctx, sxs, station.y) > .05) drawShip(); }
 
     // Pfeil zur Station, wenn Tank voll
     if (tank >= tankMax) {
-      const a = Math.atan2(station.y - player.y, wd(station.x - player.x));
-      ctx.save(); ctx.translate(player.x + Math.cos(a) * 42 * ps, player.y + Math.sin(a) * 42 * ps); ctx.scale(ps, ps); ctx.rotate(a);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const q = proj(station.x, station.y), a = Math.atan2(q[1] - cys, q[0] - cxs);
+      ctx.save(); ctx.translate(cxs + Math.cos(a) * 42 * ps * z, cys + Math.sin(a) * 42 * ps * z); ctx.scale(ps * z, ps * z); ctx.rotate(a);
       ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.fill();
       ctx.restore();
     }
@@ -2426,7 +2578,7 @@
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
     const S = Math.max(48, Math.min(300, Math.round(R * 2 * Math.min(DPR, 1.5))));
     renderGlobe(S);
-    ctx.save(); if (flip) { ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); } // nach Polfahrt mitgedreht
+    ctx.save(); { const al = camAlpha(); if (Math.abs(al) > .001) { ctx.translate(cx, cy); ctx.rotate(al); ctx.translate(-cx, -cy); } } // dreht mit der Kamera
     ctx.drawImage(globe, cx - R, cy - R, R * 2, R * 2);
     // Gebäude als kleine Punkte
     for (const bd of buildings) { if (bd.t === 'band') continue; const T = BTYPES[bd.t], q = onGlobe(bd.gx * BG + T.w * BG / 2, bd.gy * BG + T.h * BG / 2, R, cx, cy); if (q) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); } }
