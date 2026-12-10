@@ -487,6 +487,8 @@
       desc: '3 Mondsand → 1 Mondglas, alle 4 Sek.' },
     robo: { name: 'Saugroboter', icon: '🤖', cost: 2500, w: 1, h: 1, needTool: 2, max: 5, output: 'dust', outCap: 300,
       desc: 'Ladestation mit Roboter: saugt langsam in der Nähe und sammelt den Staub hier. Braucht Strom.' },
+    drohne: { name: 'Drohnenhangar', icon: '🛸', cost: 8000, w: 2, h: 2, needTool: 3, max: 2,
+      desc: '2 Drohnen fliegen los, saugen weit draußen und verkaufen den Staub direkt an der Basis. Braucht Strom.' },
     garage: { name: 'Garage', icon: '🚗', cost: 1500, w: 3, h: 2, needTool: 2, max: 1,
       desc: 'Hier gibt es Fahrzeuge. Reinfahren öffnet die Garage.' },
     band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
@@ -507,7 +509,7 @@
   const newSt = () => ({ dust: 0, sand: 0, brick: 0, glass: 0, prog: 0, e: 0 });
   // ---------- MK-Stufen (MK1 bis MK5) ----------
   const MK_MAX = 5;
-  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, robo: 1, band: 1 };
+  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, robo: 1, drohne: 1, band: 1 };
   const mkOf = b => b.mk || 1;
   const capF = b => Math.pow(2, mkOf(b) - 1);          // Platz: ×2 je Stufe
   const spdF = b => Math.pow(1.5, mkOf(b) - 1);        // Tempo: ×1,5 je Stufe
@@ -778,13 +780,13 @@
     }
   }
   // ---------- Strom: Solarfelder machen tagsüber Strom, Akkus speichern ihn, Maschinen und Bänder verbrauchen ihn ----------
-  const PWR = { muehle: 2, presse: 3, ofen: 4, robo: 1, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
+  const PWR = { muehle: 2, presse: 3, ofen: 4, robo: 1, drohne: 3, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
   const solarOut = b => BTYPES.solar.power * capF(b), akkuCap = b => BTYPES.akku.store * capF(b);
   function lightAt(b) { // 0 = Nacht, 1 = voller Tag – am Ort des Gebäudes
     const T = BTYPES[b.t], lon = (b.gx + T.w / 2) * BG / WX * Math.PI * 2, lat = (0.5 - (b.gy + T.h / 2) * BG / WY) * Math.PI;
     return Math.max(0, Math.min(1, (Math.cos(lon - sunLon) * Math.cos(lat) + 0.25) / 0.45));
   }
-  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; if (b.t === 'robo') return !!(b.rob && b.rob.busy); return b.t === 'band' ? !!b.it : st.prog > 0 || (st[T.input] >= T.ratio && st[T.output] < outCap(b)); };
+  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; if (b.t === 'robo') return !!(b.rob && b.rob.busy); if (b.t === 'drohne') return !!(b.drones && b.drones.some(q => q.busy)); return b.t === 'band' ? !!b.it : st.prog > 0 || (st[T.input] >= T.ratio && st[T.output] < outCap(b)); };
   const pw = { f: 1, gen: 0, use: 0, e: 0, cap: 0, any: false };
   let pwMsgT = 0;
   function runPower(dt) {
@@ -881,6 +883,72 @@
       // Füllstand
       ctx.strokeStyle = '#5ac8ff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -3, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r.load / roboTank(b)); ctx.stroke();
       ctx.restore();
+    }
+  }
+  // ---------- Drohnen: fliegen weiter raus und verkaufen direkt an der Basis ----------
+  const DRONE = { range: 1500, radius: 15, speed: 120, tank: 40 };
+  const droneTank = b => DRONE.tank * capF(b), droneSpeed = b => DRONE.speed * Math.pow(1.2, mkOf(b) - 1);
+  function runDrones(dt) {
+    for (const b of buildings) {
+      if (b.t !== 'drohne') continue;
+      const hx = b.gx * BG + BG, hy = b.gy * BG + BG;
+      if (!b.drones) b.drones = [0, 1].map(k => ({ x: hx + (k ? 22 : -22), y: hy, a: -Math.PI / 2, load: 0, mode: 'home', tx: 0, ty: 0, wait: 1 + k * 2, busy: false, k }));
+      for (const q of b.drones) {
+        q.busy = false;
+        if (pw.f < .05) continue;
+        const go = (tx, ty) => { const dx = wd(tx - q.x), dy = ty - q.y, dd = Math.hypot(dx, dy); if (dd < 3) return true;
+          const st = Math.min(dd, droneSpeed(b) * dt * pw.f), ta = Math.atan2(dy, dx); let da = ta - q.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+          q.a += da * Math.min(1, dt * 6); q.x = wrap(q.x + dx / dd * st); q.y += dy / dd * st; q.busy = true; return false; };
+        if (q.mode === 'home') {
+          if (q.wait > 0) { q.wait -= dt; continue; }
+          let best = null, bd = 1e9;
+          for (let k = 0; k < 40; k++) {
+            const a = Math.random() * Math.PI * 2, d0 = 100 + Math.random() * DRONE.range, tx = hx + Math.cos(a) * d0, ty = hy + Math.sin(a) * d0;
+            if (d0 < bd && dirtyAt(tx, ty)) { best = [tx, ty]; bd = d0; }
+          }
+          if (best) { q.tx = wrap(best[0]); q.ty = best[1]; q.mode = 'out'; } else q.wait = 4;
+        } else if (q.mode === 'out') {
+          if (go(q.tx, q.ty)) q.mode = 'suck';
+        } else if (q.mode === 'suck') { // schwebt in kleinen Kreisen und saugt
+          q.busy = true; q.a += dt * 2.2;
+          q.x = wrap(q.x + Math.cos(q.a) * droneSpeed(b) * .45 * dt); q.y += Math.sin(q.a) * droneSpeed(b) * .45 * dt;
+          q.load += cleanAt(q.x, q.y, DRONE.radius, droneTank(b) - q.load);
+          if (q.load >= droneTank(b)) q.mode = 'sell';
+          else if (!dirtyAt(q.x + Math.cos(q.a) * 18, q.y + Math.sin(q.a) * 18) && Math.random() < dt) {
+            let ok = false;
+            for (let k = 0; k < 12; k++) { const a = Math.random() * Math.PI * 2, d0 = 25 + Math.random() * 100, tx = q.x + Math.cos(a) * d0, ty = q.y + Math.sin(a) * d0;
+              if (dirtyAt(tx, ty)) { q.tx = wrap(tx); q.ty = ty; q.mode = 'out'; ok = true; break; } }
+            if (!ok) q.mode = q.load > 0 ? 'sell' : 'home';
+          }
+        } else if (q.mode === 'sell') { // zur Basis fliegen und verkaufen
+          if (go(station.x, station.y - 10)) { const v = q.load * P.mul; money += v; basePop += v; q.load = 0; q.mode = 'home'; q.wait = .5; }
+        }
+      }
+    }
+  }
+  function drawDrones(z) {
+    const t = tGlobal;
+    for (const b of buildings) {
+      if (b.t !== 'drohne' || !b.drones) continue;
+      for (const q of b.drones) {
+        const x = player.x + wd(q.x - player.x), y = q.y;
+        if (Math.abs(x - player.x) > W / z + 100 || Math.abs(y - player.y) > H / z + 100) continue;
+        const fly = q.mode !== 'home' || q.wait <= 0, hgt = fly ? 26 + Math.sin(t * 3 + q.k) * 3 : 4;
+        ctx.fillStyle = 'rgba(0,0,8,.3)'; ctx.beginPath(); ctx.ellipse(x + sdx / 12 * hgt, y + hgt * .5, 16, 12, 0, 0, 7); ctx.fill();
+        ctx.save(); ctx.translate(x, y - hgt * .6); ctx.rotate(q.a);
+        ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-13, -13); ctx.lineTo(13, 13); ctx.moveTo(-13, 13); ctx.lineTo(13, -13); ctx.stroke();
+        for (const [rx, ry] of [[-13, -13], [13, 13], [-13, 13], [13, -13]]) {
+          ctx.fillStyle = 'rgba(200,215,235,.35)'; ctx.beginPath(); ctx.arc(rx, ry, 9, 0, 7); ctx.fill();
+          if (fly) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; const ra = t * 40 + rx; ctx.beginPath(); ctx.moveTo(rx + Math.cos(ra) * 9, ry + Math.sin(ra) * 9); ctx.lineTo(rx - Math.cos(ra) * 9, ry - Math.sin(ra) * 9); ctx.stroke(); }
+          ctx.fillStyle = '#3a4152'; ctx.beginPath(); ctx.arc(rx, ry, 2.5, 0, 7); ctx.fill();
+        }
+        ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-8, -7, 16, 14, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(5, 0, 3, 0, 7); ctx.fill();
+        ctx.fillStyle = '#d9b866'; ctx.fillRect(-6, 4, 12 * q.load / droneTank(b), 2);
+        if ((t + q.k * .5) % 1 < .2) { ctx.fillStyle = pw.f < .05 ? '#ff5b5b' : '#5be38a'; ctx.beginPath(); ctx.arc(-7, 0, 2.5, 0, 7); ctx.fill(); }
+        ctx.restore();
+        if (q.mode === 'suck') { ctx.strokeStyle = 'rgba(200,230,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - hgt * .6); ctx.lineTo(x, y); ctx.stroke(); }
+      }
     }
   }
   // Maschinen arbeiten (Mühle: Staub → Sand, Presse: Sand → Ziegel)
@@ -1018,8 +1086,8 @@
     ctx.restore(); ctx.restore();
   }
   // ---------- 3D-Look für Gebäude: Schatten, Vorderwand, erhöhtes Dach ----------
-  const HGT = { robo: 14, lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
-  const WALL = { robo: '#2c3344', lager: '#5e4429', garage: '#3f485c', muehle: '#5c5242', presse: '#434e64', ofen: '#4a2f22', akku: '#14171f' };
+  const HGT = { drohne: 16, robo: 14, lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
+  const WALL = { drohne: '#2a3040', robo: '#2c3344', lager: '#5e4429', garage: '#3f485c', muehle: '#5c5242', presse: '#434e64', ofen: '#4a2f22', akku: '#14171f' };
   function drawShell(b, x, y, w, h, H, sg) {
     const ox = sdx / 12 * H * .9, oy = H * .45 * sg;
     // Schatten fällt von der Sonne weg (Verbindung aus Grundfläche und versetzter Fläche)
@@ -1136,6 +1204,16 @@
         ctx.fillStyle = '#9aa3b8'; ctx.fillRect(x + w / 2 - 4, y + 22, 8, 22 + down * 24);
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
         ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      } else if (b.t === 'drohne') { // Hangar mit zwei Landeplätzen
+        ctx.fillStyle = '#4a5165'; ctx.strokeStyle = '#20242f'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        for (const px of [x + w / 2 - 22, x + w / 2 + 22]) {
+          ctx.fillStyle = '#2e3445'; ctx.beginPath(); ctx.arc(px, y + h / 2, 19, 0, 7); ctx.fill();
+          ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, y + h / 2, 15, 0, 7); ctx.stroke();
+        }
+        ctx.fillStyle = '#ffcc33'; for (let k = 0; k < 6; k++) ctx.fillRect(x + 12 + k * (w - 24) / 6, y + 10, (w - 24) / 12, 5);
+        const live = b.drones ? b.drones.filter(q => q.mode !== 'home').length : 0;
+        ctx.fillStyle = '#c9cfdc'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; uText(live + '/2 unterwegs', x + w / 2, y + h - 12);
       } else if (b.t === 'robo') { // Ladestation
         ctx.fillStyle = '#596071'; ctx.strokeStyle = '#20242f'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, 8); ctx.fill(); ctx.stroke();
@@ -1200,7 +1278,8 @@
       if (z > 0.25) {
         ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
         const mkT = UPGRADABLE[b.t] ? 'MK' + mkOf(b) + ' ' : '';
-        const label = b.t === 'robo' ? '🤖 ' + mkT + fmtN(b.st.dust) + '/' + fmtN(outCap(b))
+        const label = b.t === 'drohne' ? '🛸 ' + mkT + 'Tank ' + droneTank(b)
+          : b.t === 'robo' ? '🤖 ' + mkT + fmtN(b.st.dust) + '/' + fmtN(outCap(b))
           : b.t === 'solar' ? '☀️ ' + mkT + (solarOut(b) * lightAt(b)).toFixed(1).replace('.', ',') + ' ⚡/s'
           : b.t === 'akku' ? '🔋 ' + mkT + Math.round(100 * (b.st.e || 0) / akkuCap(b)) + '%'
           : b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick + (b.st.glass ? ' · 🔷 ' + b.st.glass : '')
@@ -1740,7 +1819,7 @@
     }
 
     suck(); pickTrash(); sell(dt);
-    checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runRobots(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
+    checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runRobots(dt); runDrones(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
     shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
@@ -2081,6 +2160,7 @@
 
     drawBuildings(z);
     drawRobots(z);
+    drawDrones(z);
     drawFx(fxDt, z);
 
     // Partikel
