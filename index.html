@@ -1846,76 +1846,88 @@
     ctx.strokeStyle = glass; ctx.lineWidth = r * .16; ctx.beginPath(); ctx.arc(x, y, r * .62, Math.PI * .1, Math.PI * .9); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * .35, y - r * .4, r * .22, r * .12, -.6, 0, 7); ctx.fill();
   }
+  // Mondbasis „Glaskuppel-Station“: Teile mit Höhe, Seitenwänden und Schatten
   function drawBase(x, y, z) {
-    const t = tGlobal, R = BASE_R;
-    ctx.save();
-    // Bodenplatte mit Plattenfugen und Warnring
-    ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.beginPath(); ctx.arc(x + sdx * 1.2, y + sdy * 1.5, R, 0, 7); ctx.fill();
-    ctx.fillStyle = '#7d8496'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 8, 0, 7); ctx.clip();
-    ctx.fillStyle = '#9aa1b2'; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    const t = tGlobal, R = BASE_R, K = BASE_R / 225, OX = 260, OY = 270;
+    const shx = sdx / 12 * .6, shy = .35;
+    const shadow = (f, h) => { ctx.save(); ctx.translate(h * shx, h * shy); ctx.fillStyle = 'rgba(0,0,8,.38)'; f(); ctx.fill(); ctx.restore(); };
+    const box = (bx, by, w, d, h, top, side, edge = '#20242f') => {
+      shadow(() => { ctx.beginPath(); ctx.rect(bx, by, w, d); }, h);
+      ctx.fillStyle = side; ctx.fillRect(bx, by + d - h, w, h);
+      ctx.fillStyle = top; ctx.fillRect(bx, by - h, w, d);
+      ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(bx, by - h, w, d); ctx.strokeRect(bx, by + d - h, w, h);
+    };
+    const sidePath = (cx, cy, r, h) => { ctx.beginPath(); ctx.moveTo(cx - r, cy - h); ctx.lineTo(cx - r, cy); ctx.arc(cx, cy, r, Math.PI, 0, true); ctx.lineTo(cx + r, cy - h); ctx.closePath(); };
+    const cyl = (cx, cy, r, h, top, side, edge = '#20242f') => {
+      shadow(() => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); }, h);
+      ctx.fillStyle = side; sidePath(cx, cy, r, h); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.stroke();
+      const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, 'rgba(255,255,255,.18)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)');
+      ctx.fillStyle = g; sidePath(cx, cy, r, h); ctx.fill();
+      ctx.fillStyle = top; ctx.beginPath(); ctx.arc(cx, cy - h, r, 0, 7); ctx.fill(); ctx.stroke();
+    };
+    const tube = (x1, y1, x2, y2) => {
+      ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,8,.35)'; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(x1 + 10 * shx, y1 + 5); ctx.lineTo(x2 + 10 * shx, y2 + 5); ctx.stroke();
+      ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x1, y1 - 6); ctx.lineTo(x2, y2 - 6); ctx.stroke();
+      ctx.strokeStyle = '#eef2f8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x1, y1 - 10); ctx.lineTo(x2, y2 - 10); ctx.stroke(); ctx.lineCap = 'butt';
+    };
+    ctx.save(); ctx.translate(x, y); ctx.scale(K, K); ctx.translate(-OX, -OY);
+    // Bodenplatte (leicht erhöht) mit Warnring
+    shadow(() => { ctx.beginPath(); ctx.arc(OX, OY, 225, 0, 7); }, 8);
+    ctx.fillStyle = '#5b6274'; ctx.beginPath(); ctx.arc(OX, OY + 4, 225, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9aa1b2'; ctx.beginPath(); ctx.arc(OX, OY - 4, 225, 0, 7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(OX, OY - 4, 219, 0, 7); ctx.clip();
     ctx.strokeStyle = 'rgba(40,46,62,.35)'; ctx.lineWidth = 1.5;
-    for (let k = -R; k <= R; k += 28) { ctx.beginPath(); ctx.moveTo(x + k, y - R); ctx.lineTo(x + k, y + R); ctx.moveTo(x - R, y + k); ctx.lineTo(x + R, y + k); ctx.stroke(); }
+    for (let k = -225; k <= 225; k += 36) { ctx.beginPath(); ctx.moveTo(OX + k, OY - 230); ctx.lineTo(OX + k, OY + 230); ctx.moveTo(OX - 230, OY + k); ctx.lineTo(OX + 230, OY + k); ctx.stroke(); }
     ctx.restore();
-    ctx.lineWidth = 8; ctx.setLineDash([12, 12]);
-    ctx.strokeStyle = '#ffcc33'; ctx.beginPath(); ctx.arc(x, y, R - 4, 0, 7); ctx.stroke();
-    ctx.lineDashOffset = 12; ctx.strokeStyle = '#2a2f45'; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
-
-    // Landeplatz unten links
-    const lx = x - 52, ly = y + 52;
-    ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.arc(lx, ly, 30, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#ffcc33'; ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    uText('H', lx, ly + 1);
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, on = Math.sin(t * 4 + k) > 0;
-      ctx.fillStyle = on ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(lx + Math.cos(a) * 30, ly + Math.sin(a) * 30, 3, 0, 7); ctx.fill(); }
-
-    // Solarfelder oben rechts
-    for (let k = 0; k < 3; k++) {
-      const px = x + 30 + k * 20, py = y - 92 + k * 8;
-      ctx.fillStyle = '#1d3f8a'; ctx.strokeStyle = '#c9d3ea'; ctx.lineWidth = 2;
-      ctx.fillRect(px, py, 16, 34); ctx.strokeRect(px, py, 16, 34);
-      ctx.strokeStyle = 'rgba(160,200,255,.6)'; ctx.lineWidth = 1;
-      for (let j = 1; j < 4; j++) { ctx.beginPath(); ctx.moveTo(px, py + j * 8.5); ctx.lineTo(px + 16, py + j * 8.5); ctx.stroke(); }
-      ctx.beginPath(); ctx.moveTo(px + 8, py); ctx.lineTo(px + 8, py + 34); ctx.stroke();
-    }
-
-    // Verbindungsröhren zwischen den Modulen
-    const mods = [[x, y], [x - 58, y - 40], [x + 62, y + 14], [x + 10, y + 70]];
-    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 12; ctx.lineCap = 'round';
-    for (let k = 1; k < mods.length; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mods[k][0], mods[k][1]); ctx.stroke(); }
-    ctx.strokeStyle = '#8f97aa'; ctx.lineWidth = 4;
-    for (let k = 1; k < mods.length; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mods[k][0], mods[k][1]); ctx.stroke(); }
-    ctx.lineCap = 'butt';
-
-    // Gewächshaus (grüne Kuppel)
-    dome(x - 58, y - 40, 24, '#bfe8c6', 'rgba(60,170,90,.85)');
-    ctx.fillStyle = '#3f9c55'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x - 66 + k * 4, y - 44 + (k % 2) * 6, 3, 0, 7); ctx.fill(); }
-    // Frachtmodul (Ankauf-Lager)
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 44, y - 2, 44, 36);
-    ctx.fillStyle = '#e3e7f0'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.roundRect(x + 40, y - 6, 44, 36, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ff9f43'; ctx.fillRect(x + 40, y - 6, 44, 8);
-    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(x + 48, y + 8, 28, 4); ctx.fillRect(x + 48, y + 16, 28, 4);
-    // kleines Wohnmodul unten
-    dome(x + 10, y + 70, 18, '#dfe5f2', 'rgba(90,200,255,.85)');
-
+    ctx.lineWidth = 10; ctx.setLineDash([16, 16]); ctx.strokeStyle = '#ffcc33'; ctx.beginPath(); ctx.arc(OX, OY - 4, 219, 0, 7); ctx.stroke();
+    ctx.lineDashOffset = 16; ctx.strokeStyle = '#2a2f45'; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    // Röhren zur Kuppel
+    tube(260, 250, 130, 160); tube(260, 250, 395, 175); tube(260, 250, 380, 365); tube(260, 250, 150, 375);
+    // Landeplatz mit Blinklichtern
+    ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.arc(150, 380, 48, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(150, 380, 38, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffcc33'; ctx.font = 'bold 40px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText('H', 150, 382); ctx.textBaseline = 'alphabetic';
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, on = Math.sin(t * 3 + k * .8) > 0, lx = 150 + Math.cos(a) * 48, ly = 380 + Math.sin(a) * 48;
+      ctx.fillStyle = on ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, 7); ctx.fill();
+      if (on) { ctx.fillStyle = 'rgba(125,255,176,.25)'; ctx.beginPath(); ctx.arc(lx, ly, 10, 0, 7); ctx.fill(); } }
+    // Labor, Wohnturm, Frachtmodul
+    cyl(130, 165, 34, 30, '#e8ecf4', '#aeb6c6');
+    for (let k = 0; k < 4; k++) { ctx.fillStyle = (Math.sin(t * 2 + k) > .3) ? '#a8e6ff' : '#5ac8ff'; ctx.fillRect(104 + k * 14, 160, 8, 6); }
+    cyl(395, 180, 30, 40, '#eef2f8', '#b6bdcc'); ctx.fillStyle = '#ff9f43'; ctx.fillRect(371, 136, 48, 8);
+    box(345, 345, 70, 46, 30, '#e3e7f0', '#a8afbf'); ctx.fillStyle = '#5ac8ff'; for (let k = 0; k < 3; k++) ctx.fillRect(353 + k * 20, 333, 12, 6);
+    // Solarflügel
+    for (let k = 0; k < 2; k++) { const px = 420 + k * 34, py = 250; box(px, py, 28, 64, 18, '#2453a8', '#183a78', '#c9d3ea');
+      ctx.strokeStyle = 'rgba(160,200,255,.6)'; ctx.lineWidth = 1; for (let j = 1; j < 4; j++) { ctx.beginPath(); ctx.moveTo(px, py - 18 + j * 16); ctx.lineTo(px + 28, py - 18 + j * 16); ctx.stroke(); } }
     // Antennenmast mit Radarschüssel und Blinklicht
-    const ax = x + 84, ay = y - 50;
-    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay + 20); ctx.lineTo(ax, ay - 14); ctx.stroke();
-    ctx.save(); ctx.translate(ax, ay); ctx.rotate(t * 0.8);
-    ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#2a2f45'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, -8); ctx.stroke();
+    cyl(440, 380, 8, 50, '#c9cfdc', '#8f97aa');
+    ctx.save(); ctx.translate(440, 330); ctx.rotate(t * .8);
+    ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 24, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, -14); ctx.stroke(); ctx.restore();
+    const blink = (t % 1.2) < .25;
+    ctx.fillStyle = blink ? '#ff3b3b' : '#6b1d1d'; ctx.beginPath(); ctx.arc(440, 316, 6, 0, 7); ctx.fill();
+    if (blink) { ctx.fillStyle = 'rgba(255,60,60,.3)'; ctx.beginPath(); ctx.arc(440, 316, 18, 0, 7); ctx.fill(); }
+    // Große Glaskuppel mit Garten und Teich
+    const DX = 255, DY = 245, DR = 92;
+    shadow(() => { ctx.beginPath(); ctx.arc(DX, DY, DR, 0, 7); }, DR * .9);
+    ctx.fillStyle = '#3c7a45'; ctx.beginPath(); ctx.arc(DX, DY, DR - 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5ab4ff'; ctx.beginPath(); ctx.ellipse(255, 300, 26, 10, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(250 + Math.sin(t) * 6, 298, 8, 2, 0, 0, 7); ctx.fill();
+    for (const [tx, ty] of [[220, 215], [285, 205], [300, 260], [235, 280], [260, 240], [205, 255], [275, 290]]) {
+      const sw = Math.sin(t * 1.3 + tx) * 1.5;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(tx + 4, ty + 4, 16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4fae5e'; ctx.beginPath(); ctx.arc(tx + sw, ty, 16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#7fd68a'; ctx.beginPath(); ctx.arc(tx - 4 + sw, ty - 4, 7, 0, 7); ctx.fill();
+    }
+    const g = ctx.createRadialGradient(DX - DR * .35, DY - DR * .45, DR * .05, DX, DY, DR);
+    g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(.35, 'rgba(120,210,255,.35)'); g.addColorStop(1, 'rgba(20,60,110,.55)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(DX, DY, DR, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(220,240,255,.55)'; ctx.lineWidth = 1.5;
+    for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.ellipse(DX, DY, DR, DR * k / 4, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(DX, DY, DR * k / 4, DR, 0, 0, 7); ctx.stroke(); }
+    ctx.strokeStyle = '#d6dde9'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(DX, DY, DR, 0, 7); ctx.stroke();
+    // Lichtpunkte um die Kuppel
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + t * .4; ctx.fillStyle = `rgba(120,220,255,${.4 + .6 * (Math.sin(t * 3 + k) * .5 + .5)})`; ctx.beginPath(); ctx.arc(DX + Math.cos(a) * (DR + 10), DY + Math.sin(a) * (DR + 10), 4, 0, 7); ctx.fill(); }
     ctx.restore();
-    const blink = (t % 1.2) < 0.25;
-    ctx.fillStyle = blink ? '#ff3b3b' : '#6b1d1d'; ctx.beginPath(); ctx.arc(ax, ay - 16, 4, 0, 7); ctx.fill();
-    if (blink) { ctx.fillStyle = 'rgba(255,60,60,.3)'; ctx.beginPath(); ctx.arc(ax, ay - 16, 12, 0, 7); ctx.fill(); }
-
-    // Hauptkuppel in der Mitte
-    dome(x, y, 36, '#eef2fa', 'rgba(90,200,255,.9)');
-    // Leuchtpunkte rund um die Hauptkuppel
-    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + t * .5; ctx.fillStyle = `rgba(120,220,255,${.4 + .6 * (Math.sin(t * 3 + k) * .5 + .5)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 42, y + Math.sin(a) * 42, 2.5, 0, 7); ctx.fill(); }
+    ctx.save();
 
     // Verkaufszone (pulsierender Ring)
     const pulse = .5 + .5 * Math.sin(t * 2.5);
