@@ -378,7 +378,7 @@
     { name: 'Staubsauger', icon: '🌀', radius: 40, cost: 400 },
     { name: 'Mondsauger 3000', icon: '🚀', radius: 60, cost: 2000 },
   ];
-  let toolLvl = 0, tankLvl = 0, speedLvl = 0;
+  let toolLvl = 0, tankLvl = 0, speedLvl = 0, widthLvl = 0;
   let tool = TOOLS[0];
   let tank = 0, tankMax = 50, money = 0;
   let waterMsgT = 0;
@@ -388,6 +388,8 @@
   const speedOf = l => 170 + 25 * l;
   const speedCost = l => Math.round(50 * Math.pow(1.8, l));
   const MAX_UP = 10;
+  const widthMul = l => 1 + .05 * l; // breitere Düse: jede Stufe +5 % Saugbreite (max. +50 %)
+  const widthCost = l => Math.round(150 * Math.pow(2.1, l));
   // Fahrzeuge gibt es in der Garage
   const VEH = {
     buggy: { name: 'Mond-Buggy', icon: '🛻', radius: 55, cost: 1500, speedMul: 1.3, tankMul: 1.5, desc: 'Klein und flink' },
@@ -399,7 +401,7 @@
   let owned = {}, vehId = null;
   const veh = () => vehId ? VEH[vehId] : null;
   let hasRover = false; // sitzt gerade in einem Fahrzeug
-  const curRadius = () => veh() ? Math.max(veh().radius, tool.radius) : tool.radius;
+  const curRadius = () => (veh() ? Math.max(veh().radius, tool.radius) : tool.radius) * widthMul(widthLvl);
   function recalc() {
     const v = veh(); hasRover = !!v;
     tankMax = Math.round(tankCap(tankLvl) * (v ? v.tankMul : 1));
@@ -458,6 +460,11 @@
     ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + Math.round(player.speed) + ' → ' + Math.round(speedOf(speedLvl + 1) * (veh() ? veh().speedMul : 1)),
       sMax ? 'MAX' : speedCost(speedLvl) + ' 🌙', !sMax && money >= speedCost(speedLvl), sMax, () => {
         money -= speedCost(speedLvl); speedLvl++; recalc();
+      }));
+    const wMax = widthLvl >= MAX_UP, wNow = Math.round(curRadius() * 2), wNext = Math.round(curRadius() / widthMul(widthLvl) * widthMul(widthLvl + 1) * 2);
+    ul.appendChild(row('↔️', 'Breitere Düse (Stufe ' + widthLvl + ')', wMax ? 'Maximal: Saugbreite ' + wNow : 'Saugbreite ' + wNow + ' → ' + wNext,
+      wMax ? 'MAX' : widthCost(widthLvl) + ' 🌙', !wMax && money >= widthCost(widthLvl), wMax, () => {
+        money -= widthCost(widthLvl); widthLvl++; recalc(); say('↔️ Düse breiter: Saugbreite ' + Math.round(curRadius() * 2));
       }));
   }
 
@@ -1163,7 +1170,7 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, owned, vehId, laps, travelX, travelY, flip,
+        world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
         buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
         px: player.x, py: player.y, dust: packDust(), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
       }));
@@ -1190,7 +1197,7 @@
     let s;
     try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
     if (!s) return false;
-    money = s.money | 0; toolLvl = s.toolLvl | 0; tankLvl = s.tankLvl | 0; speedLvl = s.speedLvl | 0;
+    money = s.money | 0; toolLvl = s.toolLvl | 0; tankLvl = s.tankLvl | 0; speedLvl = s.speedLvl | 0; widthLvl = Math.min(MAX_UP, s.widthLvl | 0);
     tool = TOOLS[Math.min(toolLvl, TOOLS.length - 1)];
     owned = s.owned && typeof s.owned === 'object' ? s.owned : {};
     if (s.hasRover) owned.rover = true; // früher im Shop gekaufter Rover bleibt
