@@ -338,7 +338,7 @@
       const list = [], n = r() < .3 ? 0 : 1 + (r() * 3 | 0);
       for (let k = 0; k < n; k++) {
         const x = (bx * TB + r() * TB) * CELL, y = (by * TB + r() * TB) * CELL, t = r() * 4 | 0;
-        if (y >= WY - 20 || x >= WX || isWater(x, y) || Math.hypot(wd(x - station.x), y - station.y) < BASE_R + 40) continue;
+        if (y >= WY - POLE_R || y < POLE_R || x >= WX || isWater(x, y) || Math.hypot(wd(x - station.x), y - station.y) < BASE_R + 40) continue;
         list.push(xs.length); xs.push(x); ys.push(y); ts.push(t);
       }
       trashBlocks[by * TBX + bx] = list;
@@ -349,7 +349,10 @@
   // Station am Äquator
   const station = { x: WX / 2, y: WY / 2, r: 91 };
   const BASE_R = 143; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
+  const POLE_R = 260; // Polkappe aus Eis: verdeckt die Naht am Pol, dort liegt kein Staub
   function clearBaseArea() {
+    const pr = Math.ceil(POLE_R / CELL);
+    dust.fill(0, 0, pr * NX); dust.fill(0, (NY - pr) * NX);
     for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
       for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
         if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
@@ -533,7 +536,7 @@
     if (terr) for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isWater((gx + x) * BG + BG / 2, (gy + y) * BG + BG / 2)) return 'Im Wasser kann man nicht bauen';
     if (T.max && buildings.filter(b => b.t === t).length >= T.max) return 'Gibt es nur einmal';
     if (money < T.cost) return 'Zu wenig Mondtaler';
-    if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
+    if (gy * BG < POLE_R || (gy + T.h) * BG > WY - POLE_R) return 'Zu nah am Pol';
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
     const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
     const near = t === 'band' ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
@@ -2133,10 +2136,34 @@
       ctx.drawImage(de, -o * .5, -o * .5);
     }
     ctx.drawImage(dv, 0, 0);
+    // Polkappen aus Eis (auch auf der gespiegelten Seite hinter dem Pol)
+    for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawPoleCaps(ps.qx0, ps.qx1, ps.qy0, ps.qy1, z); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (terr) for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawTerr(tw, ps); } // Wasser obendrauf: weiche Küste
     wT(ctx); ctx.imageSmoothingEnabled = true;
   }
 
+  function drawPoleCaps(qx0, qx1, qy0, qy1, z) {
+    const ice = P.earth ? '244,248,252' : P === PLANETS.mars ? '242,240,238' : '226,234,246';
+    for (const [ya, yb] of [[0, POLE_R], [WY, WY - POLE_R]]) {
+      const lo = Math.min(ya, yb), hi = Math.max(ya, yb);
+      if (qy1 < lo || qy0 > hi) continue;
+      const g = ctx.createLinearGradient(0, ya, 0, yb);
+      g.addColorStop(0, `rgb(${ice})`); g.addColorStop(.5, `rgb(${ice})`); g.addColorStop(.78, `rgba(${ice},.55)`); g.addColorStop(1, `rgba(${ice},0)`);
+      ctx.fillStyle = g; ctx.fillRect(qx0 - 50, lo, qx1 - qx0 + 100, hi - lo);
+      // bläuliche Eisschollen-Muster und Glitzern
+      if (z > 0.15) {
+        const s0 = Math.floor(qx0 / 90), s1 = Math.ceil(qx1 / 90), slot = Math.floor(tGlobal * 2);
+        for (let k = s0; k <= s1; k++) {
+          let h = (k * 2654435761) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0;
+          const fx = k * 90 + (h % 60), dy = 20 + ((h >>> 8) % 150), fy = ya === 0 ? dy : WY - dy;
+          ctx.strokeStyle = 'rgba(150,185,225,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx - 30, fy); ctx.lineTo(fx, fy - 8); ctx.lineTo(fx + 26, fy + 4); ctx.stroke();
+          if (((h >>> 4) + slot) % 7 === 0) { const a = Math.sin((tGlobal * 2 % 1) * Math.PI), sz = 3 + a * 5; ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(fx + 10 - sz, fy + 12); ctx.lineTo(fx + 10 + sz, fy + 12); ctx.moveTo(fx + 10, fy + 12 - sz); ctx.lineTo(fx + 10, fy + 12 + sz); ctx.stroke(); }
+        }
+      }
+    }
+  }
   let fxDt = 0;
   function drawFlatView() {
     const z = zoom;
