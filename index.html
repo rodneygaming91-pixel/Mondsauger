@@ -1226,6 +1226,7 @@
 
   // ---------- Saugen ----------
   const particles = [];
+  let suckT = -9, lastPctStep = -1;
   function suck() {
     if (tank >= tankMax) return;
     const r = curRadius();
@@ -1237,10 +1238,20 @@
       if (dust[i] && Math.hypot(ux * CELL + 8 - player.x, gy * CELL + 8 - player.y) < r + 4) {
         dust[i] = 0; dustLeft--; tank++; got++;
         d.clearRect(gx, gy, 1, 1);
-        if (particles.length < 140 && Math.random() < .6) particles.push({ x: ux * CELL + 8, y: gy * CELL + 8, t: 0, s: 3 + Math.random() * 7, sw: Math.random() < .5 ? 1 : -1 });
+        if (particles.length < 220 && Math.random() < .85) particles.push({ x: ux * CELL + 8, y: gy * CELL + 8, t: 0, s: 3 + Math.random() * 7, sw: Math.random() < .5 ? 1 : -1, px: ux * CELL + 8, py: gy * CELL + 8 });
+        if (Math.random() < .05) spawn(ux * CELL + 4 + Math.random() * 8, gy * CELL + 4 + Math.random() * 8, 0, 0, .5 + Math.random() * .5, Math.random() < .5 ? '255,255,255' : '170,230,255', 4 + Math.random() * 4, 'glint');
       }
     }
+    if (got) suckT = tGlobal;
     if (tank >= tankMax && got) say('Tank voll! Ab zur Station 🚀', 2);
+    // Meilenstein: jedes volle Prozent sauber gibt ein Glitzerfeuerwerk
+    const step = Math.floor(cleanPct());
+    if (lastPctStep < 0) lastPctStep = step;
+    else if (step > lastPctStep) {
+      lastPctStep = step;
+      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, sp = 120 + Math.random() * 120; spawn(player.x, player.y, Math.cos(a) * sp, Math.sin(a) * sp, 1 + Math.random() * .5, k % 2 ? '255,230,140' : '170,230,255', 7 + Math.random() * 5, 'glint'); }
+      say('✨ ' + step + ' % sauber!', 2.5);
+    }
   }
 
   // Müll aufsammeln, wenn er im Saugbereich liegt
@@ -1451,6 +1462,13 @@
       p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2;
       const a = 1 - p.t / p.life, x = player.x + wd(p.x - player.x), y = p.y;
       if (p.kind === 'puff') { ctx.fillStyle = `rgba(${p.col},${a * .45})`; ctx.beginPath(); ctx.arc(x, y, p.size * (1.4 - a * .6), 0, 7); ctx.fill(); }
+      else if (p.kind === 'glint') { // funkelnder Stern: wächst und schrumpft
+        const k = Math.max(0, Math.sin(p.t / p.life * Math.PI)), sz = p.size * k;
+        ctx.fillStyle = `rgba(${p.col},${.9 * k})`; ctx.beginPath();
+        ctx.moveTo(x, y - sz); ctx.lineTo(x + sz * .25, y - sz * .25); ctx.lineTo(x + sz, y); ctx.lineTo(x + sz * .25, y + sz * .25);
+        ctx.lineTo(x, y + sz); ctx.lineTo(x - sz * .25, y + sz * .25); ctx.lineTo(x - sz, y); ctx.lineTo(x - sz * .25, y - sz * .25); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = `rgba(255,255,255,${.35 * k})`; ctx.beginPath(); ctx.arc(x, y, sz * .7, 0, 7); ctx.fill();
+      }
       else if (p.kind === 'spark') { ctx.strokeStyle = `rgba(${p.col},${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * .04, y - p.vy * .04); ctx.stroke(); }
       else { const sz = p.size * a; ctx.strokeStyle = `rgba(${p.col},${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - sz, y); ctx.lineTo(x + sz, y); ctx.moveTo(x, y - sz); ctx.lineTo(x, y + sz); ctx.stroke(); }
     }
@@ -1874,15 +1892,33 @@
     // Partikel
     // Staubwolken: wirbeln in die Saugdüse
     const nd = nozzleDist(), nzx = player.x + Math.cos(player.angle) * nd, nzy = player.y + Math.sin(player.angle) * nd;
+    const dcs = P.dust(95, 0, 0).map(v => v + (215 - v) * .55 | 0).join(',');
+    ctx.lineCap = 'round';
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.t += 1 / 22;
       p.x = player.x + wd(p.x - player.x);
-      const sw = (1 - p.t) * 1.2 * p.sw, dx = nzx - p.x, dy = nzy - p.y;
+      const ox = p.x, oy = p.y;
+      const sw = (1 - p.t) * 1.4 * p.sw, dx = nzx - p.x, dy = nzy - p.y;
       p.x += (dx * Math.cos(sw) - dy * Math.sin(sw)) * p.t * .5; p.y += (dx * Math.sin(sw) + dy * Math.cos(sw)) * p.t * .5;
       const a = Math.max(0, 1 - p.t);
-      ctx.fillStyle = `rgba(150,140,128,${a * .5})`; ctx.beginPath(); ctx.arc(p.x, p.y, 3 + p.s * a, 0, 7); ctx.fill();
+      // Schweif hinter dem Staubkorn
+      ctx.strokeStyle = `rgba(${dcs},${a * .3})`; ctx.lineWidth = 1.5 + p.s * a * .4;
+      ctx.beginPath(); ctx.moveTo(ox - (p.x - ox) * .6, oy - (p.y - oy) * .6); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.fillStyle = `rgba(${dcs},${a * .6})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2 + p.s * a * .7, 0, 7); ctx.fill();
       if (p.t >= 1) particles.splice(i, 1);
     }
+    ctx.lineCap = 'butt';
+    // Wirbel an der Düse, solange gesaugt wird
+    { const on = Math.max(0, 1 - (tGlobal - suckT) * 3);
+      if (on > 0) {
+        ctx.save(); ctx.translate(nzx, nzy);
+        for (let k = 0; k < 3; k++) {
+          const rot = -tGlobal * 9 + k * Math.PI * 2 / 3;
+          ctx.strokeStyle = `rgba(220,235,255,${.45 * on})`; ctx.lineWidth = 2.5;
+          ctx.beginPath(); for (let j = 0; j <= 12; j++) { const tt = j / 12, rr = 4 + tt * 18, aa = rot + tt * 3.2; j ? ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr) : ctx.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } ctx.stroke();
+        }
+        ctx.restore();
+      } }
 
     // Saugradius
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5 / Math.max(z, .2);
