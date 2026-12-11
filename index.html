@@ -59,6 +59,7 @@
 <div id="msg"></div>
 <div id="travelFx"></div>
 <div id="countdown"></div>
+<div id="flash" style="position:fixed;inset:0;background:#fff4d6;opacity:0;pointer-events:none;z-index:34"></div>
 <div id="zoomBox">
   <button id="zIn" type="button" aria-label="Reinzoomen">＋</button>
   <button id="zOut" type="button" aria-label="Rauszoomen">－</button>
@@ -183,6 +184,7 @@
   let planet = 'moon', P = PLANETS.moon;
   let planetDone = {}, otherPlanets = {};
   let parts = [0, 0, 0, 0, 0, 0]; // Raketenteile vom Mond: 0 = liegt noch dort, 1 = trägt man, 2 = an der Basis eingebaut
+  let marsParts = [0, 0, 0, 0, 0, 0], marsPos = null; // Wrackteile nach der Bruchlandung auf dem Mars und wo sie liegen
 
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -421,7 +423,8 @@
     buildSectors();
   }
   const cleanPct = () => (1 - dustLeft / totalDust) * 100;
-  const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig
+  const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig (Mars: 100 %)
+  const donePct = id => id === 'mars' ? 100 : DONE_PCT;
 
   // ---------- Spieler & Ausrüstung ----------
   const player = { x: WX / 2, y: WY / 2 + 195, speed: 170, radius: 16, angle: -Math.PI / 2 };
@@ -487,7 +490,7 @@
       let desc, label, ok = false;
       if (here) { desc = 'Du bist hier · ' + pctTxt(cleanPct()) + ' sauber · Preise ×' + Q.mul; label = 'Hier'; }
       else if (Q.soon && open) { desc = '🛠️ Kommt im nächsten Update'; label = 'Bald'; }
-      else if (!open) { desc = '🔒 Erst ' + PLANETS[Q.need].name + ' zu ' + DONE_PCT + ' % sauber saugen' + (Q.need === planet ? ' (jetzt ' + pctTxt(cleanPct()) + ')' : '') + (Q.need === planet && rocketBlocks() ? ' und die Rakete bauen (🧩 ' + partsBuilt() + ' / 6)' : ''); label = '🔒'; }
+      else if (!open) { desc = '🔒 Erst ' + PLANETS[Q.need].name + ' zu ' + donePct(Q.need) + ' % sauber saugen' + (Q.need === planet ? ' (jetzt ' + pctTxt(cleanPct()) + ')' : '') + (Q.need === planet && rocketBlocks() ? ' und die Rakete bauen (🧩 ' + partsBuilt() + ' / 6)' : ''); label = '🔒'; }
       else if (rocketBlocks()) { desc = '🧩 Rakete noch nicht fertig: ' + partsBuilt() + ' / 6 Teile. Hol die Teile von den Apollo-Landestellen!'; label = '🔒'; }
       else { const o = otherPlanets[id]; desc = 'Preise ×' + Q.mul + (o ? ' · ' + pctTxt(o.pct || 0) + ' sauber' : ' · noch unberührt'); label = '🚀 Fliegen'; ok = true; }
       pl.appendChild(row(Q.icon, Q.name + (planetDone[id] ? ' ✅' : ''), desc, label, ok, here, () => flyTo(id)));
@@ -588,7 +591,7 @@
     if (T.max && buildings.filter(b => b.t === t).length >= T.max) return 'Gibt es nur einmal';
     if (money < T.cost) return 'Zu wenig Mondtaler';
     if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
-    if (planet === 'moon' && Math.hypot(wd((gx + T.w / 2) * BG - padX()), (gy + T.h / 2) * BG - padY()) < 150) return 'Hier ist der Raketen-Startplatz';
+    if (ROCKET_PLANETS[planet] && Math.hypot(wd((gx + T.w / 2) * BG - padX()), (gy + T.h / 2) * BG - padY()) < 150) return 'Hier ist der Raketen-Startplatz';
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
     const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
     const near = t === 'band' ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
@@ -653,12 +656,13 @@
       owned = e && e.owned ? e.owned : {}; vehId = e && e.vehId && owned[e.vehId] ? e.vehId : null;
       carry = e && e.carry ? { sand: e.carry.sand | 0, brick: e.carry.brick | 0, glass: e.carry.glass | 0, trash: e.carry.trash | 0 } : { sand: 0, brick: 0, glass: 0, trash: 0 };
       tool = TOOLS[toolLvl] || TOOLS[0]; shownMoney = money; recalc();
-      if (!e) setTimeout(() => say('🚀 Neuer Planet: Hier fängst du ganz von vorne an!', 4), 600); }
+      if (!e) setTimeout(() => { if (!landing) say('🚀 Neuer Planet: Hier fängst du ganz von vorne an!', 4); }, 600); }
     travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
     tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
     buildBase(); buildCraterMap(); buildDust();
     placing = null; placeBar.style.display = 'none';
     shopOpen = false; shopEl.style.display = 'none';
+    if (id === 'mars' && !marsPos) scatterMars();
     save();
   }
   // ---------- Raketenstart vom Startplatz: Countdown, Zündung, Abheben ----------
@@ -699,20 +703,48 @@
     if (L.t > 8.2 && !L.gone) { L.gone = true; flyTo(L.id, true); }
     if (L.t > 10.5) { launch = null; cv.style.transform = ''; cd.style.display = 'none'; }
   }
+  // ---------- Landung auf dem Mars: die Rakete kommt runter … und zerbricht ----------
+  let landing = null;
+  function startLanding() {
+    landing = { t: 0, boom: false, debris: [] };
+    player.x = padX(); player.y = padY() + 40; zoomT = Math.max(.3, Math.min(zoomT, .5)); tracks.length = 0; lastTrack = null;
+    marsParts = [2, 2, 2, 2, 2, 2]; // beim Anflug ist die Rakete noch ganz
+  }
+  function runLanding(dt) {
+    const L = landing; L.t += dt;
+    if (L.t < 3) { // Bremsdüsen wirbeln roten Staub auf
+      if (L.t > 1.6) for (let j = 0; j < 3; j++) { const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 140;
+        spawn(padX() + Math.cos(a) * 20, padY() + 10 + Math.sin(a) * 10, Math.cos(a) * sp, Math.sin(a) * sp * .6, 1.4, '196,120,80', 14 + Math.random() * 14, 'puff'); }
+    } else if (!L.boom) { // Aufprall!
+      L.boom = true;
+      scatterMars();
+      for (let j = 0; j < 70; j++) { const a = Math.random() * Math.PI * 2, sp = 100 + Math.random() * 420;
+        spawn(padX(), padY() - 40, Math.cos(a) * sp, Math.sin(a) * sp, .8 + Math.random() * .8, j % 3 ? '255,150,50' : '255,230,150', 5 + Math.random() * 6, 'spark'); }
+      for (let j = 0; j < 40; j++) { const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 220;
+        spawn(padX() + Math.cos(a) * 30, padY() + Math.sin(a) * 20, Math.cos(a) * sp, Math.sin(a) * sp * .7, 2 + Math.random() * 1.5, j % 2 ? '70,60,58' : '150,110,90', 22 + Math.random() * 26, 'puff'); }
+      L.debris = marsPos.map((p, k) => ({ k, a: Math.atan2(p[1] - padY(), wd(p[0] - padX())), spin: (Math.random() - .5) * 12 }));
+      say('💥 Bruchlandung! Die Rakete ist in 6 Teile zerbrochen …', 3.5);
+      const fl = document.getElementById('flash'); fl.style.transition = 'none'; fl.style.opacity = .85; requestAnimationFrame(() => { fl.style.transition = 'opacity 1.2s'; fl.style.opacity = 0; });
+    }
+    const shake = L.t > 2 && L.t < 3 ? (L.t - 2) * 3 : L.t >= 3 && L.t < 4.2 ? 12 * (4.2 - L.t) : 0;
+    cv.style.transform = shake ? `translate(${(Math.random() - .5) * shake}px,${(Math.random() - .5) * shake}px)` : '';
+    if (L.t > 6.5) { landing = null; cv.style.transform = ''; say('🧩 Sammle die 6 Wrackteile überall auf dem Mars ein und bau die Rakete neu – dann geht es zur Erde (Mars 100 % sauber)', 7); save(); }
+  }
   function flyTo(id, fromLaunch) {
-    if (!fromLaunch && planet === 'moon' && partsBuilt() >= 6 && !launch) { startLaunch(id); return; }
+    if (!fromLaunch && ROCKET_PLANETS[planet] && partsBuilt() >= 6 && !launch) { startLaunch(id); return; }
     const ov = document.getElementById('travelFx'), Q = PLANETS[id];
     ov.innerHTML = '<div style="font-size:64px">🚀</div><div>Flug zum ' + (id === 'earth' ? 'Planeten Erde' : Q.name) + ' …</div>';
     ov.style.display = 'flex'; requestAnimationFrame(() => ov.style.opacity = 1);
     setTimeout(() => {
       travelTo(id);
+      if (fromLaunch && id === 'mars') startLanding();
       ov.style.opacity = 0; setTimeout(() => { ov.style.display = 'none'; }, 600);
-      say(Q.icon + ' Willkommen ' + Q.on + '! Die Basis zahlt hier ×' + Q.mul, 4);
+      if (!landing) say(Q.icon + ' Willkommen ' + Q.on + '! Die Basis zahlt hier ×' + Q.mul, 4);
     }, 1300);
   }
   // Planet fertig gesaugt?
   function checkDone() {
-    if (planetDone[planet] || cleanPct() < DONE_PCT) return;
+    if (planetDone[planet] || (donePct(planet) >= 100 ? dustLeft > 0 : cleanPct() < donePct(planet))) return;
     planetDone[planet] = true; save();
     const next = Object.entries(PLANETS).find(([, Q]) => Q.need === planet);
     say('🎉 ' + P.name + ' ist fertig!' + (next ? ' ' + next[1].icon + ' ' + next[1].name + ' ist frei – Raumhafen an der Basis' : ''), 6);
@@ -1452,7 +1484,7 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        world: WORLD_VER, econVer: 1, rocketFix, parts, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
+        world: WORLD_VER, econVer: 1, rocketFix, parts, marsParts, marsPos, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
         buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
         px: player.x, py: player.y, dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
       }));
@@ -1474,7 +1506,7 @@
     const kept = res.filter(b => {
       const T = BTYPES[b.t], cx = b.gx * BG + T.w * BG / 2, cy = b.gy * BG + T.h * BG / 2;
       const near = b.t === 'band' ? BASE_R - 20 : BASE_R + Math.max(T.w, T.h) * BG / 2 - 20;
-      const onPad = planet === 'moon' && Math.hypot(wd(cx - padX()), cy - padY()) < 150;
+      const onPad = !!ROCKET_PLANETS[planet] && Math.hypot(wd(cx - padX()), cy - padY()) < 150;
       if (Math.hypot(wd(cx - station.x), cy - station.y) >= near && !onPad) return true;
       back += invested(b); nBack++; return false;
     });
@@ -1498,6 +1530,8 @@
     laps = s.laps | 0;
     if (Array.isArray(s.parts) && s.parts.length === 6) parts = s.parts.map(v => Math.max(0, Math.min(2, v | 0)));
     rocketFix = s.rocketFix | 0;
+    if (Array.isArray(s.marsParts) && s.marsParts.length === 6) marsParts = s.marsParts.map(v => Math.max(0, Math.min(2, v | 0)));
+    if (Array.isArray(s.marsPos) && s.marsPos.length === 6) marsPos = s.marsPos;
     planetDone = s.planetDone && typeof s.planetDone === 'object' ? s.planetDone : {};
     otherPlanets = s.otherPlanets && typeof s.otherPlanets === 'object' ? s.otherPlanets : {};
     if (PLANETS[s.planet] && !PLANETS[s.planet].soon) { planet = s.planet; P = PLANETS[planet]; if (planet !== 'moon') { buildBase(); setSize(P.size); } }
@@ -1557,30 +1591,43 @@
   ];
   // Raketenteile: an jeder Apollo-Landestelle liegt eins. Alle 6 zur Basis bringen = Rakete fertig = Mond verlassen
   const PARTS = [['Triebwerk', '🔥'], ['Treibstofftank', '🛢️'], ['Navigationscomputer', '🧭'], ['Hitzeschild', '🛡️'], ['Steuerdüsen', '💨'], ['Raumkapsel', '🚀']];
-  const partsBuilt = () => parts.filter(v => v === 2).length, partsCarried = () => parts.filter(v => v === 1).length;
+  const ROCKET_PLANETS = { moon: 1, mars: 1 }; // hier steht ein Startplatz und man braucht die Rakete zum Abflug
+  const PL = () => planet === 'mars' ? marsParts : parts;
+  const partsBuilt = () => PL().filter(v => v === 2).length, partsCarried = () => PL().filter(v => v === 1).length;
+  const partPos = k => planet === 'mars' ? (marsPos ? marsPos[k] : null) : [lonX(APOLLO[k][4]), latY(APOLLO[k][3])];
+  const partWhere = k => planet === 'mars' ? 'Wrackteil' : APOLLO[k][0];
+  function scatterMars() { // Wrackteile in alle Himmelsrichtungen über den Mars verteilen
+    marsParts = [0, 0, 0, 0, 0, 0]; marsPos = [];
+    const a0 = Math.random() * Math.PI * 2;
+    for (let k = 0; k < 6; k++) {
+      const a = a0 + k * Math.PI / 3 + (Math.random() - .5) * .5, d = WX * (.08 + Math.random() * .14);
+      marsPos.push([wrap(padX() + Math.cos(a) * d), Math.max(WY * .08, Math.min(WY * .92, padY() + Math.sin(a) * d))]);
+    }
+  }
   function checkParts() {
-    if (planet !== 'moon') return;
-    for (let k = 0; k < APOLLO.length; k++) {
-      if (parts[k] !== 0) continue;
-      const [mis, , , la, lo] = APOLLO[k];
-      if (Math.hypot(wd(player.x - lonX(lo)), player.y - latY(la)) < 110) {
-        parts[k] = 1;
-        say('🧩 Raketenteil gefunden: ' + PARTS[k][1] + ' ' + PARTS[k][0] + ' (' + mis + ')! Bring es zur Basis', 4);
+    if (!ROCKET_PLANETS[planet]) return;
+    const L = PL();
+    for (let k = 0; k < 6; k++) {
+      if (L[k] !== 0) continue;
+      const p = partPos(k); if (!p) continue;
+      if (Math.hypot(wd(player.x - p[0]), player.y - p[1]) < 110) {
+        L[k] = 1;
+        say('🧩 ' + (planet === 'mars' ? 'Wrackteil' : 'Raketenteil') + ' gefunden: ' + PARTS[k][1] + ' ' + PARTS[k][0] + (planet === 'mars' ? '' : ' (' + APOLLO[k][0] + ')') + '! Bring es zum Startplatz', 4);
         for (let j = 0; j < 30; j++) { const a = j / 30 * Math.PI * 2, sp = 120 + Math.random() * 100; spawn(player.x, player.y, Math.cos(a) * sp, Math.sin(a) * sp, 1.1, j % 2 ? '255,211,107' : '255,255,255', 6 + Math.random() * 5, 'glint'); }
         save();
       }
     }
     if (partsCarried() && Math.hypot(wd(player.x - padX()), player.y - padY()) < 95) {
-      for (let k = 0; k < parts.length; k++) if (parts[k] === 1) parts[k] = 2;
+      for (let k = 0; k < 6; k++) if (L[k] === 1) L[k] = 2;
       const n = partsBuilt();
-      say(n >= 6 ? '🚀 Die Rakete ist fertig! Sobald der Mond sauber ist, kannst du abheben' : '🔧 Raketenteil eingebaut: ' + n + ' / 6', 4);
+      say(n >= 6 ? '🚀 Die Rakete ist fertig! Sobald ' + (planet === 'mars' ? 'der Mars zu 100 %' : 'der Mond') + ' sauber ist, kannst du abheben' : '🔧 Raketenteil eingebaut: ' + n + ' / 6', 4);
       for (let j = 0; j < 30; j++) { const a = j / 30 * Math.PI * 2, sp = 140 + Math.random() * 120; spawn(padX(), padY() - 100, Math.cos(a) * sp, Math.sin(a) * sp, 1.2, '120,220,255', 7, 'glint'); }
       save();
     }
   }
   // Muss man auf diesem Planeten noch die Rakete bauen, bevor man weg kann?
-  const padX = () => station.x - BASE_R - 260, padY = () => station.y; // fester Startplatz links neben der Mondbasis
-  const rocketBlocks = () => planet === 'moon' && partsBuilt() < 6;
+  const padX = () => station.x - BASE_R - 260, padY = () => station.y; // fester Startplatz links neben der Basis
+  const rocketBlocks = () => !!ROCKET_PLANETS[planet] && partsBuilt() < 6;
   function mareAt(lat, lon) { // 0 = Hochland, 1 = mitten im Meer
     let m = 0;
     for (const [, la, lo, ax, ay] of MARIA) {
@@ -1977,11 +2024,12 @@
 
     let mx = 0, my = 0;
     if (launch) runLaunch(dt);
-    if (!launch && joy.active) {
+    if (landing) runLanding(dt);
+    if (!launch && !landing && joy.active) {
       const len = Math.hypot(joy.dx, joy.dy);
       if (len > 6) { const k = Math.min(1, len / 60); mx = joy.dx / len * k; my = joy.dy / len * k; }
     }
-    if (!launch) { if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1;
+    if (!launch && !landing) { if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1;
       if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1; }
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     moving += ((ml > 0.05 ? 1 : 0) - moving) * Math.min(1, dt * 8);
@@ -2010,7 +2058,7 @@
       laps++; say(P.icon + ' Einmal um ' + P.around + '! (' + laps + '×)', 3);
     }
 
-    if (!launch) { suck(); pickTrash(); sell(dt); checkParts(); }
+    if (!launch && !landing) { suck(); pickTrash(); sell(dt); checkParts(); }
     checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runRobots(dt); runDrones(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
@@ -2373,7 +2421,24 @@
     ctx.lineWidth = 2; for (let k = 0; k < 12; k++) { ctx.beginPath(); ctx.moveTo(tx, y - k * 20 * sg); ctx.lineTo(tx + 20, y - (k + 1) * 20 * sg); ctx.stroke(); }
     ctx.strokeStyle = '#8a8f9c'; ctx.lineWidth = 3; for (const hy of [70, 150, 215]) { ctx.beginPath(); ctx.moveTo(tx, y - hy * sg); ctx.lineTo(x + 16, y - hy * sg); ctx.stroke(); }
     // Rakete: fertige Teile echt, fehlende als blaues Hologramm
-    const B = y - liftH() * sg; // Unterkante (beim Start hebt sie ab)
+    const landH = landing && landing.t < 3 ? 70 * Math.pow(3 - landing.t, 2) : 0;
+    const B = y - (liftH() + landH) * sg; // Unterkante (beim Start hebt sie ab, bei der Landung kommt sie runter)
+    if (landing && landing.t < 3) { const fl = .7 + Math.sin(t * 30) * .3, len = 50 + Math.sin(t * 40) * 10;
+      const g = ctx.createLinearGradient(x, B, x, B + len * sg); g.addColorStop(0, 'rgba(255,250,210,.95)'); g.addColorStop(.4, 'rgba(255,170,60,.85)'); g.addColorStop(1, 'rgba(255,80,20,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 14, B); ctx.lineTo(x + 14, B); ctx.lineTo(x + 4, B + len * sg * fl); ctx.lineTo(x - 4, B + len * sg * fl); ctx.closePath(); ctx.fill(); }
+    if (landing && landing.boom) { // Explosion und wegfliegende Trümmer
+      const tt = landing.t - 3;
+      if (tt < 1.2) { const r = 40 + tt * 220, a = Math.max(0, 1 - tt / 1.2);
+        const g = ctx.createRadialGradient(x, y - 40, 0, x, y - 40, r); g.addColorStop(0, `rgba(255,250,220,${a})`); g.addColorStop(.4, `rgba(255,160,50,${a * .8})`); g.addColorStop(1, 'rgba(255,60,20,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 40, r, 0, 7); ctx.fill(); }
+      for (const d of landing.debris) { const dd = tt * 520, px = x + Math.cos(d.a) * dd, py = y - 40 + Math.sin(d.a) * dd - Math.max(0, 160 * tt - 90 * tt * tt) * sg;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(d.spin * tt); ctx.fillStyle = '#9aa0ad'; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(10, -12); ctx.lineTo(16, 6); ctx.lineTo(-6, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText(PARTS[d.k][1], 0, 0); ctx.textBaseline = 'alphabetic';
+        ctx.restore(); if (Math.random() < .5) spawn(px, py, 0, 0, .8, '90,80,78', 10, 'puff'); }
+      // Brandfleck
+      ctx.fillStyle = 'rgba(20,10,8,.45)'; ctx.beginPath(); ctx.ellipse(x, y, 70, 46, 0, 0, 7); ctx.fill();
+    }
     if (launch && launch.t > 4) { // Triebwerksflamme
       const fl = Math.min(1, (launch.t - 4) / 1), len = (40 + Math.sin(t * 40) * 8 + (launch.t > 5 ? 50 : 0)) * fl;
       const g = ctx.createLinearGradient(x, B, x, B + len * sg); g.addColorStop(0, 'rgba(255,250,210,.95)'); g.addColorStop(.35, 'rgba(255,170,60,.9)'); g.addColorStop(1, 'rgba(255,80,20,0)');
@@ -2381,7 +2446,7 @@
       ctx.fillStyle = `rgba(255,200,120,${.35 * fl})`; ctx.beginPath(); ctx.arc(x, y, 60 + Math.sin(t * 30) * 6, 0, 7); ctx.fill();
     }
     const holo = (k, draw) => {
-      const ok = parts[k] === 2;
+      const ok = landing && landing.t < 3 ? true : PL()[k] === 2;
       ctx.save();
       if (!ok) { ctx.globalAlpha = .28 + Math.sin(t * 3 + k) * .06; }
       draw(ok); ctx.restore();
@@ -2412,6 +2477,46 @@
     ctx.fillStyle = n >= 6 ? '#7dffb0' : '#ffd36b';
     uText(n >= 6 ? '🚀 Rakete startklar!' : '🚀 Raketen-Startplatz · 🧩 ' + n + ' / 6', x, y + (flip ? -112 : 112), true);
     if (partsCarried() && n < 6) { ctx.font = '600 12px system-ui'; ctx.fillStyle = '#fff'; uText('Hier reinfahren zum Einbauen', x, y + (flip ? -128 : 128), true); }
+  }
+  // ---------- Wrackteile auf dem Mars ----------
+  function drawWreck(z) {
+    if (!marsPos || (landing && !landing.boom)) return;
+    for (let k = 0; k < 6; k++) {
+      if (marsParts[k] !== 0 || (landing && landing.t < 4.5)) continue;
+      const x = player.x + wd(marsPos[k][0] - player.x), y = marsPos[k][1];
+      if (Math.abs(x - player.x) > W / z * .5 + 200 || Math.abs(y - player.y) > H / z * .5 + 200) continue;
+      if (z < .12) { ctx.fillStyle = 'rgba(255,211,107,.9)'; ctx.beginPath(); ctx.arc(x, y, 6 / z, 0, 7); ctx.fill(); continue; }
+      ctx.fillStyle = 'rgba(20,10,8,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 46, 30, 0, 0, 7); ctx.fill(); // Einschlagkrater
+      ctx.save(); ctx.translate(x, y); ctx.rotate(k * 1.3);
+      ctx.fillStyle = '#8d939f'; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-26, -10); ctx.lineTo(8, -22); ctx.lineTo(28, -2); ctx.lineTo(14, 18); ctx.lineTo(-18, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,30,28,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(16, 6); ctx.moveTo(-6, -14); ctx.lineTo(0, 12); ctx.stroke();
+      ctx.restore();
+      const pu = .6 + Math.sin(tGlobal * 4 + k) * .4;
+      ctx.strokeStyle = `rgba(255,211,107,${pu})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 40 + pu * 8, 0, 7); ctx.stroke();
+      ctx.font = '24px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText(PARTS[k][1], x, y); ctx.textBaseline = 'alphabetic';
+      if (Math.random() < .08) spawn(x + (Math.random() - .5) * 20, y, (Math.random() - .5) * 10, -30 * (flip ? -1 : 1), 2, '90,82,80', 12, 'puff');
+      if (z > .2) { ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#ffd36b'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3; uText('Wrackteil: ' + PARTS[k][0], x, y + (flip ? -56 : 62), true); }
+    }
+  }
+  // Pfeile am Bildschirmrand: zu Teilen, die noch irgendwo liegen, und mit Teil in der Hand zum Startplatz
+  function drawPartArrows(z) {
+    if (!ROCKET_PLANETS[planet] || launch || landing) return;
+    const L = PL(), sg = flip ? -1 : 1, tg = [];
+    for (let k = 0; k < 6; k++) if (L[k] === 0 && partPos(k)) tg.push([partPos(k), '#ffd36b', PARTS[k][1]]);
+    if (partsCarried()) tg.push([[padX(), padY()], '#7fe3ff', '🚀']);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const top = 150, bot = H - 110, lef = 26, rig = W - 26;
+    for (const [p, col, ic] of tg) {
+      const dx = wd(p[0] - player.x) * z * sg, dy = (p[1] - player.y) * z * sg, sx = W / 2 + dx, sy = H / 2 + dy;
+      if (sx > lef && sx < rig && sy > top && sy < bot) continue;
+      const k = Math.min((dx > 0 ? (rig - W / 2) / dx : dx < 0 ? (lef - W / 2) / dx : 1e9), (dy > 0 ? (bot - H / 2) / dy : dy < 0 ? (top - H / 2) / dy : 1e9));
+      const ex = W / 2 + dx * k, ey = H / 2 + dy * k, a = Math.atan2(dy, dx);
+      ctx.save(); ctx.translate(ex, ey); ctx.fillStyle = 'rgba(10,12,30,.75)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill();
+      ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ic, 0, 1);
+      ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(16, -6); ctx.lineTo(16, 6); ctx.fill(); ctx.restore();
+    }
+    ctx.textBaseline = 'alphabetic';
   }
   // ---------- Namen der Mondmeere und Krater ----------
   function drawMoonNames(z) {
@@ -2531,6 +2636,7 @@
     const sx = player.x + wd(station.x - player.x), sy = station.y;
     drawBase(sx, sy, z);
     if (planet === 'moon') { drawApollo(z); drawRocketPad(z); drawMoonNames(z); }
+    else if (planet === 'mars') { drawWreck(z); drawRocketPad(z); }
     if (z < 0.15) { // von weiter weg: Station deutlich markieren
       ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
     }
@@ -2573,12 +2679,12 @@
 
     // Saugradius
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5 / Math.max(z, .2);
-    if (!launch) { ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke(); }
+    if (!launch && !landing) { ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke(); }
 
     // Spieler (bei weitem Zoom etwas größer, damit man ihn findet)
     const ps = Math.max(1, 0.5 / z);
     ctx.save(); ctx.translate(player.x, player.y); ctx.scale(ps, ps); ctx.rotate(player.angle + Math.PI / 2);
-    if (launch) {} else if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
+    if (launch || (landing && landing.t < 3.4)) {} else if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
     ctx.restore();
     drawShip();
 
@@ -2593,6 +2699,7 @@
     drawNight(z);
 
     drawHorizon(z);
+    drawPartArrows(z);
   }
 
   // ---------- Mondbasis (in der Mitte, hier wird verkauft) ----------
@@ -2801,13 +2908,14 @@
 
   say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! ' + P.icon : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
   // Wer den Mond schon ohne Rakete verlassen hatte, wird einmalig zurückgeholt und muss erst die Raketenteile finden
-  if (!rocketFix) {
-    rocketFix = 1;
-    if (planet !== 'moon' && planetDone.moon && partsBuilt() < 6) {
+  if (rocketFix < 2) { // einmalig zurück auf den Mond: Rakete bauen, Start und Bruchlandung erleben
+    rocketFix = 2;
+    if (planet !== 'moon' && planetDone.moon) {
       travelTo('moon');
-      setTimeout(() => say('🧩 Zurück auf dem Mond! Finde die 6 Raketenteile an den Apollo-Landestellen und bau deine Rakete', 6), 400);
+      setTimeout(() => say(partsBuilt() >= 6 ? '🚀 Zurück auf dem Mond! Deine Rakete ist startklar – flieg über den Raumhafen zum Mars' : '🧩 Zurück auf dem Mond! Finde die Raketenteile an den Apollo-Landestellen und bau deine Rakete (' + partsBuilt() + ' / 6)', 6), 400);
     } else save();
   }
+  if (planet === 'mars' && !marsPos) { scatterMars(); save(); setTimeout(() => say('🧩 Die Teile deiner Rakete liegen überall auf dem Mars verstreut – sammle sie ein!', 6), 900); }
   requestAnimationFrame(loop);
 
 })();
