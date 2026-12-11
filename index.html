@@ -1482,15 +1482,55 @@
   const dl = document.createElement('canvas');
   dl.width = NX; dl.height = NY;
   const d = dl.getContext('2d');
+  // ---------- Echte Mond-Orte (Breite, Länge in Grad; Länge 0 = Mondmitte = unsere Basis) ----------
+  const lonX = lon => (lon + 180) / 360 * WX, latY = lat => (90 - lat) / 180 * WY;
+  // Meere: [Name, Breite, Länge, Halbachse Ost-West, Halbachse Nord-Süd] (Grad) – dort ist der Staub dunkel
+  const MARIA = [
+    ['Mare Imbrium', 32.8, -15.6, 20, 17], ['Oceanus Procellarum', 18.4, -57.4, 22, 30], ['Mare Serenitatis', 28, 17.5, 10, 9],
+    ['Mare Tranquillitatis', 8.5, 31.4, 14, 11], ['Mare Crisium', 17, 59.1, 9, 7], ['Mare Fecunditatis', -7.8, 51.3, 9, 13],
+    ['Mare Nectaris', -15.2, 35.5, 6, 6], ['Mare Nubium', -21.3, -16.6, 12, 10], ['Mare Humorum', -24.4, -38.6, 7, 7],
+    ['Mare Frigoris', 56, 1.4, 38, 5], ['Mare Vaporum', 13.3, 3.6, 4.5, 4], ['Mare Cognitum', -10, -23.1, 6, 5],
+    ['Mare Insularum', 7.5, -30.9, 8, 6], ['Sinus Medii', 2.4, 1.7, 3.5, 3], ['Sinus Iridum', 44.1, -31.5, 5, 4],
+    ['Lacus Somniorum', 38, 29.2, 6, 4], ['Mare Moscoviense', 27.3, 147.9, 5, 5], ['Mare Orientale', -19.4, -92.8, 6, 6]
+  ];
+  // Krater und Becken: [Name, Breite, Länge]
+  const CRATERS = [
+    ['Tycho', -43.3, -11.2], ['Copernicus', 9.6, -20.1], ['Kepler', 8.1, -38], ['Aristarchus', 23.7, -47.4], ['Plato', 51.6, -9.4],
+    ['Clavius', -58.4, -14.4], ['Ptolemaeus', -9.3, -1.9], ['Archimedes', 29.7, -4], ['Langrenus', -8.9, 61], ['Theophilus', -11.4, 26.4],
+    ['Grimaldi', -5.2, -68.6], ['Eratosthenes', 14.5, -11.3], ['Posidonius', 31.8, 29.9], ['Petavius', -25.1, 60.4],
+    ['Korolev', -4, -157.4], ['Hertzsprung', 2.6, -129.2], ['Tsiolkovskiy', -20.4, 129.1], ['Apollo-Becken', -36.1, -151.8],
+    ['Südpol-Aitken-Becken', -53, -169], ['Shackleton', -89.7, 129.8]
+  ];
+  // Landestellen der Apollo-Missionen: [Mission, Ort, Datum, Breite, Länge, mit Mondauto]
+  const APOLLO = [
+    ['Apollo 11', 'Tranquility Base', '20. Juli 1969', 0.674, 23.473, false], ['Apollo 12', 'Oceanus Procellarum', '19. Nov. 1969', -3.012, -23.422, false],
+    ['Apollo 14', 'Fra Mauro', '5. Feb. 1971', -3.645, -17.471, false], ['Apollo 15', 'Hadley-Rille', '30. Juli 1971', 26.132, 3.634, true],
+    ['Apollo 16', 'Descartes', '21. Apr. 1972', -8.973, 15.5, true], ['Apollo 17', 'Taurus-Littrow', '11. Dez. 1972', 20.191, 30.772, true]
+  ];
+  function mareAt(lat, lon) { // 0 = Hochland, 1 = mitten im Meer
+    let m = 0;
+    for (const [, la, lo, ax, ay] of MARIA) {
+      let dlo = lon - lo; dlo -= Math.round(dlo / 360) * 360;
+      const e = Math.hypot(dlo * Math.cos(lat * Math.PI / 180) / ax, (lat - la) / ay);
+      if (e < 1.25) m = Math.max(m, Math.min(1, (1.25 - e) / .45));
+    }
+    return m;
+  }
   function buildDust() {
     if (dl.width !== NX || dl.height !== NY) { dl.width = NX; dl.height = NY; }
     const img = d.createImageData(NX, NY), px = img.data;
     let sd = 3 + P.seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const sOff = P.seed * 7; // jeder Planet hat andere Gebiete
     const RCX = Math.ceil(NX / 4), RCY = Math.ceil(NY / 4), regC = new Float32Array(RCX * RCY);
-    for (let y = 0; y < RCY; y++) for (let x = 0; x < RCX; x++) regC[y * RCX + x] = regionAt((x * 4 + sOff) % NX, y * 4);
+    for (let y = 0; y < RCY; y++) for (let x = 0; x < RCX; x++) {
+      let v = regionAt((x * 4 + sOff) % NX, y * 4);
+      if (planet === 'moon') v = .35 + v * .65;
+      regC[y * RCX + x] = v;
+    }
     for (let i = 0; i < dust.length; i++) {
-      const gx = i % NX, gy = (i / NX) | 0, reg = regC[(gy >> 2) * RCX + (gx >> 2)];
+      const gx = i % NX, gy = (i / NX) | 0;
+      let reg = regC[(gy >> 2) * RCX + (gx >> 2)];
+      if (planet === 'moon') reg *= 1 - mareAt(90 - (gy * CELL + 8) / WY * 180, (gx * CELL + 8) / WX * 360 - 180) * .85; // echte Mondmeere
       const g = 46 + reg * 78 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
       starMap[i] = 0;
       if (P.star && starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
@@ -2238,6 +2278,86 @@
       }
     }
   }
+  // ---------- Namen der Mondmeere und Krater ----------
+  function drawMoonNames(z) {
+    const near = (x, y, m) => Math.abs(wd(x - player.x)) < W / z * .5 + m && Math.abs(y - player.y) < H / z * .5 + m;
+    ctx.textAlign = 'center';
+    if (z < .9) for (const [n, la, lo] of MARIA) {
+      const x = player.x + wd(lonX(lo) - player.x), y = latY(la);
+      if (!near(x, y, 600)) continue;
+      const fs = Math.round(18 / z);
+      ctx.font = `600 ${fs}px Georgia, serif`; ctx.fillStyle = 'rgba(235,240,255,.55)'; ctx.strokeStyle = 'rgba(0,0,10,.35)'; ctx.lineWidth = 3 / z;
+      uText(n.toUpperCase().split('').join(' '), x, y, true);
+    }
+    if (z > .08) for (const [n, la, lo] of CRATERS) {
+      const x = player.x + wd(lonX(lo) - player.x), y = latY(la);
+      if (!near(x, y, 300)) continue;
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x, y, 3 / z, 0, 7); ctx.fill();
+      ctx.font = `italic 600 ${Math.round(14 / z)}px Georgia, serif`; ctx.fillStyle = 'rgba(255,236,190,.75)'; ctx.strokeStyle = 'rgba(0,0,10,.4)'; ctx.lineWidth = 3 / z;
+      uText(n, x, y - 10 / z, true);
+    }
+  }
+  // ---------- Apollo-Landestellen: Landefähre, Flagge, Fußspuren (und bei 15–17 das Mondauto) ----------
+  function drawApollo(z) {
+    const sg = flip ? -1 : 1;
+    for (const [mis, ort, dat, la, lo, rover] of APOLLO) {
+      const x = player.x + wd(lonX(lo) - player.x), y = latY(la);
+      if (Math.abs(x - player.x) > W / z * .5 + 200 || Math.abs(y - player.y) > H / z * .5 + 200) continue;
+      if (z < .12) { // von weit weg nur eine kleine Fahne
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4 / z, 0, 7); ctx.fill();
+        ctx.font = `bold ${Math.round(12 / z)}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.85)'; uText('🇺🇸 ' + mis, x, y - 10 / z * sg);
+        continue;
+      }
+      // Fußspuren zwischen Fähre und Flagge
+      ctx.fillStyle = 'rgba(40,40,50,.35)';
+      for (let k = 0; k < 14; k++) { const t = k / 13, fx = x + 20 + t * 52 + Math.sin(k * 1.7) * 4, fy = y + 18 + Math.sin(t * 3) * 10 + (k % 2 ? 3 : -3);
+        ctx.beginPath(); ctx.ellipse(fx, fy, 3.2, 2, .2, 0, 7); ctx.fill(); }
+      for (let k = 0; k < 20; k++) { const a = k * .9, rr = 34 + (k % 5) * 6; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 3, 2, a, 0, 7); ctx.fill(); }
+      // Landefähre (Unterstufe): goldene Folie, vier Beine mit Tellern
+      ctx.fillStyle = 'rgba(0,0,8,.4)'; ctx.beginPath(); ctx.ellipse(x + sdx * 1.4, y + 10, 36, 26, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#8f8f96'; ctx.lineWidth = 3;
+      for (const [lx, ly] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.beginPath(); ctx.moveTo(x + lx * 12, y + ly * 12); ctx.lineTo(x + lx * 30, y + ly * 30); ctx.stroke();
+        ctx.fillStyle = '#c9c9cf'; ctx.beginPath(); ctx.arc(x + lx * 31, y + ly * 31, 6, 0, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(x + lx * 31 + 2, y + ly * 31 + 2, 6, 0, 7); ctx.fill();
+      }
+      const g = ctx.createLinearGradient(x - 20, y - 20, x + 20, y + 20);
+      g.addColorStop(0, '#ffe08a'); g.addColorStop(.45, '#d9a02b'); g.addColorStop(.7, '#f2c75c'); g.addColorStop(1, '#8a5a12');
+      ctx.fillStyle = g; ctx.strokeStyle = '#5a3a0a'; ctx.lineWidth = 2;
+      ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; k ? ctx.lineTo(x + Math.cos(a) * 21, y + Math.sin(a) * 21) : ctx.moveTo(x + Math.cos(a) * 21, y + Math.sin(a) * 21); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(90,58,10,.5)'; ctx.lineWidth = 1; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x - 16, y + k * 6 + 1); ctx.lineTo(x + 16, y + k * 6 - 2); ctx.stroke(); }
+      ctx.fillStyle = '#3a3a42'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); // Triebwerksdüse
+      ctx.fillStyle = '#b8b8c0'; ctx.fillRect(x - 3, y + 21, 6, 10); // Leiter
+      ctx.strokeStyle = '#6a6a72'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x - 3, y + 23 + k * 2.5); ctx.lineTo(x + 3, y + 23 + k * 2.5); ctx.stroke(); }
+      // Flagge der USA an der Stange
+      const fx = x + 74, fy = y + 22, fh = 34;
+      ctx.fillStyle = 'rgba(0,0,8,.35)'; ctx.fillRect(fx + sdx * 1.2, fy, 26, 3); ctx.fillRect(fx, fy, sdx * 2.4 + 1, 2);
+      ctx.strokeStyle = '#d8d8de'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - fh * sg); ctx.stroke();
+      ctx.save(); ctx.translate(fx + 1, fy - fh * sg); if (flip) ctx.scale(1, -1);
+      for (let k = 0; k < 13; k++) { ctx.fillStyle = k % 2 ? '#ffffff' : '#c8102e'; ctx.fillRect(0, k * 1.3, 26, 1.35); }
+      ctx.fillStyle = '#0a3161'; ctx.fillRect(0, 0, 11, 7);
+      ctx.fillStyle = '#fff'; for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) ctx.fillRect(1 + c * 2 + (r % 2), .8 + r * 1.6, .7, .7);
+      ctx.strokeStyle = '#d8d8de'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, 0); ctx.stroke(); // waagerechte Stange, damit sie ohne Wind steht
+      ctx.restore();
+      // Mondauto (Apollo 15–17)
+      if (rover) {
+        const rx = x - 64, ry = y + 34;
+        ctx.fillStyle = 'rgba(0,0,8,.35)'; ctx.fillRect(rx - 15 + sdx, ry - 9 + 4, 30, 20);
+        ctx.fillStyle = '#9aa0a8'; ctx.fillRect(rx - 14, ry - 8, 28, 16);
+        ctx.fillStyle = '#3a3f4a'; for (const [wx, wy] of [[-12, -10], [12, -10], [-12, 10], [12, 10]]) { ctx.beginPath(); ctx.ellipse(rx + wx, ry + wy, 5, 3, 0, 0, 7); ctx.fill(); }
+        ctx.fillStyle = '#c0c4cc'; ctx.fillRect(rx - 4, ry - 6, 8, 5);
+        ctx.strokeStyle = '#d8d8de'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx + 8, ry - 5); ctx.lineTo(rx + 8, ry - 5 - 10 * sg); ctx.stroke();
+        ctx.fillStyle = '#e8e8ee'; ctx.beginPath(); ctx.arc(rx + 8, ry - 5 - 10 * sg, 4, 0, 7); ctx.fill();
+      }
+      // Schild
+      if (z > .2) {
+        ctx.textAlign = 'center';
+        ctx.font = `bold ${Math.round(Math.max(12, 14 / Math.max(z, 1)))}px system-ui`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3;
+        uText(mis + ' · ' + ort, x, y + (flip ? 62 : -40), true);
+        ctx.font = '600 11px system-ui'; ctx.fillStyle = 'rgba(255,236,190,.9)'; uText(dat, x, y + (flip ? 76 : -26), true);
+      }
+    }
+  }
   let fxDt = 0;
   function drawFlatView() {
     const z = zoom;
@@ -2265,6 +2385,7 @@
     // Station (nächste Kopie rundherum)
     const sx = player.x + wd(station.x - player.x), sy = station.y;
     drawBase(sx, sy, z);
+    if (planet === 'moon') { drawApollo(z); drawMoonNames(z); }
     if (z < 0.15) { // von weiter weg: Station deutlich markieren
       ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
     }
