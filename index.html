@@ -629,7 +629,9 @@
   // ---------- Reisen zu einem anderen Planeten ----------
   function travelTo(id) {
     if (id === planet) return;
-    otherPlanets[planet] = { dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
+    // Jeder Planet hat sein eigenes Geld, seine Upgrades und Fahrzeuge: auf einem neuen Planeten fängt man von vorne an
+    const econ = { money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, carry };
+    otherPlanets[planet] = { econ, dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
     planet = id; P = PLANETS[id];
     const o = otherPlanets[id]; delete otherPlanets[id];
     setSize(P.size);
@@ -639,6 +641,13 @@
     { const had = o && o.sec && unpackBits(o.sec, secDone); recountSectors(!had); }
     restoreBuildings(o ? o.buildings : [], false);
     player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + BASE_R + 50; flip = o && o.flip ? 1 : 0;
+    { const e = o && o.econ;
+      money = e ? +e.money || 0 : 0; tank = e ? e.tank | 0 : 0;
+      toolLvl = e ? e.toolLvl | 0 : 0; tankLvl = e ? e.tankLvl | 0 : 0; speedLvl = e ? e.speedLvl | 0 : 0; widthLvl = e ? e.widthLvl | 0 : 0;
+      owned = e && e.owned ? e.owned : {}; vehId = e && e.vehId && owned[e.vehId] ? e.vehId : null;
+      carry = e && e.carry ? { sand: e.carry.sand | 0, brick: e.carry.brick | 0, glass: e.carry.glass | 0, trash: e.carry.trash | 0 } : { sand: 0, brick: 0, glass: 0, trash: 0 };
+      tool = TOOLS[toolLvl] || TOOLS[0]; shownMoney = money; recalc();
+      if (!e) setTimeout(() => say('🚀 Neuer Planet: Hier fängst du ganz von vorne an!', 4), 600); }
     travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
     tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
     buildBase(); buildCraterMap(); buildDust();
