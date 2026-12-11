@@ -1452,7 +1452,7 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        world: WORLD_VER, econVer: 1, parts, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
+        world: WORLD_VER, econVer: 1, rocketFix, parts, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
         buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
         px: player.x, py: player.y, dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
       }));
@@ -1484,7 +1484,7 @@
     for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
     return buildings;
   }
-  let grewMsg = false;
+  let grewMsg = false, rocketFix = 0;
   function load() {
     let s;
     try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
@@ -1497,6 +1497,7 @@
     recalc(); tank = Math.min(s.tank | 0, tankMax);
     laps = s.laps | 0;
     if (Array.isArray(s.parts) && s.parts.length === 6) parts = s.parts.map(v => Math.max(0, Math.min(2, v | 0)));
+    rocketFix = s.rocketFix | 0;
     planetDone = s.planetDone && typeof s.planetDone === 'object' ? s.planetDone : {};
     otherPlanets = s.otherPlanets && typeof s.otherPlanets === 'object' ? s.otherPlanets : {};
     if (PLANETS[s.planet] && !PLANETS[s.planet].soon) { planet = s.planet; P = PLANETS[planet]; if (planet !== 'moon') { buildBase(); setSize(P.size); } }
@@ -1579,7 +1580,7 @@
   }
   // Muss man auf diesem Planeten noch die Rakete bauen, bevor man weg kann?
   const padX = () => station.x - BASE_R - 260, padY = () => station.y; // fester Startplatz links neben der Mondbasis
-  const rocketBlocks = () => planet === 'moon' && !otherPlanets.mars && partsBuilt() < 6;
+  const rocketBlocks = () => planet === 'moon' && partsBuilt() < 6;
   function mareAt(lat, lon) { // 0 = Hochland, 1 = mitten im Meer
     let m = 0;
     for (const [, la, lo, ax, ay] of MARIA) {
@@ -2799,6 +2800,14 @@
   };
 
   say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! ' + P.icon : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
+  // Wer den Mond schon ohne Rakete verlassen hatte, wird einmalig zurückgeholt und muss erst die Raketenteile finden
+  if (!rocketFix) {
+    rocketFix = 1;
+    if (planet !== 'moon' && planetDone.moon && partsBuilt() < 6) {
+      travelTo('moon');
+      setTimeout(() => say('🧩 Zurück auf dem Mond! Finde die 6 Raketenteile an den Apollo-Landestellen und bau deine Rakete', 6), 400);
+    } else save();
+  }
   requestAnimationFrame(loop);
 
 })();
