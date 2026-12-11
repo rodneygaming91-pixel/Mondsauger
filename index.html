@@ -52,7 +52,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div class="pill" id="money">🌙 0 Mondtaler</div>
+  <div class="pill" id="money">🌙 0</div>
   <div class="pill" id="clean"><span id="cleanTxt">0% sauber</span><small id="secInfo" style="display:block;font-size:11px;opacity:.85;text-align:right;margin-top:1px"></small></div>
 </div>
 <div class="pill" id="power"></div>
@@ -455,6 +455,22 @@
     truck: { name: 'Saug-Laster', icon: '🚛', radius: 120, cost: 12000, speedMul: 1.2, tankMul: 5, desc: 'Riesiger Tank, etwas langsamer' },
     hover: { name: 'Schwebe-Sauger', icon: '🛸', radius: 150, cost: 40000, speedMul: 2.2, tankMul: 3, desc: 'Schwebt, sehr schnell und sehr breit' },
   };
+  // ---------- Namen passend zum Planeten: Mondstaub auf dem Mond, Marsstaub auf dem Mars, Dreck auf der Erde ----------
+  let CUR = 'Mondtaler';
+  function applyPlanetNames() {
+    const pre = planet === 'mars' ? 'Mars' : planet === 'earth' ? 'Erd' : 'Mond';
+    const nm = planet === 'earth' ? { dust: 'Dreck', sand: 'Sand', brick: 'Ziegel', glass: 'Glas' } : { dust: pre + 'staub', sand: pre + 'sand', brick: pre + 'ziegel', glass: pre + 'glas' };
+    for (const k in nm) ITEMS[k].name = nm[k];
+    CUR = pre + 'taler';
+    BTYPES.muehle.desc = '10 ' + nm.dust + ' → 1 ' + nm.sand + ', alle 2 Sek.';
+    BTYPES.presse.desc = '2 ' + nm.sand + ' → 1 ' + nm.brick + ', alle 3 Sek.';
+    BTYPES.ofen.desc = '3 ' + nm.sand + ' → 1 ' + nm.glass + ', alle 4 Sek.';
+    BTYPES.lager.desc = planet === 'mars' ? '1.000 Marsstaub, je 100 Eisenerz & Stahl. Reinfahren lagert ein.' : '1.000 ' + nm.dust + ', je 100 ' + nm.sand + ', ' + nm.brick + ' & ' + nm.glass + '. Reinfahren lagert ein.';
+    const vp = planet === 'earth' ? 'Erd' : pre;
+    VEH.buggy.name = vp + '-Buggy'; VEH.rover.name = vp + '-Rover';
+    TOOLS[TOOLS.length - 1].name = (planet === 'earth' ? 'Erd' : pre) + 'sauger 3000';
+    const zb = document.getElementById('zAll'); if (zb) zb.setAttribute('aria-label', 'Ganzer ' + (planet === 'earth' ? 'Planet' : P.name));
+  }
   const nozzleDist = () => ({ buggy: 30, rover: 40, truck: 62, hover: 0 })[vehId] ?? 26;
   let owned = {}, vehId = null;
   const veh = () => vehId ? VEH[vehId] : null;
@@ -500,7 +516,7 @@
   }
   function renderShop() {
     renderPort();
-    document.getElementById('shopMoney').textContent = '🌙 ' + money + ' Mondtaler';
+    document.getElementById('shopMoney').textContent = '🌙 ' + money + ' ' + CUR;
     const tl = document.getElementById('toolList'); tl.innerHTML = '';
     TOOLS.forEach((t, i) => {
       const owned = i <= toolLvl, next = i === toolLvl + 1;
@@ -516,7 +532,7 @@
       tMax ? 'MAX' : tankCost(tankLvl) + ' 🌙', !tMax && money >= tankCost(tankLvl), tMax, () => {
         money -= tankCost(tankLvl); tankLvl++; recalc();
       }));
-    ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + Math.round(player.speed) + ' → ' + Math.round(speedOf(speedLvl + 1) * (veh() ? veh().speedMul : 1)),
+    ul.appendChild(row('👟', (planet === 'mars' ? 'Marsstiefel' : planet === 'earth' ? 'Raumstiefel' : 'Mondstiefel') + ' (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + Math.round(player.speed) + ' → ' + Math.round(speedOf(speedLvl + 1) * (veh() ? veh().speedMul : 1)),
       sMax ? 'MAX' : speedCost(speedLvl) + ' 🌙', !sMax && money >= speedCost(speedLvl), sMax, () => {
         money -= speedCost(speedLvl); speedLvl++; recalc();
       }));
@@ -538,11 +554,15 @@
       desc: 'Macht tagsüber 6 ⚡ Strom/Sek. Ohne Strom laufen keine Maschinen und Bänder.' },
     akku: { name: 'Akku', icon: '🔋', cost: 400, w: 1, h: 2, store: 600,
       desc: 'Speichert 600 ⚡ Strom für die Nacht.' },
-    muehle: { name: 'Mühle', icon: '⚙️', cost: 400, w: 2, h: 2, input: 'dust', output: 'sand', inCap: 200, outCap: 50, ratio: 10, time: 2,
+    muehle: { planets: ['moon', 'earth'], name: 'Mühle', icon: '⚙️', cost: 400, w: 2, h: 2, input: 'dust', output: 'sand', inCap: 200, outCap: 50, ratio: 10, time: 2,
       desc: '10 Mondstaub → 1 Mondsand, alle 2 Sek.' },
-    presse: { name: 'Presse', icon: '🏭', cost: 800, w: 2, h: 2, input: 'sand', output: 'brick', inCap: 20, outCap: 30, ratio: 2, time: 3,
+    presse: { planets: ['moon', 'earth'], name: 'Presse', icon: '🏭', cost: 800, w: 2, h: 2, input: 'sand', output: 'brick', inCap: 20, outCap: 30, ratio: 2, time: 3,
       desc: '2 Mondsand → 1 Mondziegel, alle 3 Sek.' },
-    ofen: { name: 'Schmelzofen', icon: '🔥', cost: 1200, w: 2, h: 2, input: 'sand', output: 'glass', inCap: 30, outCap: 30, ratio: 3, time: 4,
+    magnet: { name: 'Magnetabscheider', icon: '🧲', cost: 400, w: 2, h: 2, input: 'dust', output: 'ore', inCap: 200, outCap: 50, ratio: 10, time: 2, planets: ['mars'],
+      desc: '10 Marsstaub → 1 Eisenerz, alle 2 Sek. Zieht das Eisen aus dem roten Staub.' },
+    hochofen: { name: 'Hochofen', icon: '🏭', cost: 1500, w: 2, h: 2, input: 'ore', output: 'steel', inCap: 40, outCap: 30, ratio: 2, time: 3, planets: ['mars'],
+      desc: '2 Eisenerz → 1 Stahl, alle 3 Sek.' },
+    ofen: { planets: ['moon', 'earth'], name: 'Schmelzofen', icon: '🔥', cost: 1200, w: 2, h: 2, input: 'sand', output: 'glass', inCap: 30, outCap: 30, ratio: 3, time: 4,
       desc: '3 Mondsand → 1 Mondglas, alle 4 Sek.' },
     robo: { name: 'Saugroboter', icon: '🤖', cost: 2500, w: 1, h: 1, needTool: 2, max: 5, output: 'dust', outCap: 300,
       desc: 'Ladestation mit Roboter: saugt langsam in der Nähe und sammelt den Staub hier. Braucht Strom.' },
@@ -560,15 +580,20 @@
     sand: { name: 'Mondsand', icon: '🟨', price: 15 },       // aus 10 Staub
     brick: { name: 'Mondziegel', icon: '🧱', price: 45 },    // aus 2 Sand
     glass: { name: 'Mondglas', icon: '🔷', price: 75 },      // aus 3 Sand (Schmelzofen)
+    ore: { name: 'Eisenerz', icon: '🟥', price: 15 },        // Mars: aus 10 Staub (Magnetabscheider)
+    steel: { name: 'Stahl', icon: '🔩', price: 50 },         // Mars: aus 2 Eisenerz (Hochofen)
     trash: { name: 'Müll', icon: '🗑️', price: 20 },          // nur auf der Erde
   };
-  let carry = { sand: 0, brick: 0, glass: 0, trash: 0 };
+  const PRODUCTS = ['sand', 'brick', 'glass', 'ore', 'steel']; // alles, was man tragen, lagern und verkaufen kann
+  const newCarry = () => { const c = { trash: 0 }; for (const k of PRODUCTS) c[k] = 0; return c; };
+  const loadCarry = o => { const c = newCarry(); if (o) { for (const k of PRODUCTS) c[k] = o[k] | 0; c.trash = o.trash | 0; } return c; };
+  let carry = newCarry();
   const carryCap = () => Math.max(10, Math.ceil(tankMax / 10));
-  const carryN = () => carry.sand + carry.brick + (carry.glass || 0) + (carry.trash || 0);
-  const newSt = () => ({ dust: 0, sand: 0, brick: 0, glass: 0, prog: 0, e: 0 });
+  const carryN = () => PRODUCTS.reduce((a, k) => a + (carry[k] || 0), 0) + (carry.trash || 0);
+  const newSt = () => ({ dust: 0, sand: 0, brick: 0, glass: 0, ore: 0, steel: 0, prog: 0, e: 0 });
   // ---------- MK-Stufen (MK1 bis MK5) ----------
   const MK_MAX = 5;
-  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, robo: 1, drohne: 1, band: 1 };
+  const UPGRADABLE = { lager: 1, solar: 1, akku: 1, muehle: 1, presse: 1, ofen: 1, magnet: 1, hochofen: 1, robo: 1, drohne: 1, band: 1 };
   const mkOf = b => b.mk || 1;
   const capF = b => Math.pow(2, mkOf(b) - 1);          // Platz: ×2 je Stufe
   const spdF = b => Math.pow(1.5, mkOf(b) - 1);        // Tempo: ×1,5 je Stufe
@@ -588,10 +613,11 @@
   const bAt = (gx, gy) => occ.get(gwrap(gx) + gy * GNX);
   function whyNot(t, gx, gy) {
     const T = BTYPES[t];
+    if (T.planets && !T.planets.includes(planet)) return 'Gibt es auf diesem Planeten nicht';
     if (T.needTool && toolLvl < T.needTool) return 'Erst ab ' + TOOLS[T.needTool].name;
     if (terr) for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isWater((gx + x) * BG + BG / 2, (gy + y) * BG + BG / 2)) return 'Im Wasser kann man nicht bauen';
     if (T.max && buildings.filter(b => b.t === t).length >= T.max) return 'Gibt es nur einmal';
-    if (money < T.cost) return 'Zu wenig Mondtaler';
+    if (money < T.cost) return 'Zu wenig ' + CUR;
     if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
     if (ROCKET_PLANETS[planet] && Math.hypot(wd((gx + T.w / 2) * BG - padX()), (gy + T.h / 2) * BG - padY()) < 150) return 'Hier ist der Raketen-Startplatz';
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
@@ -630,6 +656,7 @@
     document.getElementById('buildMoney').textContent = '🌙 ' + fmtN(money);
     const bl = document.getElementById('buildList'); bl.innerHTML = '';
     for (const [t, T] of Object.entries(BTYPES)) {
+      if (T.planets && !T.planets.includes(planet)) continue; // jeder Planet hat seine eigenen Fabriken
       const n = buildings.filter(b => b.t === t).length;
       const locked = T.needTool && toolLvl < T.needTool, full = T.max && n >= T.max;
       bl.appendChild(row(T.icon, T.name + (n ? ' (' + n + ' gebaut)' : ''), locked ? '🔒 Erst ab ' + TOOLS[T.needTool].icon + ' ' + TOOLS[T.needTool].name : T.desc,
@@ -656,8 +683,8 @@
       money = e ? +e.money || 0 : 0; tank = e ? e.tank | 0 : 0;
       toolLvl = e ? e.toolLvl | 0 : 0; tankLvl = e ? e.tankLvl | 0 : 0; speedLvl = e ? e.speedLvl | 0 : 0; widthLvl = e ? e.widthLvl | 0 : 0;
       owned = e && e.owned ? e.owned : {}; vehId = e && e.vehId && owned[e.vehId] ? e.vehId : null;
-      carry = e && e.carry ? { sand: e.carry.sand | 0, brick: e.carry.brick | 0, glass: e.carry.glass | 0, trash: e.carry.trash | 0 } : { sand: 0, brick: 0, glass: 0, trash: 0 };
-      tool = TOOLS[toolLvl] || TOOLS[0]; shownMoney = money; recalc();
+      carry = loadCarry(e && e.carry);
+      tool = TOOLS[toolLvl] || TOOLS[0]; shownMoney = money; recalc(); applyPlanetNames();
       if (!e) setTimeout(() => { if (!landing) say('🚀 Neuer Planet: Hier fängst du ganz von vorne an!', 4); }, 600); }
     travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
     tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
@@ -665,6 +692,7 @@
     placing = null; placeBar.style.display = 'none';
     shopOpen = false; shopEl.style.display = 'none';
     if (id === 'mars' && !marsPos) scatterMars();
+    applyPlanetNames();
     save();
   }
   // ---------- Raketenstart vom Startplatz: Countdown, Zündung, Abheben ----------
@@ -758,7 +786,7 @@
   garageBtn.onclick = () => { garageOpen = true; garagePanel.style.display = 'block'; garageBtn.style.display = 'none'; buildPanel.style.display = 'none'; renderGarage(); };
   document.getElementById('closeGarage').onclick = () => { garageOpen = false; garagePanel.style.display = 'none'; };
   function renderGarage() {
-    document.getElementById('garageMoney').textContent = '🌙 ' + fmtN(money) + ' Mondtaler';
+    document.getElementById('garageMoney').textContent = '🌙 ' + fmtN(money) + ' ' + CUR;
     const gl = document.getElementById('garageList'); gl.innerHTML = '';
     const r0 = row('🚶', 'Zu Fuß', 'Mit deinem Werkzeug: ' + tool.icon + ' ' + tool.name, vehId ? 'Aussteigen' : 'Aktiv', !!vehId, !vehId, () => { vehId = null; recalc(); say('🚶 Ausgestiegen', 1.5); renderGarage(); });
     gl.appendChild(r0);
@@ -845,7 +873,7 @@
         const list = b.t === 'band' ? beltLine(b).filter(x => mkOf(x) === mkOf(b)) : [b];
         const cost = list.reduce((a, x) => a + upCost(x), 0), n = mkOf(b) + 1, T = BTYPES[b.t];
         placing.list = list; placing.cost = cost;
-        placing.why = money < cost ? 'Zu wenig Mondtaler' : null;
+        placing.why = money < cost ? 'Zu wenig ' + CUR : null;
         const what = b.t === 'band' ? 'Tempo ×1,5' : b.t === 'lager' ? 'Platz ×2' : 'Tempo ×1,5 · Platz ×2';
         t = (placing.why ? '❌ ' : '⬆️ ') + T.icon + ' ' + T.name + (list.length > 1 ? ' (' + list.length + ' Felder)' : '') + ' MK' + (n - 1) + ' → MK' + n + ' · ' + what + ' · ' + fmtN(cost) + ' 🌙';
       }
@@ -902,7 +930,7 @@
         }
       }
       // Getragenes abgeben: Lager nimmt Sand & Ziegel, die Presse nimmt Sand
-      for (const k of ['sand', 'brick', 'glass']) {
+      for (const k of PRODUCTS) {
         if (!carry[k]) continue;
         const free = b.t === 'lager' ? itemMax(b) - st[k] : T.input === k ? inCap(b) - st[k] : 0;
         const n = Math.min(free, carry[k]);
@@ -918,7 +946,7 @@
     }
   }
   // ---------- Strom: Solarfelder machen tagsüber Strom, Akkus speichern ihn, Maschinen und Bänder verbrauchen ihn ----------
-  const PWR = { muehle: 2, presse: 3, ofen: 4, robo: 1, drohne: 3, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
+  const PWR = { muehle: 2, presse: 3, ofen: 4, magnet: 2, hochofen: 4, robo: 1, drohne: 3, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
   const solarOut = b => BTYPES.solar.power * capF(b), akkuCap = b => BTYPES.akku.store * capF(b);
   function lightAt(b) { // 0 = Nacht, 1 = voller Tag – am Ort des Gebäudes
     const T = BTYPES[b.t], lon = (b.gx + T.w / 2) * BG / WX * Math.PI * 2, lat = (0.5 - (b.gy + T.h / 2) * BG / WY) * Math.PI;
@@ -1136,7 +1164,7 @@
     const T = BTYPES[b.t], st = b.st;
     if (b.t === 'robo') { if ((!want || want === 'dust') && st.dust >= amt('dust')) { st.dust -= amt('dust'); return 'dust'; } return null; }
     if (b.t === 'lager') {
-      for (const k of ['glass', 'brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
+      for (const k of ['steel', 'ore', 'glass', 'brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
       return null;
     }
     if (T.output && st[T.output] > 0 && (!want || want === T.output)) { st[T.output]--; return T.output; }
@@ -1209,6 +1237,14 @@
         ctx.fillStyle = '#d9b866'; ctx.strokeStyle = '#8a6d2c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(ix, 2, 13, 9, 0, Math.PI, 0); ctx.lineTo(ix + 13, 6); ctx.lineTo(ix - 13, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f0d48a'; ctx.fillRect(ix - 4, -4, 3, 3); ctx.fillRect(ix + 3, -1, 3, 3);
+      } else if (b.it.k === 'ore') { // rostrote Erzbrocken
+        ctx.fillStyle = '#9c3f24'; ctx.strokeStyle = '#4a1a0c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ix - 12, 4); ctx.lineTo(ix - 6, -9); ctx.lineTo(ix + 7, -10); ctx.lineTo(ix + 12, 2); ctx.lineTo(ix + 4, 10); ctx.lineTo(ix - 8, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c96a44'; ctx.beginPath(); ctx.arc(ix - 2, -3, 3, 0, 7); ctx.arc(ix + 5, 3, 2, 0, 7); ctx.fill();
+      } else if (b.it.k === 'steel') { // glänzender Stahlträger
+        const g = ctx.createLinearGradient(0, -8, 0, 8); g.addColorStop(0, '#e8ecf2'); g.addColorStop(.5, '#9aa3b0'); g.addColorStop(1, '#5d6573');
+        ctx.fillStyle = g; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(ix - 14, -8, 28, 4); ctx.rect(ix - 3, -4, 6, 8); ctx.rect(ix - 14, 4, 28, 4); ctx.fill(); ctx.stroke();
       } else if (b.it.k === 'glass') {
         ctx.fillStyle = 'rgba(140,210,255,.85)'; ctx.strokeStyle = '#2d6a99'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(ix - 12, -10, 24, 20, 3); ctx.fill(); ctx.stroke();
@@ -1224,8 +1260,8 @@
     ctx.restore(); ctx.restore();
   }
   // ---------- 3D-Look für Gebäude: Schatten, Vorderwand, erhöhtes Dach ----------
-  const HGT = { drohne: 16, robo: 14, lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
-  const WALL = { drohne: '#2a3040', robo: '#2c3344', lager: '#5e4429', garage: '#3f485c', muehle: '#5c5242', presse: '#434e64', ofen: '#4a2f22', akku: '#14171f' };
+  const HGT = { magnet: 26, hochofen: 34, drohne: 16, robo: 14, lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
+  const WALL = { magnet: '#3e3a44', hochofen: '#4a3028', drohne: '#2a3040', robo: '#2c3344', lager: '#5e4429', garage: '#3f485c', muehle: '#5c5242', presse: '#434e64', ofen: '#4a2f22', akku: '#14171f' };
   function drawShell(b, x, y, w, h, H, sg) {
     const ox = sdx / 12 * H * .9, oy = H * .45 * sg;
     // Schatten fällt von der Sonne weg (Verbindung aus Grundfläche und versetzter Fläche)
@@ -1342,6 +1378,35 @@
         ctx.fillStyle = '#9aa3b8'; ctx.fillRect(x + w / 2 - 4, y + 22, 8, 22 + down * 24);
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
         ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
+      } else if (b.t === 'magnet') { // Magnetabscheider: Trommel mit Magnet, rote Erzkörner fliegen
+        const work = b.st.prog > 0;
+        ctx.fillStyle = '#5a5664'; ctx.strokeStyle = '#1f1d26'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        const cx = x + w / 2, cy = y + h / 2 - 4, rot = work ? tGlobal * 4 : 0;
+        ctx.fillStyle = '#2a2833'; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.fill();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+        for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.fillStyle = k % 2 ? '#c8102e' : '#c9cfdc'; ctx.fillRect(10, -6, 20, 12); }
+        ctx.restore();
+        ctx.fillStyle = '#8a8f9c'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 7); ctx.fill();
+        // Hufeisenmagnet als Zeichen
+        ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x + 22, y + 22, 9, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#c9cfdc'; ctx.fillRect(x + 9.5, y + 21, 7, 7); ctx.fillRect(x + 27.5, y + 21, 7, 7);
+        if (work && Math.random() < .5) spawn(cx + (Math.random() - .5) * 50, cy + (Math.random() - .5) * 50, 0, 0, .5, '201,90,60', 4, 'glint');
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = '#c96a44'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * b.st.prog, 8);
+      } else if (b.t === 'hochofen') { // Hochofen: hoher Turm mit Glut und Abstich
+        const st = b.st, work = st.prog > 0, fl = work ? .75 + Math.sin(tGlobal * 16) * .2 : 0;
+        ctx.fillStyle = '#5c3a2c'; ctx.strokeStyle = '#24140c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        const cx = x + w / 2, cy = y + h / 2;
+        ctx.fillStyle = '#3a2a24'; ctx.beginPath(); ctx.arc(cx, cy, 40, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#8a8f9c'; ctx.lineWidth = 4; for (const r of [40, 30]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); }
+        const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24);
+        g.addColorStop(0, work ? `rgba(255,240,170,${fl})` : '#2a1a14'); g.addColorStop(.6, work ? `rgba(255,120,30,${fl})` : '#20140f'); g.addColorStop(1, 'rgba(120,30,10,.6)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 7); ctx.fill();
+        ctx.fillStyle = '#2e2622'; ctx.fillRect(x + w - 30, y + 8, 18, 22); // Schornstein
+        if (work) { const pf = Math.abs(tGlobal * 1.3) % 1; ctx.fillStyle = `rgba(110,100,96,${.5 - pf * .4})`; ctx.beginPath(); ctx.arc(x + w - 21, y + 4 - pf * 30, 7 + pf * 12, 0, 7); ctx.fill();
+          if (Math.random() < .4) spawn(cx + (Math.random() - .5) * 20, cy, (Math.random() - .5) * 40, -40 - Math.random() * 40, .7, '255,150,60', 3, 'spark'); }
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 18, w - 28, 7);
+        ctx.fillStyle = '#c0c7d2'; ctx.fillRect(x + 14, y + h - 18, (w - 28) * st.prog, 7);
       } else if (b.t === 'drohne') { // Hangar mit zwei Landeplätzen
         ctx.fillStyle = '#4a5165'; ctx.strokeStyle = '#20242f'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
@@ -1420,8 +1485,8 @@
           : b.t === 'robo' ? '🤖 ' + mkT + fmtN(b.st.dust) + '/' + fmtN(outCap(b))
           : b.t === 'solar' ? '☀️ ' + mkT + (solarOut(b) * lightAt(b)).toFixed(1).replace('.', ',') + ' ⚡/s'
           : b.t === 'akku' ? '🔋 ' + mkT + Math.round(100 * (b.st.e || 0) / akkuCap(b)) + '%'
-          : b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick + (b.st.glass ? ' · 🔷 ' + b.st.glass : '')
-          : T.icon + ' ' + mkT + b.st[T.input] + '/' + inCap(b) + ' ' + (T.input === 'dust' ? 'Staub' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
+          : b.t === 'garage' ? '🚗 Garage' + (veh() ? ' · ' + veh().icon : '') : b.t === 'lager' ? T.icon + ' ' + mkT + fmtN(b.st.dust) + '/' + fmtN(cap(b)) + PRODUCTS.map(k => b.st[k] ? ' · ' + ITEMS[k].icon + ' ' + b.st[k] : '').join('')
+          : T.icon + ' ' + mkT + b.st[T.input] + '/' + inCap(b) + ' ' + (T.input === 'dust' ? 'Staub' : T.input === 'ore' ? 'Erz' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
         const tw = ctx.measureText(label).width + 14;
         const ly = flip ? y + h + 26 : y - 26; // Schild immer oberhalb (auf dem Bildschirm)
         ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, ly - (flip ? 22 : 0), tw, 22, 11); ctx.fill();
@@ -1499,7 +1564,7 @@
       const t = old && b.t === 'presse' ? 'muehle' : b.t;
       if (!BTYPES[t]) return null;
       const o = b.st || {};
-      const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, glass: o.glass | 0, prog: +o.prog || 0, e: Math.max(0, +o.e || 0) };
+      const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, glass: o.glass | 0, ore: o.ore | 0, steel: o.steel | 0, prog: +o.prog || 0, e: Math.max(0, +o.e || 0) };
       const k = b.it && kOf(b.it.k);
       return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null, mk: Math.max(1, Math.min(MK_MAX, b.mk | 0)) };
     }).filter(Boolean);
@@ -1508,11 +1573,11 @@
     const kept = res.filter(b => {
       const T = BTYPES[b.t], cx = b.gx * BG + T.w * BG / 2, cy = b.gy * BG + T.h * BG / 2;
       const near = b.t === 'band' ? BASE_R - 20 : BASE_R + Math.max(T.w, T.h) * BG / 2 - 20;
-      const onPad = !!ROCKET_PLANETS[planet] && Math.hypot(wd(cx - padX()), cy - padY()) < 150;
+      const onPad = (!!ROCKET_PLANETS[planet] && Math.hypot(wd(cx - padX()), cy - padY()) < 150) || (T.planets && !T.planets.includes(planet));
       if (Math.hypot(wd(cx - station.x), cy - station.y) >= near && !onPad) return true;
       back += invested(b); nBack++; return false;
     });
-    if (nBack) { money += back; setTimeout(() => say('🏗️ Die Basis ist größer geworden: ' + nBack + ' Gebäude abgebaut, +' + fmtN(back) + ' 🌙 erstattet', 5), 800); }
+    if (nBack) { money += back; setTimeout(() => say('🏗️ ' + nBack + ' Gebäude passten hier nicht mehr hin und wurden abgebaut: +' + fmtN(back) + ' 🌙 erstattet', 5), 800); }
     buildings = kept; rebuildOcc();
     // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
     for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
@@ -1542,7 +1607,7 @@
       // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
       const old = s.chain !== 2;
       buildings = restoreBuildings(s.buildings, old);
-      carry = old ? { sand: s.stoneCarry | 0, brick: 0, glass: 0, trash: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0, glass: (s.carry && s.carry.glass) | 0, trash: (s.carry && s.carry.trash) | 0 };
+      carry = old ? loadCarry({ sand: s.stoneCarry | 0 }) : loadCarry(s.carry);
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
       if (s.trash && trashGot && unpackBits(s.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
       if (s.dust && unpackDust(s.dust)) {
@@ -1553,7 +1618,7 @@
       if (s.econVer !== 1 && planet !== 'moon' && otherPlanets.moon && otherPlanets.moon.dust && !otherPlanets.moon.econ) {
         otherPlanets.moon.econ = { money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, carry };
         money = 0; tank = 0; toolLvl = tankLvl = speedLvl = widthLvl = 0; owned = {}; vehId = null;
-        carry = { sand: 0, brick: 0, glass: 0, trash: 0 }; tool = TOOLS[0]; recalc();
+        carry = newCarry(); tool = TOOLS[0]; recalc();
         setTimeout(() => say('🚀 ' + P.name + ': Hier fängst du neu an – Geld & Upgrades warten auf dem Mond', 5), 1200);
       }
     } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
@@ -1621,7 +1686,7 @@
     if (partsCarried() && Math.hypot(wd(player.x - padX()), player.y - padY()) < 95) {
       for (let k = 0; k < 6; k++) if (L[k] === 1) L[k] = 2;
       const n = partsBuilt();
-      say(n >= 6 ? '🚀 Die Rakete ist fertig! Sobald ' + (planet === 'mars' ? 'der Mars zu 100 %' : 'der Mond') + ' sauber ist, kannst du abheben' : '🔧 Raketenteil eingebaut: ' + n + ' / 6', 4);
+      say(n >= 6 ? '🚀 Die Rakete ist fertig! Sobald ' + (planet === 'mars' ? 'der Mars zu 100 %' : planet === 'earth' ? 'die Erde' : 'der Mond') + ' sauber ist, kannst du abheben' : '🔧 Raketenteil eingebaut: ' + n + ' / 6', 4);
       for (let j = 0; j < 30; j++) { const a = j / 30 * Math.PI * 2, sp = 140 + Math.random() * 120; spawn(padX(), padY() - 100, Math.cos(a) * sp, Math.sin(a) * sp, 1.2, '120,220,255', 7, 'glint'); }
       save();
     }
@@ -1771,9 +1836,9 @@
   function sell(dt) {
     if ((tank <= 0 && carryN() <= 0) || !atStation()) return;
     if (carryN() > 0) {
-      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price + (carry.glass || 0) * ITEMS.glass.price + (carry.trash || 0) * ITEMS.trash.price) * P.mul;
-      money += v; popMoney(player.x, player.y - 30, v); flyCoins(v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + (carry.glass ? '🔷 ' + carry.glass + ' ' : '') + (carry.trash ? '🗑️ ' + carry.trash + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
-      carry = { sand: 0, brick: 0, glass: 0, trash: 0 };
+      const v = (PRODUCTS.reduce((a, k) => a + (carry[k] || 0) * ITEMS[k].price, 0) + (carry.trash || 0) * ITEMS.trash.price) * P.mul;
+      money += v; popMoney(player.x, player.y - 30, v); flyCoins(v); say('💰 Verkauft: ' + PRODUCTS.map(k => carry[k] ? ITEMS[k].icon + ' ' + carry[k] + ' ' : '').join('') + (carry.trash ? '🗑️ ' + carry.trash + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
+      carry = newCarry();
     }
     sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
     let sold = false;
@@ -1896,6 +1961,8 @@
       if (b.t === 'muehle') { glow(x + 23, wy + 11, 30, '255,215,130', .6); glow(x + w - 19, wy + 11, 30, '255,215,130', .6); if (work) glow(cx, wm, 26, '255,200,110', .4); }
       else if (b.t === 'presse') { for (let k = 0; k < 4; k++) glow(x + 20 + k * (w - 24) / 4 + (w - 24) / 8, wy + 10, 24, '170,225,255', .55); }
       else if (b.t === 'ofen') { const f = work ? .75 + Math.sin(t * 15) * .15 : .25; glow(cx, wy + H3 - 8, 70, '255,130,40', f); glow(cx, roofY + 12, 55, '255,120,30', f * .8); }
+      else if (b.t === 'hochofen') { const f = work ? .8 + Math.sin(t * 16) * .15 : .25; glow(cx, roofY + 6, 70, '255,130,40', f); glow(cx, wy + H3 - 8, 50, '255,120,30', f * .7); }
+      else if (b.t === 'magnet') { glow(x + 23, wy + 11, 26, '255,120,110', .45); if (work) glow(cx, roofY, 40, '255,90,70', .3); }
       else if (b.t === 'lager') glow(cx, wy + 2, 34, '255,200,120', .6);
       else if (b.t === 'garage') { const on = (t % 1.4) < .7; glow(x + 15, wy + 9, 26, '255,200,90', on ? .8 : .2); glow(x + w - 15, wy + 9, 26, '255,200,90', on ? .2 : .8); }
       else if (b.t === 'akku') glow(cx, wm, 26, '90,255,140', .25 + .5 * ((b.st.e || 0) / akkuCap(b)));
@@ -2018,7 +2085,7 @@
   let last = performance.now(), tGlobal = 0;
   function loop(now) {
     booted = true;
-    const dt = Math.min(.05, (now - last) / 1000); last = now; tGlobal += dt;
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; tGlobal += dt;
     // sanft zum Ziel-Zoom
     zoom = Math.exp(Math.log(zoom) + (Math.log(zoomT) - Math.log(zoom)) * Math.min(1, dt * 8));
 
@@ -2066,9 +2133,9 @@
     const inG = atGarage();
     if (!inG && garageOpen) { garageOpen = false; garagePanel.style.display = 'none'; }
     garageBtn.style.display = inG && !garageOpen && !placing ? 'block' : 'none';
-    if (garageOpen) { const m = '🌙 ' + fmtN(money) + ' Mondtaler'; if (document.getElementById('garageMoney').textContent !== m) renderGarage(); }
+    if (garageOpen) { const m = '🌙 ' + fmtN(money) + ' ' + CUR; if (document.getElementById('garageMoney').textContent !== m) renderGarage(); }
     if (buildPanel.style.display === 'block') { const m = '🌙 ' + fmtN(money); if (document.getElementById('buildMoney').textContent !== m) renderBuild(); }
-    if (shopOpen) { const m = '🌙 ' + money + ' Mondtaler'; if (document.getElementById('shopMoney').textContent !== m) renderShop(); }
+    if (shopOpen) { const m = '🌙 ' + money + ' ' + CUR; if (document.getElementById('shopMoney').textContent !== m) renderShop(); }
     if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) msgEl.style.opacity = 0; }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2103,7 +2170,7 @@
     { const cur = secAt(player.x, player.y), done = secDone.reduce((a, v, k) => a + (v && secTot[k] ? 1 : 0), 0), all = secTot.reduce((a, v) => a + (v ? 1 : 0), 0);
       document.getElementById('secInfo').textContent = '⬢ ' + done + ' / ' + all + ' Sektoren' + (secDone[cur] || !secTot[cur] ? '' : ' · hier ' + Math.min(99, Math.floor((1 - secLeft[cur] / secTot[cur]) / (1 - SEC_FILL) * 100)) + ' %'); }
     document.getElementById('cleanTxt').textContent = (night > .5 ? '🌙 ' : '☀️ ') + ((1 - dustLeft / totalDust) * 100).toFixed(3).replace('.', ',') + ' % sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (partsCarried() ? ' · 🧩 ' + partsCarried() : '') + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + (carry.glass ? ' 🔷' + carry.glass : '') + (carry.trash ? ' 🗑️' + carry.trash : '') + '/' + carryCap() : '');
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (partsCarried() ? ' · 🧩 ' + partsCarried() : '') + (carryN() ? ' · ' + PRODUCTS.map(k => carry[k] ? ITEMS[k].icon + carry[k] + ' ' : '').join('') + (carry.trash ? '🗑️' + carry.trash : '') + '/' + carryCap() : '');
     { const el = document.getElementById('power'); el.style.display = pw.any ? 'block' : 'none';
       if (pw.any) { el.textContent = '⚡ ' + fmtN(Math.round(pw.gen)) + ' / ' + fmtN(Math.round(pw.use)) + (pw.cap ? ' · 🔋 ' + Math.round(100 * pw.e / pw.cap) + '%' : ''); el.classList.toggle('low', pw.f < .99 && pw.use > 0); } }
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
@@ -2908,6 +2975,7 @@
 
   say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! ' + P.icon : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
   // Wer den Mond schon ohne Rakete verlassen hatte, wird einmalig zurückgeholt und muss erst die Raketenteile finden
+  applyPlanetNames();
   if (rocketFix < 2) { // einmalig zurück auf den Mond: Rakete bauen, Start und Bruchlandung erleben
     rocketFix = 2;
     if (planet !== 'moon' && planetDone.moon) {
