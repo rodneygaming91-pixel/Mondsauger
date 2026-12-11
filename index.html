@@ -1407,7 +1407,7 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
+        world: WORLD_VER, econVer: 1, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
         buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
         px: player.x, py: player.y, dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
       }));
@@ -1465,6 +1465,13 @@
         clearBaseArea(); dustLeft = countDust();
       }
       { const had = s.sec && unpackBits(s.sec, secDone); recountSectors(!had); }
+      // Spielstand von vor der Trennung pro Planet: Geld & Upgrades gehören dem Mond, hier beginnt man neu
+      if (s.econVer !== 1 && planet !== 'moon' && otherPlanets.moon && otherPlanets.moon.dust && !otherPlanets.moon.econ) {
+        otherPlanets.moon.econ = { money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, carry };
+        money = 0; tank = 0; toolLvl = tankLvl = speedLvl = widthLvl = 0; owned = {}; vehId = null;
+        carry = { sand: 0, brick: 0, glass: 0, trash: 0 }; tool = TOOLS[0]; recalc();
+        setTimeout(() => say('🚀 ' + P.name + ': Hier fängst du neu an – Geld & Upgrades warten auf dem Mond', 5), 1200);
+      }
     } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
     return true;
   }
