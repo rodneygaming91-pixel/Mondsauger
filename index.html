@@ -51,7 +51,7 @@
 <canvas id="c"></canvas>
 <div id="hud">
   <div class="pill" id="money">🌙 0 Mondtaler</div>
-  <div class="pill" id="clean">0% sauber</div>
+  <div class="pill" id="clean"><span id="cleanTxt">0% sauber</span><small id="secInfo" style="display:block;font-size:11px;opacity:.85;text-align:right;margin-top:1px"></small></div>
 </div>
 <div class="pill" id="power"></div>
 <div id="msg"></div>
@@ -355,8 +355,56 @@
         if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
   }
   const countDust = () => { let n = 0; for (let i = 0; i < dust.length; i++) n += dust[i]; return n; };
+  // ---------- Sechseck-Sektoren: ist einer ganz sauber, gibt es den Staubwert noch einmal als Bonus ----------
+  const SEC_R0 = 384, SEC_FILL = .02; // Größe; ab 98 % gilt ein Sektor als geschafft
+  let secNC = 1, secNR = 1, secHW = 1, secR = 1, sectorOf = new Uint16Array(1), secTot = new Uint16Array(1), secLeft = new Uint16Array(1), secDone = new Uint8Array(1);
+  function secAt(x, y) { // Sechseck (Spitze oben) an einer Kartenstelle → Sektor-Nummer
+    const q = (Math.sqrt(3) / 3 * x - y / 3) / secR, r = (2 / 3 * y) / secR;
+    let rx = Math.round(q), rz = Math.round(r), ry = Math.round(-q - r);
+    const dx = Math.abs(rx - q), dz = Math.abs(rz - r), dy = Math.abs(ry + q + r);
+    if (dx > dy && dx > dz) rx = -ry - rz; else if (dy <= dz) rz = -rx - ry;
+    const row = Math.max(0, Math.min(secNR - 1, rz)), col = (((rx + ((row - (row & 1)) >> 1)) % secNC) + secNC) % secNC;
+    return row * secNC + col;
+  }
+  const secCenter = s => { const row = Math.floor(s / secNC), col = s % secNC; return [secHW * (col + .5 * (row & 1)), secR * 1.5 * row]; };
+  function buildSectors() { // für einen frisch angelegten Planeten
+    secNC = Math.max(3, Math.round(WX / (Math.sqrt(3) * SEC_R0))); secHW = WX / secNC; secR = secHW / Math.sqrt(3);
+    secNR = Math.ceil(WY / (1.5 * secR)) + 1;
+    const n = secNC * secNR; secTot = new Uint16Array(n); secLeft = new Uint16Array(n); secDone = new Uint8Array(n);
+    sectorOf = new Uint16Array(NX * NY);
+    for (let gy = 0; gy < NY; gy++) for (let gx = 0; gx < NX; gx++) { const i = gy * NX + gx, sc = secAt(gx * CELL + 8, gy * CELL + 8); sectorOf[i] = sc; if (dust[i]) secTot[sc]++; }
+    for (let k = 0; k < n; k++) if (!secTot[k]) secDone[k] = 1; // leere Sektoren (Wasser, Basis) zählen nicht
+  }
+  function recountSectors(silent) { // nach dem Laden: was ist noch übrig?
+    secLeft.fill(0); for (let i = 0; i < dust.length; i++) if (dust[i]) secLeft[sectorOf[i]]++;
+    for (let k = 0; k < secLeft.length; k++) if (!secDone[k] && secLeft[k] <= secTot[k] * SEC_FILL) { if (silent) secDone[k] = 1; else completeSector(k); }
+  }
+  function dustGone(i) { // ein Staubfeld ist weg
+    dustLeft--; const sc = sectorOf[i];
+    if (secLeft[sc] > 0) secLeft[sc]--;
+    if (!secDone[sc] && secLeft[sc] <= secTot[sc] * SEC_FILL) completeSector(sc);
+  }
+  function completeSector(sc) {
+    secDone[sc] = 1;
+    // die letzten Krümel im Sektor verschwinden von selbst
+    const [cx, cy] = secCenter(sc), x0 = Math.floor((cx - secHW) / CELL), x1 = Math.ceil((cx + secHW) / CELL);
+    const y0 = Math.max(0, Math.floor((cy - secR * 1.2) / CELL)), y1 = Math.min(NY - 1, Math.ceil((cy + secR * 1.2) / CELL));
+    for (let gy = y0; gy <= y1; gy++) for (let ux = x0; ux <= x1; ux++) {
+      const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
+      if (dust[i] && sectorOf[i] === sc) { dust[i] = 0; dustLeft--; d.clearRect(gx, gy, 1, 1); }
+    }
+    secLeft[sc] = 0;
+    if (!booted) return;
+    const v = Math.round(secTot[sc] * P.mul);
+    money += v; flyCoins(v); popMoney(player.x, player.y - 60, v);
+    for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2, sp = 150 + Math.random() * 100; spawn(player.x, player.y, Math.cos(a) * sp, Math.sin(a) * sp, 1.2, k % 2 ? '255,211,107' : '120,220,255', 7 + Math.random() * 5, 'glint'); }
+    say('⬢ Sektor geschafft! Bonus +' + fmtN(v) + ' 🌙', 3);
+    secFlash = { sc, t: tGlobal };
+  }
+  let booted = false, secFlash = null;
   clearBaseArea(); dustLeft = countDust();
   let totalDust = dustLeft;
+  buildSectors();
   // Planeten-Größe setzen: alles wird frisch und staubig angelegt
   function setSize(sz) {
     WX = 16000 * sz; WY = 8000 * sz; NX = WX / CELL; NY = WY / CELL; GNX = WX / BG; GNY = WY / BG;
@@ -366,6 +414,7 @@
     if (terr) for (let gy = 0; gy < NY; gy++) for (let gx = 0; gx < NX; gx++) if (landAt(gx * CELL + 8, gy * CELL + 8) < .5) dust[gy * NX + gx] = 0; // im Wasser liegt kein Dreck
     initTrash();
     clearBaseArea(); totalDust = dustLeft = countDust();
+    buildSectors();
   }
   const cleanPct = () => (1 - dustLeft / totalDust) * 100;
   const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig
@@ -580,13 +629,14 @@
   // ---------- Reisen zu einem anderen Planeten ----------
   function travelTo(id) {
     if (id === planet) return;
-    otherPlanets[planet] = { dust: packDust(), trash: trashGot ? packBits(trashGot) : null, buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
+    otherPlanets[planet] = { dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
     planet = id; P = PLANETS[id];
     const o = otherPlanets[id]; delete otherPlanets[id];
     setSize(P.size);
     if (o && o.dust) unpackDust(o.dust);
     if (o && o.trash && trashGot && unpackBits(o.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
     clearBaseArea(); dustLeft = countDust();
+    { const had = o && o.sec && unpackBits(o.sec, secDone); recountSectors(!had); }
     restoreBuildings(o ? o.buildings : [], false);
     player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + BASE_R + 50; flip = o && o.flip ? 1 : 0;
     travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
@@ -813,7 +863,7 @@
     const g0y = Math.max(0, Math.floor((y - r) / CELL)), g1y = Math.min(NY - 1, Math.floor((y + r) / CELL));
     for (let gy = g0y; gy <= g1y && got < max; gy++) for (let ux = g0x; ux <= g1x && got < max; ux++) {
       const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
-      if (dust[i] && Math.hypot(ux * CELL + 8 - x, gy * CELL + 8 - y) < r + 4) { dust[i] = 0; dustLeft--; got++; d.clearRect(gx, gy, 1, 1); }
+      if (dust[i] && Math.hypot(ux * CELL + 8 - x, gy * CELL + 8 - y) < r + 4) { dust[i] = 0; got++; d.clearRect(gx, gy, 1, 1); dustGone(i); }
     }
     return got;
   }
@@ -1350,7 +1400,7 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, widthLvl, owned, vehId, laps, travelX, travelY, flip,
         buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
-        px: player.x, py: player.y, dust: packDust(), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
+        px: player.x, py: player.y, dust: packDust(), sec: packBits(secDone), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
       }));
     } catch (e) {}
   }
@@ -1405,6 +1455,7 @@
       if (s.dust && unpackDust(s.dust)) {
         clearBaseArea(); dustLeft = countDust();
       }
+      { const had = s.sec && unpackBits(s.sec, secDone); recountSectors(!had); }
     } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
     return true;
   }
@@ -1462,7 +1513,7 @@
     for (let gy = g0y; gy <= g1y && tank < tankMax; gy++) for (let ux = g0x; ux <= g1x && tank < tankMax; ux++) {
       const gx = ((ux % NX) + NX) % NX, i = gy * NX + gx;
       if (dust[i] && Math.hypot(ux * CELL + 8 - player.x, gy * CELL + 8 - player.y) < r + 4) {
-        dust[i] = 0; dustLeft--; tank++; got++;
+        dust[i] = 0; tank++; got++; dustGone(i);
         d.clearRect(gx, gy, 1, 1);
         if (particles.length < 220 && Math.random() < .85) particles.push({ x: ux * CELL + 8, y: gy * CELL + 8, t: 0, s: 3 + Math.random() * 7, sw: Math.random() < .5 ? 1 : -1, px: ux * CELL + 8, py: gy * CELL + 8 });
         if (Math.random() < .05) spawn(ux * CELL + 4 + Math.random() * 8, gy * CELL + 4 + Math.random() * 8, 0, 0, .5 + Math.random() * .5, Math.random() < .5 ? '255,255,255' : '170,230,255', 4 + Math.random() * 4, 'glint');
@@ -1789,6 +1840,7 @@
   // ---------- Spielschleife ----------
   let last = performance.now(), tGlobal = 0;
   function loop(now) {
+    booted = true;
     const dt = Math.min(.05, (now - last) / 1000); last = now; tGlobal += dt;
     // sanft zum Ziel-Zoom
     zoom = Math.exp(Math.log(zoom) + (Math.log(zoomT) - Math.log(zoom)) * Math.min(1, dt * 8));
@@ -1869,7 +1921,9 @@
     if (Math.abs(money - shownMoney) < 1) shownMoney = money; else shownMoney += (money - shownMoney) * Math.min(1, dt * 6);
     document.getElementById('money').classList.toggle('up', shownMoney < money - 0.5);
     document.getElementById('money').textContent = '🌙 ' + fmtN(Math.round(shownMoney));
-    document.getElementById('clean').textContent = (night > .5 ? '🌙 ' : '☀️ ') + ((1 - dustLeft / totalDust) * 100).toFixed(3).replace('.', ',') + ' % sauber';
+    { const cur = secAt(player.x, player.y), done = secDone.reduce((a, v, k) => a + (v && secTot[k] ? 1 : 0), 0), all = secTot.reduce((a, v) => a + (v ? 1 : 0), 0);
+      document.getElementById('secInfo').textContent = '⬢ ' + done + ' / ' + all + ' Sektoren' + (secDone[cur] || !secTot[cur] ? '' : ' · hier ' + Math.min(99, Math.floor((1 - secLeft[cur] / secTot[cur]) / (1 - SEC_FILL) * 100)) + ' %'); }
+    document.getElementById('cleanTxt').textContent = (night > .5 ? '🌙 ' : '☀️ ') + ((1 - dustLeft / totalDust) * 100).toFixed(3).replace('.', ',') + ' % sauber';
     document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + (carry.glass ? ' 🔷' + carry.glass : '') + (carry.trash ? ' 🗑️' + carry.trash : '') + '/' + carryCap() : '');
     { const el = document.getElementById('power'); el.style.display = pw.any ? 'block' : 'none';
       if (pw.any) { el.textContent = '⚡ ' + fmtN(Math.round(pw.gen)) + ' / ' + fmtN(Math.round(pw.use)) + (pw.cap ? ' · 🔋 ' + Math.round(100 * pw.e / pw.cap) + '%' : ''); el.classList.toggle('low', pw.f < .99 && pw.use > 0); } }
@@ -2137,6 +2191,37 @@
     wT(ctx); ctx.imageSmoothingEnabled = true;
   }
 
+  // Sechseck-Raster: geschaffte Sektoren leuchten, der aktuelle zeigt seinen Fortschritt
+  function drawSectors(z, x0, x1, yv0, yv1) {
+    if (z < .06) return;
+    const r0 = Math.max(0, Math.floor(yv0 / (1.5 * secR)) - 1), r1 = Math.min(secNR - 1, Math.ceil(yv1 / (1.5 * secR)) + 1);
+    const c0 = Math.floor(x0 / secHW) - 1, c1 = Math.ceil(x1 / secHW) + 1, cur = secAt(player.x, player.y);
+    const hexPath = (cx, cy, k) => { ctx.beginPath(); for (let j = 0; j < 6; j++) { const a = Math.PI / 6 + j * Math.PI / 3, px = cx + Math.cos(a) * secR * k, py = cy + Math.sin(a) * secR * k; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); };
+    for (let row = r0; row <= r1; row++) for (let uc = c0; uc <= c1; uc++) {
+      const col = ((uc % secNC) + secNC) % secNC, sc = row * secNC + col;
+      const cx = secHW * (uc + .5 * (row & 1)), cy = secR * 1.5 * row;
+      if (!secTot[sc]) continue;
+      if (secDone[sc]) {
+        const fl = secFlash && secFlash.sc === sc ? Math.max(0, 1 - (tGlobal - secFlash.t) / 2) : 0;
+        hexPath(cx, cy, .985); ctx.fillStyle = `rgba(120,220,255,${.05 + fl * .25})`; ctx.fill();
+        ctx.strokeStyle = `rgba(120,220,255,${.35 + fl * .6})`; ctx.lineWidth = (2 + fl * 6) / Math.max(z, .3); ctx.stroke();
+      } else {
+        hexPath(cx, cy, 1); ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2 / Math.max(z, .3); ctx.stroke();
+      }
+    }
+    // aktueller Sektor: goldener Rand und Prozent in der Mitte
+    if (!secDone[cur] && secTot[cur]) {
+      const row = Math.floor(cur / secNC), col = cur % secNC;
+      let cx = secHW * (col + .5 * (row & 1)); cx = player.x + wd(cx - player.x); const cy = secR * 1.5 * row;
+      hexPath(cx, cy, .985); ctx.setLineDash([18, 12]); ctx.lineDashOffset = -tGlobal * 30;
+      ctx.strokeStyle = 'rgba(255,211,107,.55)'; ctx.lineWidth = 3 / Math.max(z, .3); ctx.stroke(); ctx.setLineDash([]);
+      if (z > .15) {
+        const pc = Math.min(99, Math.floor((1 - secLeft[cur] / secTot[cur]) / (1 - SEC_FILL) * 100));
+        ctx.font = `bold ${Math.round(22 / Math.max(z, .5))}px system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 4 / Math.max(z, .5); ctx.strokeStyle = 'rgba(0,0,0,.5)';
+        ctx.fillStyle = 'rgba(255,211,107,.8)'; uText('⬢ ' + pc + ' %', cx, cy + 8, true);
+      }
+    }
+  }
   let fxDt = 0;
   function drawFlatView() {
     const z = zoom;
@@ -2159,6 +2244,7 @@
       }
     }
     drawTracks(z);
+    drawSectors(z, x0, x1, yv0, yv1);
 
     // Station (nächste Kopie rundherum)
     const sx = player.x + wd(station.x - player.x), sy = station.y;
