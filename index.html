@@ -641,7 +641,7 @@
     { const had = o && o.sec && unpackBits(o.sec, secDone); recountSectors(!had); }
     restoreBuildings(o ? o.buildings : [], false);
     player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + BASE_R + 50; flip = o && o.flip ? 1 : 0;
-    { const e = o && o.econ;
+    if (!o || o.econ) { const e = o && o.econ; // ältere Zwischenstände ohne eigenes Geld behalten das jetzige
       money = e ? +e.money || 0 : 0; tank = e ? e.tank | 0 : 0;
       toolLvl = e ? e.toolLvl | 0 : 0; tankLvl = e ? e.tankLvl | 0 : 0; speedLvl = e ? e.speedLvl | 0 : 0; widthLvl = e ? e.widthLvl | 0 : 0;
       owned = e && e.owned ? e.owned : {}; vehId = e && e.vehId && owned[e.vehId] ? e.vehId : null;
