@@ -37,6 +37,8 @@
   .item button:disabled { background: #3a4060; color: #8890aa; }
   .item button.owned { background: #2f7a4a; color: #d9ffe6; }
   body.embedded #hud { padding-right: 64px; }
+  #countdown { position: fixed; left: 0; right: 0; top: 30%; text-align: center; z-index: 35; font: 900 110px system-ui; color: #fff; text-shadow: 0 0 30px rgba(255,180,80,.8), 0 4px 0 rgba(0,0,0,.4); pointer-events: none; display: none; }
+  @keyframes cdPop { 0% { transform: scale(1.8); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { transform: scale(.9); opacity: .85; } }
   #travelFx { position: fixed; inset: 0; z-index: 40; background: #03040a; color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 22px; font-weight: 800; opacity: 0; transition: opacity .5s; }
   #msg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; width: max-content; max-width: 86vw; text-align: center; }
   #money.up { color: #ffd36b; }
@@ -56,6 +58,7 @@
 <div class="pill" id="power"></div>
 <div id="msg"></div>
 <div id="travelFx"></div>
+<div id="countdown"></div>
 <div id="zoomBox">
   <button id="zIn" type="button" aria-label="Reinzoomen">＋</button>
   <button id="zOut" type="button" aria-label="Rauszoomen">－</button>
@@ -658,7 +661,46 @@
     shopOpen = false; shopEl.style.display = 'none';
     save();
   }
-  function flyTo(id) {
+  // ---------- Raketenstart vom Startplatz: Countdown, Zündung, Abheben ----------
+  let launch = null;
+  const liftH = () => !launch || launch.t < 5 ? 0 : 60 * Math.pow(launch.t - 5, 2) + 25 * (launch.t - 5);
+  function startLaunch(id) {
+    shopOpen = false; shopEl.style.display = 'none'; shopBtn.style.display = 'none';
+    placing = null; placeBar.style.display = 'none';
+    launch = { id, t: 0, shown: -1 };
+    player.x = padX(); player.y = padY() - 60; tracks.length = 0; lastTrack = null;
+    zoomT = Math.max(.35, Math.min(zoomT, .6));
+    say('🚀 Alle an Bord – Startsequenz läuft!', 3);
+  }
+  function runLaunch(dt) {
+    const L = launch; L.t += dt;
+    const cd = document.getElementById('countdown');
+    const step = L.t < 5 ? 5 - Math.floor(L.t) : L.t < 6.2 ? 0 : -1;
+    if (step !== L.shown) {
+      L.shown = step;
+      if (step > 0) { cd.textContent = step; cd.style.color = '#fff'; } else if (step === 0) { cd.textContent = 'LIFTOFF!'; cd.style.color = '#ffd36b'; } else cd.textContent = '';
+      cd.style.display = step >= 0 ? 'block' : 'none';
+      cd.style.animation = 'none'; void cd.offsetWidth; cd.style.animation = 'cdPop .9s ease-out';
+    }
+    // Rauch und Funken ab der Zündung
+    const x = padX(), y = padY() - liftH() * (flip ? -1 : 1);
+    if (L.t > 3 && !L.gone) {
+      const k = Math.min(1, (L.t - 3) / 2);
+      for (let j = 0; j < (L.t > 5 ? 6 : 3); j++) {
+        const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 160 * k;
+        spawn(padX() + Math.cos(a) * 20, padY() + 10 + Math.sin(a) * 10, Math.cos(a) * sp, Math.sin(a) * sp * .6, 1.6 + Math.random(), '200,195,190', 14 + Math.random() * 18 * k, 'puff');
+      }
+      if (L.t > 5) for (let j = 0; j < 3; j++) spawn(x + (Math.random() - .5) * 20, y + 20, (Math.random() - .5) * 60, 80 + Math.random() * 80, .5, '255,170,60', 4 + Math.random() * 4, 'spark');
+    }
+    // Kamera folgt der Rakete nach oben, Bild wackelt
+    if (L.t > 5 && !L.gone) player.y = padY() - 60 - liftH() * (flip ? -1 : 1) * .85;
+    const shake = L.t > 3.5 && L.t < 9 ? (L.t < 5 ? (L.t - 3.5) * 2 : 3) : 0;
+    cv.style.transform = shake ? `translate(${(Math.random() - .5) * shake}px,${(Math.random() - .5) * shake}px)` : '';
+    if (L.t > 8.2 && !L.gone) { L.gone = true; flyTo(L.id, true); }
+    if (L.t > 10.5) { launch = null; cv.style.transform = ''; cd.style.display = 'none'; }
+  }
+  function flyTo(id, fromLaunch) {
+    if (!fromLaunch && planet === 'moon' && partsBuilt() >= 6 && !launch) { startLaunch(id); return; }
     const ov = document.getElementById('travelFx'), Q = PLANETS[id];
     ov.innerHTML = '<div style="font-size:64px">🚀</div><div>Flug zum ' + (id === 'earth' ? 'Planeten Erde' : Q.name) + ' …</div>';
     ov.style.display = 'flex'; requestAnimationFrame(() => ov.style.opacity = 1);
@@ -1933,12 +1975,13 @@
     zoom = Math.exp(Math.log(zoom) + (Math.log(zoomT) - Math.log(zoom)) * Math.min(1, dt * 8));
 
     let mx = 0, my = 0;
-    if (joy.active) {
+    if (launch) runLaunch(dt);
+    if (!launch && joy.active) {
       const len = Math.hypot(joy.dx, joy.dy);
       if (len > 6) { const k = Math.min(1, len / 60); mx = joy.dx / len * k; my = joy.dy / len * k; }
     }
-    if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1;
-    if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
+    if (!launch) { if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1;
+      if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1; }
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     moving += ((ml > 0.05 ? 1 : 0) - moving) * Math.min(1, dt * 8);
     walk += ml * player.speed * dt;
@@ -1966,7 +2009,7 @@
       laps++; say(P.icon + ' Einmal um ' + P.around + '! (' + laps + '×)', 3);
     }
 
-    suck(); pickTrash(); sell(dt); checkParts();
+    if (!launch) { suck(); pickTrash(); sell(dt); checkParts(); }
     checkDone(); updatePlacing(); interactBuildings(dt); runPower(dt); runRobots(dt); runDrones(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
@@ -2329,7 +2372,13 @@
     ctx.lineWidth = 2; for (let k = 0; k < 12; k++) { ctx.beginPath(); ctx.moveTo(tx, y - k * 20 * sg); ctx.lineTo(tx + 20, y - (k + 1) * 20 * sg); ctx.stroke(); }
     ctx.strokeStyle = '#8a8f9c'; ctx.lineWidth = 3; for (const hy of [70, 150, 215]) { ctx.beginPath(); ctx.moveTo(tx, y - hy * sg); ctx.lineTo(x + 16, y - hy * sg); ctx.stroke(); }
     // Rakete: fertige Teile echt, fehlende als blaues Hologramm
-    const B = y; // Unterkante
+    const B = y - liftH() * sg; // Unterkante (beim Start hebt sie ab)
+    if (launch && launch.t > 4) { // Triebwerksflamme
+      const fl = Math.min(1, (launch.t - 4) / 1), len = (40 + Math.sin(t * 40) * 8 + (launch.t > 5 ? 50 : 0)) * fl;
+      const g = ctx.createLinearGradient(x, B, x, B + len * sg); g.addColorStop(0, 'rgba(255,250,210,.95)'); g.addColorStop(.35, 'rgba(255,170,60,.9)'); g.addColorStop(1, 'rgba(255,80,20,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 16, B); ctx.lineTo(x + 16, B); ctx.lineTo(x + 5, B + len * sg); ctx.lineTo(x - 5, B + len * sg); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(255,200,120,${.35 * fl})`; ctx.beginPath(); ctx.arc(x, y, 60 + Math.sin(t * 30) * 6, 0, 7); ctx.fill();
+    }
     const holo = (k, draw) => {
       const ok = parts[k] === 2;
       ctx.save();
@@ -2523,12 +2572,12 @@
 
     // Saugradius
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5 / Math.max(z, .2);
-    ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke();
+    if (!launch) { ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke(); }
 
     // Spieler (bei weitem Zoom etwas größer, damit man ihn findet)
     const ps = Math.max(1, 0.5 / z);
     ctx.save(); ctx.translate(player.x, player.y); ctx.scale(ps, ps); ctx.rotate(player.angle + Math.PI / 2);
-    if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
+    if (launch) {} else if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
     ctx.restore();
     drawShip();
 
