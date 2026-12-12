@@ -578,7 +578,16 @@
       desc: 'Hier gibt es Fahrzeuge. Reinfahren öffnet die Garage.' },
     band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
       desc: 'Läuft in Fahrtrichtung, zieht aus Lager/Maschine dahinter.' },
+    splitter: { name: 'Splitter', icon: '🔀', cost: 120, w: 1, h: 1,
+      desc: 'Verteilt alles abwechselnd nach vorne, links und rechts – auf jedes Band, das dort angeschlossen ist.' },
+    verbinder: { name: 'Zusammenführer', icon: '🔗', cost: 80, w: 1, h: 1,
+      desc: 'Führt Bänder von hinten, links und rechts zu einem zusammen. Ausgang vorne (Pfeil).' },
+    sortierer: { name: 'Sortierer', icon: '🔍', cost: 250, w: 1, h: 1,
+      desc: 'Eine gewählte Sache fährt geradeaus weiter, alles andere geht nach links oder rechts.' },
   };
+  const NODE = { splitter: 1, verbinder: 1, sortierer: 1 }; // Band-Bauteile: 1 Feld, eine Richtung, ein Teil gleichzeitig
+  const isFlow = t => t === 'band' || !!NODE[t];
+  const NODE_SPEED = 6; // so schnell rutscht ein Teil durch Splitter & Co.
   let buildings = [];
   // Herstellung: Mondstaub → Mondsand (Mühle) → Mondziegel (Presse)
   const ITEMS = {
@@ -600,6 +609,9 @@
   const carryCap = () => Math.max(10, Math.ceil(tankMax / 10));
   const carryN = () => PRODUCTS.reduce((a, k) => a + (carry[k] || 0), 0) + (carry.trash || 0);
   const newSt = () => { const st = { dust: 0, prog: 0, e: 0 }; for (const k of PRODUCTS) st[k] = 0; return st; };
+  const planetItems = () => planet === 'mars' ? ['dust', 'ore', 'steel', 'water', 'co2', 'fuel'] : ['dust', 'sand', 'brick', 'glass'];
+  const nextFilter = f => { const l = planetItems(), i = l.indexOf(f); return l[(i + 1) % l.length]; };
+  const filterOf = b => planetItems().includes(b.f) ? b.f : planetItems()[0];
   const ins = T => T.input2 ? [T.input, T.input2] : T.input ? [T.input] : []; // was eine Maschine annimmt
   const isMachine = T => !!(T.input || T.gen);
   // ---------- MK-Stufen (MK1 bis MK5) ----------
@@ -633,7 +645,7 @@
     if (ROCKET_PLANETS[planet] && Math.hypot(wd((gx + T.w / 2) * BG - padX()), (gy + T.h / 2) * BG - padY()) < 150) return 'Hier ist der Raketen-Startplatz';
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
     const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
-    const near = t === 'band' ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
+    const near = isFlow(t) ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
     if (Math.hypot(wd(cx - station.x), cy - station.y) < near) return 'Zu nah an der Station';
     for (let y = gy * BG / CELL; y < (gy + T.h) * BG / CELL; y++)
       for (let x = gx * BG / CELL; x < (gx + T.w) * BG / CELL; x++)
@@ -657,11 +669,12 @@
   function startPlacing(t) {
     placing = { t, auto: false };
     buildPanel.style.display = 'none'; placeBar.style.display = 'block';
-    autoBtn.style.display = t === 'band' ? 'block' : 'none';
+    autoBtn.style.display = t === 'band' || t === 'sortierer' ? 'block' : 'none';
     autoBtn.textContent = '🔁 Beim Fahren automatisch verlegen: AUS';
+    if (t === 'sortierer') { placing.f = planetItems()[planetItems().length - 1]; autoBtn.textContent = '🔍 Lässt geradeaus durch: ' + ITEMS[placing.f].icon + ' ' + ITEMS[placing.f].name + ' (tippen zum Wechseln)'; }
     noBtn.textContent = t === 'band' || t === '_del' || t === '_up' ? '✕ Fertig' : '✕ Abbrechen';
     okBtn.textContent = t === '_del' ? '🗑️ Abreißen' : t === '_up' ? '⬆️ Verbessern' : '✓ Hier bauen';
-    say(t === '_up' ? 'Fahr auf das, was besser werden soll' : t === '_del' ? 'Fahr auf das, was weg soll' : t === 'band' ? 'Das Band läuft in Fahrtrichtung' : 'Fahr dorthin, wo es stehen soll', 2.5);
+    say(t === '_up' ? 'Fahr auf das, was besser werden soll' : t === '_del' ? 'Fahr auf das, was weg soll' : t === 'band' ? 'Das Band läuft in Fahrtrichtung' : NODE[t] ? 'Der Ausgang zeigt in Fahrtrichtung' : 'Fahr dorthin, wo es stehen soll', 2.5);
   }
   function renderBuild() {
     document.getElementById('buildMoney').textContent = '🌙 ' + fmtN(money);
@@ -833,6 +846,7 @@
   noBtn.onclick = stopPlacing;
   autoBtn.onclick = () => {
     if (!placing) return;
+    if (placing.t === 'sortierer') { placing.f = nextFilter(placing.f); autoBtn.textContent = '🔍 Lässt geradeaus durch: ' + ITEMS[placing.f].icon + ' ' + ITEMS[placing.f].name + ' (tippen zum Wechseln)'; return; }
     placing.auto = !placing.auto; placing.prev = null; placing.lastKey = null;
     autoBtn.textContent = '🔁 Beim Fahren automatisch verlegen: ' + (placing.auto ? 'AN' : 'AUS');
   };
@@ -840,7 +854,7 @@
     const T = BTYPES[placing.t];
     money -= T.cost;
     const b = { t: placing.t, gx: placing.gx, gy: placing.gy, st: newSt() };
-    if (placing.t === 'band') { b.dir = placing.dir; b.it = null; }
+    if (isFlow(placing.t)) { b.dir = placing.dir; b.it = null; } if (placing.t === 'sortierer') b.f = placing.f;
     b.born = tGlobal; buildings.push(b); rebuildOcc(); return b;
   }
   okBtn.onclick = () => {
@@ -853,6 +867,10 @@
       say('🗑️ ' + T.name + ' abgerissen (+' + fmtN(back) + ' 🌙)', 2);
       if (!buildings.length) stopPlacing();
       save(); return;
+    }
+    if (placing.t === '_up' && placing.target && placing.target.t === 'sortierer') {
+      const b = placing.target; b.f = nextFilter(filterOf(b));
+      say('🔍 Sortierer lässt jetzt ' + ITEMS[b.f].icon + ' ' + ITEMS[b.f].name + ' durch', 1.8); save(); return;
     }
     if (placing.t === '_up') {
       const list = placing.list, b = placing.target, T = BTYPES[b.t];
@@ -877,6 +895,7 @@
       const b = bAt(Math.floor(player.x / BG), Math.floor(player.y / BG));
       placing.target = b; placing.list = null;
       if (!b) { placing.why = 'Hier steht nichts'; t = '❌ Fahr auf ein Gebäude oder Band'; }
+      else if (b.t === 'sortierer') { placing.why = null; placing.sort = true; t = '🔍 Sortierer lässt durch: ' + ITEMS[filterOf(b)].icon + ' ' + ITEMS[filterOf(b)].name + ' · Tippe ⬆️ zum Wechseln'; }
       else if (!UPGRADABLE[b.t]) { placing.why = 'geht nicht'; t = '❌ ' + BTYPES[b.t].icon + ' ' + BTYPES[b.t].name + ' hat keine Stufen'; }
       else if (mkOf(b) >= MK_MAX) { placing.why = 'max'; t = '⭐ ' + BTYPES[b.t].icon + ' ' + BTYPES[b.t].name + ' ist schon MK' + MK_MAX + ' (höchste Stufe)'; }
       else {
@@ -894,7 +913,7 @@
       t = b ? '🗑️ ' + BTYPES[b.t].icon + ' ' + BTYPES[b.t].name + (UPGRADABLE[b.t] ? ' MK' + mkOf(b) : '') + ' abreißen (+' + fmtN(Math.floor(invested(b) / 2)) + ' 🌙)' : '❌ Fahr auf ein Gebäude oder Band';
     } else {
       const T = BTYPES[placing.t];
-      if (placing.t === 'band') {
+      if (isFlow(placing.t)) {
         placing.gx = gwrap(Math.floor(player.x / BG)); placing.gy = Math.floor(player.y / BG); placing.dir = headingDir();
       } else {
         placing.gx = gwrap(Math.round(player.x / BG - T.w / 2)); placing.gy = Math.round(player.y / BG - T.h / 2);
@@ -923,7 +942,7 @@
   function interactBuildings(dt) {
     if (placing) return;
     for (const b of buildings) {
-      if (b.t === 'band' || b.t === 'garage' || !inBuilding(b, player.x, player.y)) continue;
+      if (isFlow(b.t) || b.t === 'garage' || !inBuilding(b, player.x, player.y)) continue;
       const T = BTYPES[b.t], st = b.st;
       if (b.t === 'robo') { // gesammelten Roboter-Staub in den eigenen Tank nehmen
         const n = Math.min(st.dust, tankMax - tank);
@@ -957,13 +976,13 @@
     }
   }
   // ---------- Strom: Solarfelder machen tagsüber Strom, Akkus speichern ihn, Maschinen und Bänder verbrauchen ihn ----------
-  const PWR = { muehle: 2, presse: 3, ofen: 4, magnet: 2, hochofen: 4, eisbohrer: 3, co2sammler: 2, sabatier: 5, robo: 1, drohne: 3, band: .15 }; // ⚡ pro Sekunde beim Arbeiten
+  const PWR = { muehle: 2, presse: 3, ofen: 4, magnet: 2, hochofen: 4, eisbohrer: 3, co2sammler: 2, sabatier: 5, robo: 1, drohne: 3, band: .15, splitter: .2, verbinder: .2, sortierer: .3 }; // ⚡ pro Sekunde beim Arbeiten
   const solarOut = b => BTYPES.solar.power * capF(b), akkuCap = b => BTYPES.akku.store * capF(b);
   function lightAt(b) { // 0 = Nacht, 1 = voller Tag – am Ort des Gebäudes
     const T = BTYPES[b.t], lon = (b.gx + T.w / 2) * BG / WX * Math.PI * 2, lat = (0.5 - (b.gy + T.h / 2) * BG / WY) * Math.PI;
     return Math.max(0, Math.min(1, (Math.cos(lon - sunLon) * Math.cos(lat) + 0.25) / 0.45));
   }
-  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; if (b.t === 'robo') return !!(b.rob && b.rob.busy); if (b.t === 'drohne') return !!(b.drones && b.drones.some(q => q.busy)); return b.t === 'band' ? !!b.it : st.prog > 0 || (isMachine(T) && canStart(b)); };
+  const wantsRun = b => { const T = BTYPES[b.t], st = b.st; if (b.t === 'robo') return !!(b.rob && b.rob.busy); if (b.t === 'drohne') return !!(b.drones && b.drones.some(q => q.busy)); return isFlow(b.t) ? !!b.it : st.prog > 0 || (isMachine(T) && canStart(b)); };
   function canStart(b) {
     const T = BTYPES[b.t], st = b.st;
     if (st[T.output] >= outCap(b)) return false;
@@ -1157,13 +1176,13 @@
   const amt = k => k === 'dust' ? PACK : 1; // ein Staubsack = 10 Staub, Sand und Ziegel einzeln
   function accepts(b, k) {
     const T = BTYPES[b.t], st = b.st;
-    if (b.t === 'band') return !b.it;
+    if (isFlow(b.t)) return !b.it;
     if (b.t === 'lager') return k === 'dust' ? st.dust + PACK <= cap(b) : st[k] < itemMax(b);
     if (T.input) return ins(T).includes(k) && st[k] + amt(k) <= inCap(b);
     return false;
   }
   function insert(b, k) {
-    if (b.t === 'band') { b.it = { k, p: 0 }; return; }
+    if (isFlow(b.t)) { b.it = { k, p: 0 }; return; }
     b.st[k] += amt(k);
   }
   // Was braucht das Ende dieser Bandstrecke? (Mühle nur Staub, Presse nur Sand, sonst alles)
@@ -1188,7 +1207,37 @@
     return null;
   }
   let beltMoney = 0, beltMsgT = 0, basePop = 0, basePopT = 0;
+  const nearBase = (tx, ty) => Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < BASE_R + 45;
+  // Wohin kann ein Teil aus diesem Bauteil in Richtung d? (nicht zurück in ein Band, das hereinläuft)
+  function outTarget(b, d) {
+    const tx = b.gx + DX[d], ty = b.gy + DY[d], tgt = bAt(tx, ty);
+    if (!tgt) return nearBase(tx, ty) ? 'base' : null;
+    if (tgt === b) return null;
+    if (isFlow(tgt.t) && bAt(tgt.gx + DX[tgt.dir], tgt.gy + DY[tgt.dir]) === b) return null;
+    return tgt;
+  }
+  function sellItem(k) { const v = ITEMS[k].price * P.mul; money += v; beltMoney += v; basePop += v; }
+  // Splitter, Zusammenführer und Sortierer: das Teil rutscht durch die Mitte und wird dann weitergegeben
+  function runNode(b, dt) {
+    b.it.p = Math.min(1, b.it.p + dt * NODE_SPEED * pw.f);
+    if (b.it.p < 1) return;
+    const k = b.it.k, F = b.dir, R = (b.dir + 1) % 4, L = (b.dir + 3) % 4;
+    let dirs;
+    if (b.t === 'verbinder') dirs = [F];
+    else if (b.t === 'sortierer') dirs = k === filterOf(b) ? [F] : [R, L];
+    else dirs = [F, R, L];
+    const live = dirs.map(d => [d, outTarget(b, d)]).filter(x => x[1]);
+    if (!live.length) return;
+    const n = live.length, start = (b.rr | 0) % n;
+    for (let i = 0; i < n; i++) {
+      const [, tgt] = live[(start + i) % n];
+      if (tgt === 'base') { sellItem(k); b.it = null; }
+      else if (accepts(tgt, k)) { insert(tgt, k); b.it = null; }
+      if (!b.it) { b.rr = start + i + 1; return; }
+    }
+  }
   function runBelts(dt) {
+    for (const b of buildings) if (NODE[b.t] && b.it) runNode(b, dt);
     for (const b of buildings) {
       if (b.t !== 'band') continue;
       if (!b.it) {
@@ -1201,9 +1250,7 @@
       const tx = b.gx + DX[b.dir], ty = b.gy + DY[b.dir];
       const tgt = bAt(tx, ty);
       if (tgt) { if (tgt !== b && accepts(tgt, b.it.k)) { insert(tgt, b.it.k); b.it = null; } }
-      else if (Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < BASE_R + 45) {
-        const v = ITEMS[b.it.k].price * P.mul; money += v; beltMoney += v; basePop += v; b.it = null;
-      }
+      else if (nearBase(tx, ty)) { sellItem(b.it.k); b.it = null; }
     }
     basePopT -= dt;
     if (basePop > 0 && basePopT <= 0) { popMoney(station.x + (Math.random() - .5) * 60, station.y - 40, basePop); basePop = 0; basePopT = .7; }
@@ -1243,40 +1290,42 @@
     const off = pw.f < .05 ? 0 : (tGlobal * bSpeed(b) * 64) % 32;
     for (let k = -1; k < 3; k++) { const cx = -32 + off + k * 32; ctx.beginPath(); ctx.moveTo(cx - 6, -12); ctx.lineTo(cx + 4, 0); ctx.lineTo(cx - 6, 12); ctx.stroke(); }
     ctx.restore();
-    if (b.it) {
-      const ix = (b.it.p - 0.5) * 64;
+    if (b.it) drawItem(b.it.k, (b.it.p - 0.5) * 64);
+    ctx.restore(); ctx.restore();
+  }
+  function drawItem(k, ix) {
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(ix + 3, 5, 13, 7, 0, 0, 7); ctx.fill();
-      if (b.it.k === 'dust') {
+      if (k === 'dust') {
         ctx.fillStyle = '#8f877c'; ctx.strokeStyle = '#4a443c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ix, 0, 12, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#4a443c'; ctx.fillRect(ix - 3, -14, 6, 5);
-      } else if (b.it.k === 'sand') {
+      } else if (k === 'sand') {
         ctx.fillStyle = '#d9b866'; ctx.strokeStyle = '#8a6d2c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(ix, 2, 13, 9, 0, Math.PI, 0); ctx.lineTo(ix + 13, 6); ctx.lineTo(ix - 13, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f0d48a'; ctx.fillRect(ix - 4, -4, 3, 3); ctx.fillRect(ix + 3, -1, 3, 3);
-      } else if (b.it.k === 'ore') { // rostrote Erzbrocken
+      } else if (k === 'ore') { // rostrote Erzbrocken
         ctx.fillStyle = '#9c3f24'; ctx.strokeStyle = '#4a1a0c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(ix - 12, 4); ctx.lineTo(ix - 6, -9); ctx.lineTo(ix + 7, -10); ctx.lineTo(ix + 12, 2); ctx.lineTo(ix + 4, 10); ctx.lineTo(ix - 8, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#c96a44'; ctx.beginPath(); ctx.arc(ix - 2, -3, 3, 0, 7); ctx.arc(ix + 5, 3, 2, 0, 7); ctx.fill();
-      } else if (b.it.k === 'steel') { // glänzender Stahlträger
+      } else if (k === 'steel') { // glänzender Stahlträger
         const g = ctx.createLinearGradient(0, -8, 0, 8); g.addColorStop(0, '#e8ecf2'); g.addColorStop(.5, '#9aa3b0'); g.addColorStop(1, '#5d6573');
         ctx.fillStyle = g; ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.rect(ix - 14, -8, 28, 4); ctx.rect(ix - 3, -4, 6, 8); ctx.rect(ix - 14, 4, 28, 4); ctx.fill(); ctx.stroke();
-      } else if (b.it.k === 'water') { // Wasserkanister
+      } else if (k === 'water') { // Wasserkanister
         ctx.fillStyle = '#3d8fd6'; ctx.strokeStyle = '#1a4470'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(ix - 10, -11, 20, 22, 5); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.moveTo(ix, -6); ctx.quadraticCurveTo(ix + 6, 2, ix, 5); ctx.quadraticCurveTo(ix - 6, 2, ix, -6); ctx.fill();
-      } else if (b.it.k === 'co2') { // Gasflasche, grau
+      } else if (k === 'co2') { // Gasflasche, grau
         ctx.fillStyle = '#9aa0ab'; ctx.strokeStyle = '#3d424c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(ix - 13, -7, 26, 14, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#3d424c'; ctx.fillRect(ix + 12, -3, 4, 6);
         ctx.fillStyle = '#fff'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('CO₂', ix - 1, 3);
-      } else if (b.it.k === 'fuel') { // roter Treibstoff-Kanister
+      } else if (k === 'fuel') { // roter Treibstoff-Kanister
         ctx.fillStyle = '#d23a2a'; ctx.strokeStyle = '#5e1410'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(ix - 11, -11, 22, 22, 3); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffcc33'; ctx.fillRect(ix - 7, -3, 14, 6);
         ctx.fillStyle = '#5e1410'; ctx.fillRect(ix + 4, -15, 5, 5);
-      } else if (b.it.k === 'glass') {
+      } else if (k === 'glass') {
         ctx.fillStyle = 'rgba(140,210,255,.85)'; ctx.strokeStyle = '#2d6a99'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(ix - 12, -10, 24, 20, 3); ctx.fill(); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
@@ -1287,8 +1336,36 @@
         ctx.strokeStyle = 'rgba(255,220,200,.5)'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(ix - 13, 0); ctx.lineTo(ix + 13, 0); ctx.moveTo(ix - 3, -8); ctx.lineTo(ix - 3, 0); ctx.moveTo(ix + 5, 0); ctx.lineTo(ix + 5, 8); ctx.stroke();
       }
+      }
+  // Splitter / Zusammenführer / Sortierer: flache Weiche auf Stelzen wie ein Band
+  function drawNode(b, x, y) {
+    const sg = flip ? -1 : 1, wy = sg > 0 ? y + BG - BH - 1 : y + 1;
+    ctx.fillStyle = '#20242f'; ctx.fillRect(x + 8, wy, 6, BH); ctx.fillRect(x + BG - 14, wy, 6, BH);
+    ctx.save(); ctx.translate(0, -BH * sg);
+    ctx.save(); ctx.translate(x + BG / 2, y + BG / 2); ctx.rotate(b.dir * Math.PI / 2);
+    const col = b.t === 'splitter' ? '#3fb6ff' : b.t === 'verbinder' ? '#5be38a' : '#ffb347';
+    ctx.fillStyle = '#2b3242'; ctx.strokeStyle = '#1a1e28'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(-30, -30, 60, 60, 9); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-26, -26, 52, 52, 7); ctx.stroke();
+    const on = pw.f > .05, ph = on ? (tGlobal * 2) % 1 : .5;
+    const arrow = (a, rev, dim) => { // Pfeil vom Mitte nach außen (rev: von außen zur Mitte)
+      ctx.save(); ctx.rotate(a); ctx.globalAlpha = dim ? .35 : .95;
+      ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      const p0 = rev ? 26 : 8, p1 = rev ? 10 : 24, m = p0 + (p1 - p0) * ph;
+      ctx.beginPath(); ctx.moveTo(p0, 0); ctx.lineTo(p1, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(m - 5 * Math.sign(p1 - p0), -5); ctx.lineTo(m, 0); ctx.lineTo(m - 5 * Math.sign(p1 - p0), 5); ctx.stroke();
+      ctx.restore(); };
+    if (b.t === 'splitter') { arrow(0); arrow(Math.PI / 2); arrow(-Math.PI / 2); arrow(Math.PI, true, true); }
+    else if (b.t === 'verbinder') { arrow(0); arrow(Math.PI / 2, true, true); arrow(-Math.PI / 2, true, true); arrow(Math.PI, true, true); }
+    else { arrow(0); arrow(Math.PI / 2, false, true); arrow(-Math.PI / 2, false, true); arrow(Math.PI, true, true); }
+    ctx.fillStyle = '#1a1e28'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill();
+    if (b.it) drawItem(b.it.k, 0);
+    ctx.restore();
+    if (b.t === 'sortierer') { // gewählte Sache als Schild
+      const f = filterOf(b), lx = x + BG / 2, ly = y + BG / 2;
+      if (!b.it) { ctx.font = '20px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText(ITEMS[f].icon, lx, ly); ctx.textBaseline = 'alphabetic'; }
     }
-    ctx.restore(); ctx.restore();
+    ctx.restore();
   }
   // ---------- 3D-Look für Gebäude: Schatten, Vorderwand, erhöhtes Dach ----------
   const HGT = { eisbohrer: 30, co2sammler: 22, sabatier: 30, magnet: 26, hochofen: 34, drohne: 16, robo: 14, lager: 22, garage: 30, muehle: 26, presse: 32, ofen: 28, solar: 12, akku: 20 };
@@ -1346,11 +1423,11 @@
     ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.5; ctx.strokeRect(wx, wy, ww, H);
   }
   function drawBuildings(z) {
-    { const belts = buildings.filter(b => b.t === 'band').sort((a, c) => flip ? c.gy - a.gy : a.gy - c.gy);
+    { const belts = buildings.filter(b => isFlow(b.t)).sort((a, c) => flip ? c.gy - a.gy : a.gy - c.gy);
       for (const b of belts) drawBeltShadow(b, player.x + wd(b.gx * BG - player.x), b.gy * BG);
-      for (const b of belts) drawBelt(b, player.x + wd(b.gx * BG - player.x), b.gy * BG); }
+      for (const b of belts) (NODE[b.t] ? drawNode : drawBelt)(b, player.x + wd(b.gx * BG - player.x), b.gy * BG); }
     for (const b of buildings) {
-      if (b.t === 'band') continue;
+      if (isFlow(b.t)) continue;
       const T = BTYPES[b.t];
       const x = player.x + wd(b.gx * BG - player.x), w = T.w * BG, h = T.h * BG;
       let y = b.gy * BG;
@@ -1596,7 +1673,7 @@
     ctx.fillStyle = placing.why ? 'rgba(255,80,80,.35)' : 'rgba(80,230,120,.35)';
     ctx.strokeStyle = placing.why ? '#ff6b6b' : '#5be38a'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
     ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); ctx.setLineDash([]);
-    if (placing.t === 'band') {
+    if (isFlow(placing.t)) {
       ctx.save(); ctx.translate(x + BG / 2, y + BG / 2); ctx.rotate(placing.dir * Math.PI / 2);
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-10, -14); ctx.lineTo(-10, 14); ctx.fill(); ctx.restore();
     } else { ctx.font = '40px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText(T.icon, x + T.w * BG / 2, y + T.h * BG / 2); ctx.textBaseline = 'alphabetic'; }
@@ -1639,7 +1716,7 @@
       }));
     } catch (e) {}
   }
-  const serBuildings = () => buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it, mk: b.mk }));
+  const serBuildings = () => buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it, mk: b.mk, f: b.f }));
   function restoreBuildings(arr, old) {
     const kOf = k => old && k === 'stone' ? 'sand' : k;
     const res = !Array.isArray(arr) ? [] : arr.map(b => {
@@ -1648,13 +1725,13 @@
       const o = b.st || {};
       const st = newSt(); for (const k of PRODUCTS) st[k] = o[k] | 0; st.dust = o.dust | 0; st.sand += old ? o.stone | 0 : 0; st.prog = +o.prog || 0; st.e = Math.max(0, +o.e || 0);
       const k = b.it && kOf(b.it.k);
-      return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null, mk: Math.max(1, Math.min(MK_MAX, b.mk | 0)) };
+      return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null, mk: Math.max(1, Math.min(MK_MAX, b.mk | 0)), f: ITEMS[b.f] ? b.f : undefined };
     }).filter(Boolean);
     // Die Basis ist größer geworden: was jetzt darunter stünde, wird abgebaut und voll erstattet
     let back = 0, nBack = 0;
     const kept = res.filter(b => {
       const T = BTYPES[b.t], cx = b.gx * BG + T.w * BG / 2, cy = b.gy * BG + T.h * BG / 2;
-      const near = b.t === 'band' ? BASE_R - 20 : BASE_R + Math.max(T.w, T.h) * BG / 2 - 20;
+      const near = isFlow(b.t) ? BASE_R - 20 : BASE_R + Math.max(T.w, T.h) * BG / 2 - 20;
       const onPad = (!!ROCKET_PLANETS[planet] && Math.hypot(wd(cx - padX()), cy - padY()) < 150) || (T.planets && !T.planets.includes(planet));
       if (Math.hypot(wd(cx - station.x), cy - station.y) >= near && !onPad) return true;
       back += invested(b); nBack++; return false;
@@ -1662,7 +1739,7 @@
     if (nBack) { money += back; setTimeout(() => say('🏗️ ' + nBack + ' Gebäude passten hier nicht mehr hin und wurden abgebaut: +' + fmtN(back) + ' 🌙 erstattet', 5), 800); }
     buildings = kept; rebuildOcc();
     // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
-    for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
+    for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && !w.includes(b.it.k)) b.it = null; }
     return buildings;
   }
   let grewMsg = false, rocketFix = 0;
@@ -2003,7 +2080,7 @@
     const bx = player.x + wd(station.x - player.x);
     hole(bx, station.y, BASE_R * 1.9, .95);
     for (const b of buildings) {
-      if (b.t === 'band') continue;
+      if (isFlow(b.t)) continue;
       const T = BTYPES[b.t], x = player.x + wd(b.gx * BG + T.w * BG / 2 - player.x), y = b.gy * BG + T.h * BG / 2;
       if (Math.abs(x - player.x) > W / z || Math.abs(y - player.y) > H / z) continue;
       hole(x, y, 95, .55);
@@ -2033,7 +2110,7 @@
     for (const b of buildings) {
       const T = BTYPES[b.t], x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG, w = T.w * BG, h = T.h * BG;
       if (!vis(x + w / 2, y + h / 2)) continue;
-      if (b.t === 'band') { // Lämpchen am Geländer: grün wenn es läuft, rot ohne Strom
+      if (isFlow(b.t)) { // Lämpchen am Geländer: grün wenn es läuft, rot ohne Strom
         const on = pw.f > .05, cx = x + BG / 2, cy = y + BG / 2 - BH * sg;
         glow(cx, cy, 14, on ? '90,255,140' : '255,70,60', (on ? .5 : .7) * (.6 + .4 * Math.sin(t * 4 + b.gx + b.gy)));
         continue;
@@ -3028,7 +3105,7 @@
     ctx.save(); if (flip) { ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); } // nach Polfahrt mitgedreht
     ctx.drawImage(globe, cx - R, cy - R, R * 2, R * 2);
     // Gebäude als kleine Punkte
-    for (const bd of buildings) { if (bd.t === 'band') continue; const T = BTYPES[bd.t], q = onGlobe(bd.gx * BG + T.w * BG / 2, bd.gy * BG + T.h * BG / 2, R, cx, cy); if (q) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); } }
+    for (const bd of buildings) { if (isFlow(bd.t)) continue; const T = BTYPES[bd.t], q = onGlobe(bd.gx * BG + T.w * BG / 2, bd.gy * BG + T.h * BG / 2, R, cx, cy); if (q) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); } }
     // Station
     const st = onGlobe(station.x, station.y, R, cx, cy);
     if (st) {
