@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Farben gießen">
 <title>Farben gießen</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{height:100%;overflow:hidden;background:#0e0b34;color:#fff;overscroll-behavior:none;
@@ -431,7 +434,7 @@ function baueKarte(){
   let dek='';const r=rng(q*91+3);
   dek+=`<radialGradient id="kg${q}"><stop offset="0" stop-color="${f.b}" stop-opacity=".30"/><stop offset="1" stop-color="${f.b}" stop-opacity="0"/></radialGradient><radialGradient id="kp${q}" cx=".35" cy=".3"><stop offset="0" stop-color="${f.o}"/><stop offset=".5" stop-color="${f.b}"/><stop offset="1" stop-color="${f.d}"/></radialGradient>`;
   dek+=`<circle cx="${q%2?W*.85:W*.15}" cy="${H0*.5}" r="${W*.75}" fill="url(#kg${q})"/>`;
-  for(const l of[a+2,a+6]){const li=kx(l)>W/2,px=li?W*.13:W*.87,py=y(l),R=15+r()*12;dek+=`<g class="planet" opacity=".85"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#kp${q})"/>${r()<.6?`<ellipse cx="${px}" cy="${py}" rx="${R*1.750}" ry="${R*.4}" fill="none" stroke="${f.r}" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 ${px} ${py})"/>`:''}</g>`}
+  for(const l of[a+2,a+6]){const li=kx(l)>W/2,px=li?W*.13:W*.87,py=y(l),R=15+r()*12;dek+=`<g class="planet"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#kp${q})"/>${r()<.6?`<ellipse cx="${px}" cy="${py}" rx="${R*1.750}" ry="${R*.4}" fill="none" stroke="${f.r}" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 ${px} ${py})"/>`:''}</g>`}
   h+=`<div class="abschnitt" style="height:${H0}px;contain-intrinsic-size:auto ${H0}px"><svg>${dek}<g fill="none" stroke-linecap="round"><path d="${rohr}" stroke="#0a0630" stroke-opacity=".5" stroke-width="30" transform="translate(0 5)"/><path d="${rohr}" stroke="#8fc0fb" stroke-width="25"/><path d="${rohr}" stroke="#1d1759" stroke-width="20"/>${voll>=v0&&voll>1?`<path d="${weg(v0,voll)}" stroke="${f.b}" stroke-width="16"/><path d="${weg(v0,voll)}" stroke="${f.r}" stroke-opacity=".55" stroke-width="4" transform="translate(-4 0)"/>`:''}<path d="${rohr}" stroke="#fff" stroke-opacity=".28" stroke-width="2.500" transform="translate(-7 0)"/></g></svg>`;
   for(let l=a;l<=b;l++){const zu=l>offen,art=istRaetsel(l)?'q':istLang(l)?'l':'n',st=sterneL[l]||0;
    h+=`<button class="kn ${zu?'zu':l===offen?'jetzt':art}" data-l="${l}" ${zu?'aria-disabled="true"':''} aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${kx(l)}px;top:${y(l)}px">${l}${art==='q'?'<span class="art">?</span>':art==='l'?'<span class="art"><svg width="12" height="20" viewBox="0 0 12 20" fill="#259a35"><path d="M4 1h4v4c0 1 3 2 3 4v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9c0-2 3-3 3-4z"/></svg></span>':''}</button>`;
