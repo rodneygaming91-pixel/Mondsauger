@@ -175,6 +175,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 #shop>p{text-align:center;font-weight:700;font-size:15px;color:#c9c4f7;margin-bottom:16px}
 #reiter,#fwas{display:flex;gap:6px;max-width:440px;margin:0 auto 12px;padding:5px;border-radius:20px;background:#0a0630}
 #reiter button,#fwas button{flex:1 1 auto;padding:0 4px;height:46px;border-radius:15px;font-weight:900;font-size:14.500px;background:none;color:#a9a2e6}
+#reiter{gap:2px}#reiter button{font-size:13px;padding:0 2px}@media(max-width:350px){#reiter button{font-size:11px}}
 #reiter .an,#fwas .an{color:#fff;background:linear-gradient(#ffb63d,#f0801c);box-shadow:inset 0 2px 1px #ffffff88,0 3px 0 #a94c0b;text-shadow:0 1px 1px #0006}
 .schauFl #karte{display:none}.schauFl.karte #cv{display:block}
 #waren{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:440px;margin:0 auto}
@@ -254,7 +255,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  <button class="akt a3" id="extra"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h6M7 3v4c0 1-3 2-3 5v7a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-7c0-3-3-4-3-5V3M20 9v6M17 12h6"/></svg>Flasche</button>
  <button class="akt" id="tipp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500c0-2.500-3-3.800-3-8a6 6 0 0 1 12 0c0 4.200-3 5.500-3 8zM9.800 21h4.400"/></svg>Tipp<span id="tpreis"></span></button>
 </footer>
-<div id="shop"><div id="reiter"><button data-r="hg" class="an">Hintergrund</button><button data-r="fl">Flaschen</button><button data-r="ko">Korken</button><button data-r="ef">Effekte</button></div><p>Tippe auf ein Bild, um es groß anzusehen.</p><div id="waren"></div><button id="shopZu">Schließen</button></div>
+<div id="shop"><div id="reiter"><button data-r="hg" class="an">Hintergrund</button><button data-r="fl">Flaschen</button><button data-r="ko">Korken</button><button data-r="ef">Effekte</button><button data-r="gl">Farben</button></div><p>Tippe auf ein Bild, um es groß anzusehen.</p><div id="waren"></div><button id="shopZu">Schließen</button></div>
 <button id="zumTag"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/><path d="m12 12 .9 1.800 2 .3-1.450 1.400.35 2L12 16.600l-1.800.9.350-2L9.100 14.100l2-.3z" fill="#fff" stroke-width="1"/></svg>Duell</button>
 <button id="zurFam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500c0 3 1.500 5 4 5M17 5.500h3.500c0 3-1.500 5-4 5M12 14v3.500M8 20.500h8M9.500 20.500c0-2 1-3 2.500-3s2.500 1 2.500 3"/></svg>Familie</button>
 <div id="fam"><div>
@@ -531,7 +532,7 @@ const lohnFuer=l=>istTag(l)?30:istLang(l)||istLimit(l)||istBruch(l)?25:istRaetse
 let truhen=[],offen=1,sterneL={},versuche={},aufKarte=true;
 let muenzen=0,gezeigt=0,level=1,ton=true;
 
-function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_tagz',JSON.stringify(tagZ));localStorage.setItem('fg_tagg',tagG);localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0);localStorage.setItem('fg_musik',musik?1:0)}catch(e){}planeSicherung()}
+function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_gl',gl);localStorage.setItem('fg_glgekauft',JSON.stringify(glGekauft));localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_tagz',JSON.stringify(tagZ));localStorage.setItem('fg_tagg',tagG);localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0);localStorage.setItem('fg_musik',musik?1:0)}catch(e){}planeSicherung()}
 let F=[],start=[],deck=[],verlauf=[],wahl=-1,pours=[],teile=[],extra=1,fertig=false,zuege=0,zeit=0;
 function schichten(t,h=0){const r=[];for(let i=0;i<t.length;i++){const c=i<h?GEHEIM:t[i],l=r[r.length-1];if(l&&l.c===c&&c!==GEHEIM)l.v++;else r.push({c,v:1})}return r}
 function flasche(t,h=0,i=1){return{i,F:kap(i)===LCAP?LANG:KURZ,t:t.slice(),hid:h,vis:schichten(t,h),x:0,y:0,hx:0,hy:0,lift:0,shake:0,ph:0,pv:0,busy:false,cap:voll(t,i)?1:0,bub:[]}}
@@ -642,7 +643,7 @@ const SZENEN=[
   c.fillStyle='#35121f';for(const m of[0,1]){c.beginPath();c.moveTo(m?w:0,h*.75);c.quadraticCurveTo(m?w*.80:w*.24,h*.765,m?w*.86:w*.13,h*.90);c.lineTo(m?w:0,h*.92);c.fill()}
   huegel(c,w,h,h*.90,h*.014,6,2.200,'#4d1c26','#16070f');
   schein(c,w,h,X,h*.80,h*.20,'rgba(255,140,50,.16)')}}];
-let hg=0,gekauft=[0],probe=-1,fl=0,flGekauft=[0],probeFl=-1,ko=0,koGekauft=[0],ef=0,efGekauft=[0];
+let hg=0,gekauft=[0],probe=-1,fl=0,flGekauft=[0],probeFl=-1,ko=0,koGekauft=[0],ef=0,efGekauft=[0],gl=0,glGekauft=[0];
 function himmel(){const c=bg.getContext('2d'),z=SZENEN[probe>=0?probe:hg];c.setTransform(D,0,0,D,0,0);z.mal(c,W,H);
  $('app').style.setProperty('--kopf',z.kopf);$('app').classList.toggle('nacht',!z.preis);document.body.style.background=`rgb(${z.kopf})`;
  const r=rng(9);sterne=[];for(let i=0;i<16;i++)sterne.push({x:r()*W,y:r()*H*(SZENEN[hg].preis?.4:1),s:2.500+r()*4,p:r()*6.300,f:r()<.5?'#9d8bff':'#bfe0ff'})}
@@ -653,6 +654,14 @@ function funkeln(){if(SZENEN[hg].p==='blase'){for(const s of sterne){const v=14+
 function stern(x,y,s,f,a){g.globalAlpha=a;g.fillStyle=f;g.beginPath();for(let i=0;i<8;i++){const w=i*Math.PI/4,q=i%2?s*.28:s;g.lineTo(x+Math.sin(w)*q,y-Math.cos(w)*q)}g.fill();g.globalAlpha=1}
 
 /* ---------- Fluessigkeit ---------- */
+/* Glitzer: feste Punkte je Flasche, die langsam schweben und unterschiedlich aufblitzen. Nur unterhalb des Fluessigkeitsspiegels */
+const GLITZER=(()=>{const r=rng(77),o=[];for(let i=0;i<180;i++)o.push([(r()-.5)*2,r(),r()*6.283,.7+r()*1.600,r(),r()]);return o})();
+function malGlitzer(f,a,oben){const c=Math.cos(a),s=Math.sin(a),h=172+f.F.E,n=Math.round(46*h/172),v=(f.i*37)%60;
+ for(let k=0;k<n;k++){const q=GLITZER[v+k],lx=q[0]*(f.F.IW-3)+Math.sin(zeit*.5+q[2])*2.500,ly=-4-((q[1]*h+zeit*(1.500+q[4]*3))%h),x=lx*c-ly*s,y=lx*s+ly*c;if(y<oben+4)continue;
+  const b=Math.pow(.5+.5*Math.sin(zeit*q[3]*1.700+q[2]),3),rand=Math.min(1,(y-oben-4)/8);g.fillStyle=q[5]<.3?'#ffeb9a':'#fff';
+  if(b>.12){const z=(3+q[4]*5)*(.55+.45*b);g.globalAlpha=b*.95*rand;g.beginPath();for(let i=0;i<8;i++){const w=i*Math.PI/4,d=i%2?z*.22:z;g.lineTo(x+Math.sin(w)*d,y-Math.cos(w)*d)}g.fill()}
+  else{g.globalAlpha=.65*rand;g.fillRect(x-.9,y-.9,1.800,1.800)}}
+ g.globalAlpha=1}
 function malFluss(f,ang){
  let sum=0;for(const l of f.vis)sum+=l.v;if(sum<.01)return null;
  const P=drehe(ang+f.ph,f.F);let mx=0,lo=1e9,hi=-1e9;for(const p of P){mx=Math.max(mx,Math.abs(p[0]));lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}mx+=4;hi+=4;
@@ -670,6 +679,7 @@ function malFluss(f,ang){
   if(l.c===GEHEIM||l.neu>0){const ym=stand(f.F,P,sum-l.v/2,a);let A=1e9,B=-1e9;for(let k=0;k<P.length;k++){const p=P[k],q=P[(k+1)%P.length];if((p[1]>=ym)!==(q[1]>=ym)){const x=p[0]+(q[0]-p[0])*(ym-p[1])/(q[1]-p[1]);A=Math.min(A,x);B=Math.max(B,x)}}
    zeichen.push([(A+B)/2,ym+3,l.neu>0?l.neu:1,l.neu>0?1+(1-l.neu)*.8:1])}
   sum-=l.v}
+ if(gl&&oben)malGlitzer(f,a,oben);
  for(const z of zeichen){g.save();g.translate(z[0],z[1]);g.scale(z[3],z[3]);g.globalAlpha=z[2];g.font='900 25px ui-rounded,"SF Pro Rounded",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#14113c';g.fillText('?',0,2);g.fillStyle='#d9dcff';g.fillText('?',0,0);g.restore()}
  for(const b of f.bub){g.fillStyle='rgba(255,255,255,.38)';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
  g.restore();return oben}
@@ -886,14 +896,18 @@ $('lzu').onclick=levelZu;$('ldialog').onclick=e=>{if(e.target===$('ldialog'))lev
 const FLASCHEN=[{n:'Klassisch',preis:0},{n:'Zaubertrank',preis:200},{n:'Flakon',preis:200}];
 const KORKEN=[{n:'Goldkorken',preis:0},{n:'Krone',preis:150},{n:'Kristall',preis:150},{n:'Sternchen',preis:150}];
 const EFFEKTE=[{n:'Ohne Effekt',preis:0},{n:'Sternenstaub',preis:250},{n:'Seifenblasen',preis:250},{n:'Regenbogen',preis:250}];
+const FARBART=[{n:'Normal',preis:0},{n:'Glitzer',preis:250}];
 let reiter='hg';const reihen={};
 const ABT={
  hg:{L:SZENEN,hat:()=>gekauft,akt:()=>hg,setz:i=>{hg=i;himmel()},mal:(k,i)=>malSzene(k,i)},
  fl:{L:FLASCHEN,hat:()=>flGekauft,akt:()=>fl,setz:i=>{fl=i;nutzeForm(i)},mal:(k,i)=>malProbe(k,i)},
  ko:{L:KORKEN,hat:()=>koGekauft,akt:()=>ko,setz:i=>{ko=i},mal:(k,i)=>malKorkenbild(k,i)},
- ef:{L:EFFEKTE,hat:()=>efGekauft,akt:()=>ef,setz:i=>{ef=i},mal:(k,i)=>malEffektbild(k,i)}};
+ ef:{L:EFFEKTE,hat:()=>efGekauft,akt:()=>ef,setz:i=>{ef=i},mal:(k,i)=>malEffektbild(k,i)},
+ gl:{L:FARBART,hat:()=>glGekauft,akt:()=>gl,setz:i=>{gl=i},mal:(k,i)=>malFarbbild(k,i)}};
 function grund(c){const v=c.createRadialGradient(200,190,20,200,190,270);v.addColorStop(0,'#4a4fc4');v.addColorStop(1,'#1a1456');c.fillStyle=v;c.fillRect(0,0,400,380)}
 function malKorkenbild(k,i){const c=k.getContext('2d'),a=ko;grund(c);ko=i;S=3.300;D=1;baueGlas();cv.width=400;cv.height=380;const f=flasche([4,4,4,4],0,1);f.cap=1;malFlasche(f,200,905,0);c.drawImage(cv,0,0);ko=a}
+function malFarbbild(k,i){const c=k.getContext('2d'),a=gl,l0=lang,z0=zeit;grund(c);lang=null;gl=i;zeit=3.200;S=2.700;D=1;baueGlas();cv.width=400;cv.height=380;
+ [[4,4,2,2],[7,7,5,5]].forEach((t,n)=>malFlasche(flasche(t,0,1+n),108+n*184,520,0));c.drawImage(cv,0,0);gl=a;lang=l0;zeit=z0}
 function malEffektbild(k,i){const c=k.getContext('2d'),a=ef,l0=lang;grund(c);lang=null;eis=[];ef=i;bruch=null;W=400;H=380;S=1.300;D=1;baueGlas();cv.width=400;cv.height=380;sterne=[];teile=[];pours=[];wahl=-1;
  F=[flasche([7,7,7],0,1),flasche([],0,1)];F.forEach((f,n)=>{f.x=f.hx=n?245:60;f.y=f.hy=392});giesse(0,1,2);for(let n=0;n<48;n++)bild(1/60);c.drawImage(cv,0,0);pours=[];teile=[];ef=a;lang=l0}
 function malSzene(k,i){const c=k.getContext('2d');c.scale(400/390,400/390);c.translate(0,-160*(i===2?1.200:i?1:0));SZENEN[i].mal(c,390,i?620:371)}
@@ -914,7 +928,7 @@ $('reiter').onclick=e=>{const b=e.target.closest('button');if(!b)return;reiter=b
 $('waren').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.s){const i=+b.dataset.s;$('app').classList.add('schau');
   if(reiter==='hg'){probe=i;himmel();$('schau').firstChild.textContent=SZENEN[i].n+' · Tippe zum Zurückgehen'}
-  else{probeFl=i;schauN=-1;if(reiter==='fl')nutzeForm(i);if(reiter==='ko'){schauKo=ko;ko=i}if(reiter==='ef'){schauEf=ef;ef=i}
+  else{probeFl=i;schauN=-1;if(reiter==='fl')nutzeForm(i);if(reiter==='ko'){schauKo=ko;ko=i}if(reiter==='ef'){schauEf=ef;ef=i}if(reiter==='gl'){schauGl=gl;gl=i}
    $('app').classList.add('schauFl');lang=reiter==='ef'?null:{c:5};eis=[];limit=0;bruch=null;$('app').classList.remove('lim');fertig=false;wahl=-1;pours=[];teile=[];
    F=(reiter==='ef'?[[0,0,0],[],[1,1,1],[],[2,2,2],[]]:reiter==='ko'?[Array(10).fill(5),[3,3,3,3],[7,7,7,7],[2,2,2,2],[6,6,6,6],[4,4,4,4],[1,1,1,1],[0,0,0,0],[9,9,9,9]]:[[5,5,1,5,2,0,5],[3,1,2,0],[7,7,7,7],[2,2,4,4],[0,6,6],[4,4,4,4],[],[1,1]]).map((t,k)=>flasche(t,0,k));layout(true);F.forEach((f,k)=>f.pv=k%2?1.500:-1.500);
    if(reiter==='ef'){schauN=0;schauT=0}
@@ -924,8 +938,8 @@ $('waren').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(!A.hat().includes(i)){if(muenzen<z.preis){pieps(160,120,.1,.10);b.textContent='Noch '+(z.preis-muenzen);b.insertAdjacentHTML('beforeend',MUENZE);b.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});setTimeout(baueShop,1600);return}
   muenzen-=z.preis;A.hat().push(i);zeigeMuenzen(muenzen);[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'))}else pieps(520,880,.12,.12);
  A.setz(i);merke();baueShop()});
-let schauKo=-1,schauEf=-1;
-$('schau').onclick=()=>{probe=-1;schauN=-1;pours=[];teile=[];if(schauKo>=0){ko=schauKo;schauKo=-1}if(schauEf>=0){ef=schauEf;schauEf=-1}if(probeFl>=0){probeFl=-1;nutzeForm(fl)}himmel();$('app').classList.remove('schau','schauFl')};
+let schauKo=-1,schauEf=-1,schauGl=-1;
+$('schau').onclick=()=>{probe=-1;schauN=-1;pours=[];teile=[];if(schauKo>=0){ko=schauKo;schauKo=-1}if(schauEf>=0){ef=schauEf;schauEf=-1}if(schauGl>=0){gl=schauGl;schauGl=-1}if(probeFl>=0){probeFl=-1;nutzeForm(fl)}himmel();$('app').classList.remove('schau','schauFl')};
 /* ---------- Familien-Liste (Supabase, nur ueber fg_-Funktionen) ---------- */
 const FG_URL='https://hddkijsxmzgbgcvrkkal.supabase.co/rest/v1/rpc/',FG_KEY='sb_publishable_QkGKTGAg39JUMsz_aMvTlQ_sVFdyCye';
 let fam=null,famAuf=0;
@@ -950,12 +964,12 @@ $('fz0').onclick=()=>famLevel(fLv-1);$('fz1').onclick=()=>famLevel(fLv+1);
 async function melde(){if(!fam)return null;const id=fam.id,d=await rpc('fg_melden',{p_id:fam.id,p_key:fam.key,p_level:offen,p_sterne:sternSumme()});if(d.grund==='weg'&&fam&&fam.id===id){fam=null;famSpeichern()}return d}
 /* ---- Spielstand sichern ---- */
 let sichT=0,sichLetzt='',sichZeit='',sichFehler=false;
-const standJetzt=()=>({v:1,offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef});
+const standJetzt=()=>({v:1,offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl});
 /* Fremde Daten nie ungeprueft uebernehmen */
 function standPruefen(x){const z=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,li=(v,n)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])],ob=(v,b)=>{const o={};if(v&&typeof v==='object')for(const k of Object.keys(v)){const l=+k;if(Number.isInteger(l)&&l>0&&l<=100000&&Number.isInteger(v[k])&&v[k]>0)o[l]=Math.min(b,v[k])}return o};
- if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),zeitL:ob(x.zeitL,360000),tagZ:ob(x.tagZ,360000),tagG:z(x.tagG,0,60000,0),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length)};
- o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;return o}
-function standLaden(o){({offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
+ if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),zeitL:ob(x.zeitL,360000),tagZ:ob(x.tagZ,360000),tagG:z(x.tagG,0,60000,0),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length),glGekauft:li(x.glGekauft,FARBART.length)};
+ o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;o.gl=o.glGekauft.includes(x.gl)?x.gl:0;return o}
+function standLaden(o){({offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
 const wann=z=>new Date(z).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' Uhr';
 function sichText(){$('fsich').textContent=sichFehler?'Konnte gerade nicht gesichert werden. Das Spiel versucht es später wieder.':sichZeit?'Zuletzt gesichert am '+wann(sichZeit)+'. Das passiert beim Spielen von selbst.':'Wird beim Spielen von selbst gesichert.'}
 function planeSicherung(){if(!fam||fam.wartet)return;clearTimeout(sichT);sichT=setTimeout(()=>sichere(),4000)}
@@ -1029,7 +1043,7 @@ function bild(dt){zeit+=dt;
 let letzt=0;function schleife(t){const roh=(t-letzt)/1000||0,dt=Math.min(.034,roh);letzt=t;if(!window.HALT)uhrTick(roh);if(!window.HALT&&(!aufKarte||probeFl>=0))bild(dt);requestAnimationFrame(schleife)}
 addEventListener('resize',()=>{groesse();if(aufKarte)zeigeKarte()});
 /* Spielstand laden, wenn alles definiert ist */
-try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
+try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;glGekauft=JSON.parse(localStorage.getItem('fg_glgekauft')||'[0]');gl=parseInt(localStorage.getItem('fg_gl'))||0;if(!FARBART[gl]||!glGekauft.includes(gl))gl=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
 nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();requestAnimationFrame(schleife);planeSicherung();
 </script>
 </body>
