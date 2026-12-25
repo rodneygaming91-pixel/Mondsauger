@@ -31,14 +31,15 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 #lvl i,.kst i{font-style:normal;color:#5a4fa8}
 .links{min-width:46px}
 /* Karte */
-#karte{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;visibility:hidden;opacity:0;transition:opacity .25s}
+#karte{z-index:0;position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;visibility:hidden;opacity:0;transition:opacity .25s}
 #karte::-webkit-scrollbar{display:none}
 .karte #karte{visibility:visible;opacity:1}
 .karte footer,.karte #hint,.karte #cv,.karte #zurKarte{display:none}
 .karte header{padding-bottom:26px;background:linear-gradient(rgb(var(--kopf,27,19,96)) 45%,rgba(var(--kopf,27,19,96),0))}
-.abschnitt{position:relative;overflow:hidden;content-visibility:auto}
-.abschnitt>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.abschnitt{position:relative}
+.abschnitt>svg{overflow:hidden;z-index:0;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .planet{display:none}.nacht .planet{display:inline}
+.kn,.kst,.truhe{z-index:1}
 .kn{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;font-weight:900;font-size:23px;text-shadow:0 2px 2px #0007;border:3px solid #d6e8ff;box-shadow:inset 0 5px 6px #ffffff70,inset 0 -7px 9px #00000045,0 6px 0 #1a1250,0 10px 16px #0008}
 .kn:active{transform:translateY(3px)}
 .kn::before{content:"";position:absolute;left:13px;top:6px;width:20px;height:9px;border-radius:50%;background:#ffffffa0;transform:rotate(-24deg)}
@@ -690,7 +691,7 @@ function baueKarte(){
   dek+=`<radialGradient id="kg${q}"><stop offset="0" stop-color="${f.b}" stop-opacity=".30"/><stop offset="1" stop-color="${f.b}" stop-opacity="0"/></radialGradient><radialGradient id="kp${q}" cx=".35" cy=".3"><stop offset="0" stop-color="${f.o}"/><stop offset=".5" stop-color="${f.b}"/><stop offset="1" stop-color="${f.d}"/></radialGradient>`;
   dek+=`<circle cx="${q%2?W*.85:W*.15}" cy="${H0*.5}" r="${W*.75}" fill="url(#kg${q})"/>`;
   for(const l of[a+2,a+6]){const li=kx(l)>W/2,px=li?W*.13:W*.87,py=y(l),R=15+r()*12;dek+=`<g class="planet"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#kp${q})"/>${r()<.6?`<ellipse cx="${px}" cy="${py}" rx="${R*1.750}" ry="${R*.4}" fill="none" stroke="${f.r}" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 ${px} ${py})"/>`:''}</g>`}
-  h+=`<div class="abschnitt" style="height:${H0}px;contain-intrinsic-size:auto ${H0}px"><svg>${dek}<g fill="none" stroke-linecap="round"><path d="${rohr}" stroke="#0a0630" stroke-opacity=".5" stroke-width="30" transform="translate(0 5)"/><path d="${rohr}" stroke="#8fc0fb" stroke-width="25"/><path d="${rohr}" stroke="#1d1759" stroke-width="20"/>${voll>=v0&&voll>1?`<path d="${weg(v0,voll)}" stroke="${f.b}" stroke-width="16"/><path d="${weg(v0,voll)}" stroke="${f.r}" stroke-opacity=".55" stroke-width="4" transform="translate(-4 0)"/>`:''}<path d="${rohr}" stroke="#fff" stroke-opacity=".28" stroke-width="2.500" transform="translate(-7 0)"/></g></svg>`;
+  h+=`<div class="abschnitt" style="height:${H0}px"><svg>${dek}<g fill="none" stroke-linecap="round"><path d="${rohr}" stroke="#0a0630" stroke-opacity=".5" stroke-width="30" transform="translate(0 5)"/><path d="${rohr}" stroke="#8fc0fb" stroke-width="25"/><path d="${rohr}" stroke="#1d1759" stroke-width="20"/>${voll>=v0&&voll>1?`<path d="${weg(v0,voll)}" stroke="${f.b}" stroke-width="16"/><path d="${weg(v0,voll)}" stroke="${f.r}" stroke-opacity=".55" stroke-width="4" transform="translate(-4 0)"/>`:''}<path d="${rohr}" stroke="#fff" stroke-opacity=".28" stroke-width="2.500" transform="translate(-7 0)"/></g></svg>`;
   for(let l=a;l<=b;l++){const zu=l>offen,art=istRaetsel(l)?'q':istLang(l)?'l':istEis(l)?'e':istLimit(l)?'z':'n',st=sterneL[l]||0;
    h+=`<button class="kn ${zu?'zu':l===offen?'jetzt':art}" data-l="${l}" aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${kx(l)}px;top:${y(l)}px">${l}${art==='q'?'<span class="art">?</span>':art==='l'?'<span class="art"><svg width="12" height="20" viewBox="0 0 12 20" fill="#259a35"><path d="M4 1h4v4c0 1 3 2 3 4v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9c0-2 3-3 3-4z"/></svg></span>':art==='e'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1c8fd0" stroke-width="2" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14M8 3.500l2 2 2-2M8 16.500l2-2 2 2"/></svg></span>':art==='z'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#cf2a5c" stroke-width="2.400"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="2.600" fill="#cf2a5c"/></svg></span>':''}</button>`;
    if(st)h+=`<div class="kst" style="left:${kx(l)}px;top:${y(l)+(l===offen?42:36)}px">${reihe(st)}</div>`}
