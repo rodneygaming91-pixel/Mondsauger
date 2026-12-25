@@ -27,6 +27,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .links{display:flex;gap:8px}
 #lvl{text-align:center;line-height:1.1}
 #lvl small{display:block;font-size:17px;letter-spacing:2px;margin-top:2px;color:#ffd34d}
+#lvl em{font-style:normal;font-size:15px;font-weight:800;letter-spacing:0;color:#e4e0ff;margin-left:3px;font-variant-numeric:tabular-nums}
 #lvl i,.kst i{font-style:normal;color:#5a4fa8}
 .links{min-width:46px}
 /* Karte */
@@ -52,6 +53,21 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .kst{position:absolute;width:90px;margin-left:-45px;text-align:center;font-size:20px;letter-spacing:1px;line-height:1;color:#ffd34d;text-shadow:0 2px 2px #000a;pointer-events:none}
 .art{position:absolute;right:-9px;top:-9px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#6d22cf;font-size:17px;text-shadow:none;box-shadow:0 2px 4px #0007}
 .kn.zu .art{background:#6a62b8;color:#241c5c}
+/* Uhr: im Level an der Stelle der Muenzen */
+#uhr{display:none;height:38px;min-width:78px;padding:0 13px 0 9px;border-radius:19px;align-items:center;justify-content:center;gap:6px;font-weight:900;font-size:17px;font-variant-numeric:tabular-nums;background:linear-gradient(#2b2072,#1b1355);box-shadow:inset 0 0 0 2px #7d6be0,0 4px 10px #0006}
+#app:not(.karte):not(.sieg) #uhr{display:flex}#app:not(.karte):not(.sieg) #muenz{display:none}
+#wzeit{margin-top:-10px;font-variant-numeric:tabular-nums}#wzeit b{color:#ffe27a}
+#wrang{display:grid;gap:5px;width:min(300px,84vw);margin:-6px 0}
+#wrang:empty{display:none}
+#wrang div{display:flex;gap:9px;align-items:center;height:32px;padding:0 13px 0 5px;border-radius:16px;background:#2a2070e6;font-weight:800;font-size:15px;box-shadow:inset 0 0 0 1.500px #5c4fc0}
+#wrang div.ich{box-shadow:inset 0 0 0 2px #ffcf3a}
+#wrang i{font-style:normal;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#ffcf3a;color:#5a3300}
+#wrang span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wrang b{color:#ffd34d;font-variant-numeric:tabular-nums}
+@media(max-height:650px){#win{gap:13px}#win h1{font-size:38px}#wrang{display:none}}
+.fnav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px;font-weight:900;font-size:21px}
+.fnav span{min-width:118px}.fnav button:disabled{opacity:.35}
+.fz .st{letter-spacing:1px;color:#ffd34d}.fz .st i{all:unset;color:#5a4fa8}
 /* Zuglimit */
 #limit{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 68px);display:none;height:38px;padding:0 18px;border-radius:19px;align-items:center;gap:7px;font-weight:800;font-size:16px;white-space:nowrap;background:linear-gradient(#ff6f91,#cf2a5c);box-shadow:inset 0 2px 1px #ffffff66,0 4px 0 #7d1238,0 8px 14px #0006;text-shadow:0 1px 2px #0006}
 #limit b{font-size:22px;font-variant-numeric:tabular-nums}
@@ -105,11 +121,11 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .fb{width:100%;height:56px;border-radius:19px;font-weight:900;font-size:18px}
 .fb:disabled{filter:saturate(.45) brightness(.6)}
 #fmeld{min-height:22px;color:#ffb0c2!important}
-#fliste{display:grid;gap:8px;margin-bottom:16px}
+#fliste,#fzl{display:grid;gap:8px;margin-bottom:16px}
 .fz{display:flex;align-items:center;gap:12px;text-align:left;background:linear-gradient(#3d3192,#2a2070);border-radius:18px;padding:11px 14px 11px 11px;box-shadow:inset 0 0 0 2px #5c4fc0}
 .fz.ich{box-shadow:inset 0 0 0 3px #ffcf3a}
-.fz i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px;background:#1b1355;color:#cfcaf8}
-.fz:nth-child(1) i{background:linear-gradient(#ffe27a,#f0a01c);color:#5a3300}.fz:nth-child(2) i{background:linear-gradient(#eef2ff,#a9b2d8);color:#2b3155}.fz:nth-child(3) i{background:linear-gradient(#f0b07a,#b5662a);color:#411d05}
+.fz>i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px;background:#1b1355;color:#cfcaf8}
+.fz:nth-child(1)>i{background:linear-gradient(#ffe27a,#f0a01c);color:#5a3300}.fz:nth-child(2)>i{background:linear-gradient(#eef2ff,#a9b2d8);color:#2b3155}.fz:nth-child(3)>i{background:linear-gradient(#f0b07a,#b5662a);color:#411d05}
 .fz div{flex:1;min-width:0;font-weight:900;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fz small{display:block;font-size:14px;font-weight:700;color:#cfcaf8}
 .fz b{font-size:18px;color:#ffd34d;white-space:nowrap}
@@ -124,9 +140,9 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .shop #shop{visibility:visible;opacity:1}
 #shop h2{font-size:27px;font-weight:900;color:#ffdc4a;text-shadow:0 2px 0 #a85a06;text-align:center;margin-bottom:4px}
 #shop>p{text-align:center;font-weight:700;font-size:15px;color:#c9c4f7;margin-bottom:16px}
-#reiter{display:flex;gap:6px;max-width:440px;margin:0 auto 12px;padding:5px;border-radius:20px;background:#0a0630}
-#reiter button{flex:1 1 auto;padding:0 4px;height:46px;border-radius:15px;font-weight:900;font-size:14.500px;background:none;color:#a9a2e6}
-#reiter .an{color:#fff;background:linear-gradient(#ffb63d,#f0801c);box-shadow:inset 0 2px 1px #ffffff88,0 3px 0 #a94c0b;text-shadow:0 1px 1px #0006}
+#reiter,#fwas{display:flex;gap:6px;max-width:440px;margin:0 auto 12px;padding:5px;border-radius:20px;background:#0a0630}
+#reiter button,#fwas button{flex:1 1 auto;padding:0 4px;height:46px;border-radius:15px;font-weight:900;font-size:14.500px;background:none;color:#a9a2e6}
+#reiter .an,#fwas .an{color:#fff;background:linear-gradient(#ffb63d,#f0801c);box-shadow:inset 0 2px 1px #ffffff88,0 3px 0 #a94c0b;text-shadow:0 1px 1px #0006}
 .schauFl #karte{display:none}.schauFl.karte #cv{display:block}
 #waren{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:440px;margin:0 auto}
 .ware{background:linear-gradient(#3d3192,#2a2070);border-radius:20px;padding:8px;box-shadow:inset 0 0 0 2px #6f60d6,0 5px 0 #150f45;text-align:center}
@@ -189,6 +205,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <header>
  <div class="links"><button class="rund" id="zurKarte" aria-label="Zur Level-Karte"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20"/></svg></button><button class="rund" id="snd" aria-label="Ton an oder aus"></button><button class="rund" id="zumShop" aria-label="Shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg></button></div>
  <div id="lvl">Level 1</div>
+ <div id="uhr" aria-label="Zeit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffd34d" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="8"/><path d="M12 9v4.500l3 2M9.500 2.500h5"/></svg><span id="uzahl">0:00</span></div>
  <div id="muenz" aria-label="Münzen"><span class="mz"></span><b id="mzahl">0</b></div>
 </header>
 <div id="hint"></div>
@@ -211,7 +228,9 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
   <div class="fk"><h3>Wir haben noch keinen Code</h3><button id="fgr" class="fb a1">Neue Familie anlegen</button></div>
  </div>
  <div id="fda">
+  <div id="fwas"><button data-w="r" class="an">Rangliste</button><button data-w="z">Level-Zeiten</button></div>
   <div id="fliste"></div>
+  <div id="fzt"><div class="fnav"><button class="rund" id="fz0" aria-label="Voriges Level">‹</button><span id="fzlv"></span><button class="rund" id="fz1" aria-label="Nächstes Level">›</button></div><p id="fzm"></p><div id="fzl"></div></div>
   <div class="fk"><h3>Euer Familien-Code</h3><div id="fzeig"></div><button id="fkop" class="fb a2">Code kopieren</button></div>
   <div class="fk"><h3>Dein Spielstand</h3><p id="fsich"></p><button id="fjetzt" class="fb a3">Jetzt sichern</button></div>
  </div>
@@ -225,7 +244,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 </div></div>
 <div id="tdialog"><h2 id="tname"></h2><div id="tbild"></div><div id="tinhalt"><span class="mz"></span><span id="tmenge"></span></div><p id="ttext"></p><div id="tleiste"><i></i></div><button id="tok" class="a3">Okay</button></div>
 <div id="schau"><span></span></div>
-<div id="win"><div id="sterne"></div><h1>Geschafft!</h1><p id="wtxt"></p><div id="lohn"><span class="mz"></span><span id="lzahl"></span></div><p id="bonus"></p><button id="next" class="a3">Weiter</button><div class="neben"><button id="nochmal">Nochmal</button><button id="winKarte">Karte</button></div></div>
+<div id="win"><div id="sterne"></div><h1>Geschafft!</h1><p id="wtxt"></p><p id="wzeit"></p><div id="wrang"></div><div id="lohn"><span class="mz"></span><span id="lzahl"></span></div><p id="bonus"></p><button id="next" class="a3">Weiter</button><div class="neben"><button id="nochmal">Nochmal</button><button id="winKarte">Karte</button></div></div>
 </div>
 <script>
 "use strict";
@@ -279,6 +298,22 @@ function kurzerWeg(start,breite=260){
    if(x.every((t,q)=>!t.length||voll(t,q))){const weg=[];for(let q=n;q.z;q=q.w)weg.unshift(q.z);return weg}neu.push(n)}}
   neu.sort((a,b)=>a.p-b.p);st=neu.slice(0,breite)}
  return null}
+/* ---------- Kleinste moegliche Zugzahl ----------
+   BESTE: bewiesenes Minimum fuer Level 1-1000 (ein Zeichen je Level, 0-9A-Za-z). Aendert sich baueLevel, muss die Liste neu berechnet werden.
+   Darueber hinaus rechnet bestWeg() beim Start des Levels selbst (IDA*, Schranke: ueberzaehlige Farbblöcke + Farben ohne eigenen Flaschenboden). */
+const BESTE='36ADBHFFEHJLJHIMSNNKNPMPMRMNMNPWOOOQVNPPUVSRTSVQSUQUUPSSSSTSXUUWXSVVTWSVUTXUVXWVYRVUWVSbYWYUcWZXVXWabVYZZZWZbVYWYcbZVYYVdUcdbbVdcbcVafdcUbebdUbbcdVccabWcgbcXbcYeVddacSdZdeUZeecWebbcUfcebUbbbZVcacaRedeaTdcecUdbbbXbfacQaebbYccddWbbfbUacbdTdccbVdbaeYdadZWccebUcaadTYeeeUdccdUXfZdTaabdXecdaUdZcaVfccfVcfabRdfecTdeebRfcccTbaeeXafbaVabbZVdebZWdZZeSbdccUcgcdVZbacWdedcSdbacTdfeeVceZcPacddWecabWYbdbYcbZaUacZcWcfbcWccabWbaecTfeecUcZadVcdYeWcaabVeebdWddccSdeYbWdbYZUZebdQdedaWcbebWgbbcXeebcTcdeeWecdZVbbbcVcddcSgdcZUchdfUeZddWefddTbbcbXdccdWafdcUefbaVecbeXagdYUdbeZQeebdUdcabTddbeWbcddVafaaXegdbWdfcbQcdZcWZbXeVcddZWebcYWcacbUccXeTacfeTZaeZWchcbVcfcYUeefdVadbbSgebdUcfdcRdaaYUdadfYaccaPceeaScfcbUdfcaUceafUfhaeVddceTccacWYgZaTdbfcUebddVeeedUddefXcbZYSbZebTddbdXdXdaSddcbVcedaUccabTfdbfVZdadSfffaUabcdSccaeTbccZVebebUcgdaVbedbTdbdcTaebbUccbeUbccdUhcbbUdbdfTbZbcVdddZSaZZcVbdaaWaccZZbbbfTcbadVfZZeVbeccTabbfUcccdVcgddQbcacVYcbgUcddcUZaaeWcedbXcdYcVccabVabddWgbcbUbeabUeXeYSbdbdWbeddTdaZZVZcYeWdfddWbdaeVbedcVefc';
+function bestWeg(start,maxKnoten=150000){
+ const h=s=>{let b=0,col=0,bot=0;s.forEach((t,i)=>{for(let k=0;k<t.length;k++){if(!k||t[k]!==t[k-1])b++;col|=1<<t[k]}if(t.length&&(!lang||(i===0)===(t[0]===lang.c)))bot|=1<<t[0]});let n=0,m=0;for(let k=0;k<16;k++){if(col>>k&1){n++;if(!(bot>>k&1))m++}}return b-n+m};
+ let knoten=0;const weg=[];
+ for(let grenze=h(start);grenze<90;grenze++){const seen=new Map();
+  const tief=(s,g)=>{if(g+h(s)>grenze)return 0;if(s.every((t,i)=>!t.length||voll(t,i)))return 1;
+   const id=(lang?s[0].join('.')+'#':'')+s.slice(lang?1:0).map(t=>t.join('.')).sort().join('|'),a=seen.get(id);if(a!==undefined&&a<=g)return 0;seen.set(id,g);if(++knoten>maxKnoten)return -1;
+   const z=[];for(let i=0;i<s.length;i++){if(!s[i].length)continue;const u=lauf(s[i]);let leer=false;for(let j=0;j<s.length;j++){if(i===j||!sinnvoll(s,i,j))continue;if(!s[j].length&&kap(j)===CAP){if(leer)continue;leer=true}const m=Math.min(u,kap(j)-s[j].length);z.push([s[j].length?(m===u?0:2):(u===s[i].length?1:3),i,j,m])}}
+   z.sort((p,q)=>p[0]-q[0]);
+   for(const [,i,j,m]of z){const x=s.slice();x[i]=s[i].slice(0,-m);x[j]=s[j].concat(Array(m).fill(s[i][s[i].length-1]));weg.push([i,j]);const e=tief(x,g+1);if(e===1||e<0)return e;weg.pop()}return 0};
+  const e=tief(start,0);if(e===1)return weg;if(e<0)return kurzerWeg(start)}
+ return kurzerWeg(start)}
+function bestZuege(l,s){if(l<=BESTE.length){const c=BESTE.charCodeAt(l-1);return c-(c<58?48:c<91?55:61)}const w=bestWeg(s);return w?w.length:40}
 function baueLevel(l){
  const mitLang=istLang(l),n=mitLang?(l<30?6:8):farbZahl(l),leer=n===2?1:2;lang=null;eis=[];limit=0;
  for(let v=0;v<200;v++){const r=rng(l*7919+v*104729+17);
@@ -426,17 +461,20 @@ const lohnFuer=l=>istLang(l)||istLimit(l)?25:istRaetsel(l)||istEis(l)?20:10,BONU
 let truhen=[],offen=1,sterneL={},versuche={},aufKarte=true;
 let muenzen=0,gezeigt=0,level=1,ton=true;
 
-function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0)}catch(e){}planeSicherung()}
+function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0)}catch(e){}planeSicherung()}
 let F=[],start=[],deck=[],verlauf=[],wahl=-1,pours=[],teile=[],extra=1,fertig=false,zuege=0,zeit=0;
 function schichten(t,h=0){const r=[];for(let i=0;i<t.length;i++){const c=i<h?GEHEIM:t[i],l=r[r.length-1];if(l&&l.c===c&&c!==GEHEIM)l.v++;else r.push({c,v:1})}return r}
 function flasche(t,h=0,i=1){return{i,F:kap(i)===LCAP?LANG:KURZ,t:t.slice(),hid:h,vis:schichten(t,h),x:0,y:0,hx:0,hy:0,lift:0,shake:0,ph:0,pv:0,busy:false,cap:voll(t,i)?1:0,bub:[]}}
-function lade(neu){if(neu){start=baueLevel(level);deck=verdecke(level,start)}else deck=deck.map((h,i)=>Math.min(h,F[i].hid));F=start.map((t,i)=>flasche(t,deck[i],i));eisStand(false);verlauf=[];wahl=-1;pours=[];teile=[];extra=1;fertig=false;zuege=0;vorbei(false);$('app').classList.toggle('lim',!!limit);layout(true);ui();
- imVersuch=false;rest=ZURUECK;titel();ui();$('win').classList.remove('an');zeigeMuenzen(muenzen);
- hinweis(level===1?'Tippe eine Flasche an und dann die Flasche, in die du gießen willst.':level===2?'Es passt nur gleiche Farbe auf gleiche Farbe.':istRaetsel(level)?'Rätsel-Level! Gieß die Farbe weg, um das ? darunter aufzudecken.':istLang(level)?'Fülle die lange Flasche mit der Farbe ihres Rings.':istEis(level)?(eis.length>1?'Zwei Flaschen sind':'Eine Flasche ist')+' gefroren. Sortiere die Farbe auf dem Eis, dann taut es.':istLimit(level)?'Schaffe das Level, bevor die Züge ausgehen.':'')}
-const sternFuer=v=>Math.max(1,4-v);
+function lade(neu){if(neu){start=baueLevel(level);deck=verdecke(level,start)}else deck=deck.map((h,i)=>Math.min(h,F[i].hid));F=start.map((t,i)=>flasche(t,deck[i],i));eisStand(false);verlauf=[];wahl=-1;pours=[];teile=[];extra=1;fertig=false;zuege=0;uhr=0;uhrZeigen();$('app').classList.remove('sieg');vorbei(false);$('app').classList.toggle('lim',!!limit);layout(true);ui();
+ rest=ZURUECK;best=bestZuege(level,start);titel();ui();$('win').classList.remove('an');zeigeMuenzen(muenzen);
+ hinweis(level===1?'Tippe eine Flasche an und dann die Flasche, in die du gießen willst.':level===2?'Es passt nur gleiche Farbe auf gleiche Farbe.':level===3?'Je weniger Züge du brauchst, desto mehr Sterne bekommst du.':istRaetsel(level)?'Rätsel-Level! Gieß die Farbe weg, um das ? darunter aufzudecken.':istLang(level)?'Fülle die lange Flasche mit der Farbe ihres Rings.':istEis(level)?(eis.length>1?'Zwei Flaschen sind':'Eine Flasche ist')+' gefroren. Sortiere die Farbe auf dem Eis, dann taut es.':istLimit(level)?'Schaffe das Level, bevor die Züge ausgehen.':'')}
+/* Sterne nach Zuegen: perfekt = 3, bis ein Viertel mehr = 2, sonst 1. Raetsel-Level: 2 Zuege Luft, weil man die Farben nicht kennt. Zusatz-Flasche: hoechstens 2 */
+let best=0;
+const grenze3=()=>best+(istRaetsel(level)?2:0),grenze2=()=>grenze3()+Math.max(2,Math.ceil(best*.25));
+const sternFuer=z=>z<=grenze3()&&extra>0?3:z<=grenze2()?2:1;
 const reihe=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
-let imVersuch=false,rest=5;const ZURUECK=5; /* so oft geht Zurueck pro Versuch */
-function titel(){$('lvl').innerHTML=aufKarte?'<span style="color:#ffd34d">★</span> '+Object.values(sterneL).reduce((a,b)=>a+b,0):'Level '+level+'<small>'+reihe(sternFuer((versuche[level]||0)+(imVersuch?0:1)))+'</small>'}
+let rest=5;const ZURUECK=5; /* so oft geht Zurueck pro Versuch */
+function titel(){$('lvl').innerHTML=aufKarte?'<span style="color:#ffd34d">★</span> '+Object.values(sterneL).reduce((a,b)=>a+b,0):'Level '+level+'<small>'+reihe(sternFuer(zuege))+' <em>'+zuege+(sternFuer(zuege)>1?'/'+(sternFuer(zuege)===3?grenze3():grenze2()):'')+'</em></small>'}
 function eisStand(tauen=true){const s=F.map(f=>f.t);for(const e of eis){const f=F[e.i],zu=gefroren(s,e.i);f.eisC=e.c;
   if(f.eisAn&&!zu&&tauen){f.pv+=2;[1900,2500,1500,3100].forEach((h,i)=>pieps(h,h*.6,.14,.07,i*.045,'triangle'));
    for(let i=0;i<34;i++){const w=Math.random()*6.283,v=50+Math.random()*190;teile.push({x:f.hx+(Math.random()-.5)*50*S,y:f.hy-Math.random()*175*S,vx:Math.cos(w)*v,vy:Math.sin(w)*v-60,g:420,l:.8+Math.random()*.4,m:1,s:5+Math.random()*9,f:i%3?'#c9f1ff':'#7fd0f5',r:Math.random()*6,vr:(Math.random()-.5)*12})}}
@@ -446,8 +484,13 @@ function zeigeLimit(){$('app').classList.toggle('lim',!!limit);if(!limit)return;
 function vorbei(an){$('app').classList.toggle('vorbei',an);if(!an)return;$('austxt').textContent=rest?'Du kannst noch '+rest+'-mal zurückgehen oder das Level neu versuchen.':'Versuch es noch einmal, vielleicht findest du einen kürzeren Weg.';$('ausU').disabled=!rest;pieps(420,300,.22,.10);pieps(300,180,.35,.10,.2)}
 $('ausU').onclick=()=>$('undo').click();$('ausN').onclick=()=>$('again').click();$('ausK').onclick=()=>zeigeKarte();
 function eisText(f){hinweis('Diese Flasche ist gefroren. Sortiere zuerst '+NAMEN[f.eisC]+' fertig.')}
+/* Uhr laeuft, solange das Level offen ist. Pausen im Hintergrund zaehlen nicht */
+let uhr=0,uhrSek=-1,zeitL={};
+const zeitText=z=>Math.floor(z/600)+':'+String(Math.floor(z/10)%60).padStart(2,'0')+','+z%10;
+function uhrZeigen(){const n=Math.floor(uhr);if(n===uhrSek)return;uhrSek=n;$('uzahl').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+function uhrTick(d){if(aufKarte||fertig||$('app').classList.contains('vorbei')||!(d>0)||d>1)return;uhr+=d;uhrZeigen()}
 function hinweis(t){if(t)$('hint').textContent=t;$('hint').classList.toggle('an',!!t)}
-function ui(){zeigeLimit();$('undo').disabled=!verlauf.length||rest<1;$('urest').textContent=rest;$('again').disabled=!verlauf.length;$('extra').disabled=extra<1||fertig}
+function ui(){if(!aufKarte)titel();zeigeLimit();$('undo').disabled=!verlauf.length||rest<1;$('urest').textContent=rest;$('again').disabled=!verlauf.length;$('extra').disabled=extra<1||fertig}
 
 function layout(sofort){
  const n=F.length,cs=getComputedStyle(document.querySelector('header')),ob=parseFloat(cs.paddingTop)+(limit?138:92),un=$('footer')?0:document.querySelector('footer').offsetHeight+20;
@@ -552,7 +595,7 @@ function tippe(i){
  if(!darf(F.map(f=>f.t),wahl,i)){if(f.t.length&&!voll(f.t,f.i)){wahl=i;f.pv+=1.600;pieps(520,720,.08,.10)}else{f.shake=1;pieps(160,120,.1,.10);wahl=-1}return}
  giesse(wahl,i)}
 function giesse(i,j,schau=0){const a=F[i],b=F[j],n=Math.min(lauf(a.t),kap(j)-b.t.length),c=a.t[a.t.length-1];
- if(!schau){verlauf.push({t:F.map(f=>f.t.slice())});zuege++}if(!schau&&!imVersuch){imVersuch=true;versuche[level]=(versuche[level]||0)+1;merke();titel()}
+ if(!schau){verlauf.push({t:F.map(f=>f.t.slice())});zuege++}
  const v0=a.t.length,w0=b.t.length;a.t=a.t.slice(0,-n);b.t=b.t.concat(Array(n).fill(c));
  const auf=a.hid>a.t.length-lauf(a.t);a.hid=Math.min(a.hid,a.t.length-lauf(a.t));
  let dir=a.hx<b.hx-2?1:a.hx>b.hx+2?-1:(b.hx<W/2?-1:1);
@@ -592,19 +635,25 @@ function fliege(von,plus,quelle=$('lohn'),gilt){const l=level,n=Math.min(10,plus
    e.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,opacity:0},{transform:`translate(${sx}px,${sy}px) scale(1.1)`,opacity:1,offset:.35,easing:'cubic-bezier(.6,0,.9,.6)'},{transform:`translate(${b.left}px,${b.top}px) scale(1)`,opacity:1}],{duration:750,delay:i*65,fill:'both',easing:'ease-out'}).onfinish=()=>{e.remove();
     if(!gilt())return;zeigeMuenzen(von+Math.round(plus*(i+1)/n));pieps(1150+i*45,1500+i*45,.1,.07,0,'triangle');const m=$('muenz');m.classList.remove('hopp');void m.offsetWidth;m.classList.add('hopp')}}},650)}
 const STERN='<svg viewBox="0 0 24 24"><path d="m12 2.200 2.950 6.250 6.850.850-5.050 4.700 1.300 6.800L12 17.450 5.950 20.800l1.300-6.800L2.200 9.300l6.850-.850z"/></svg>';
-function gewonnen(){const v=versuche[level]||1,st=sternFuer(v),neu=!sterneL[level],bon=neu&&extra>0?BONUS:0,plus=neu?lohnFuer(level)+bon:0,vorher=muenzen;
+async function siegRang(l){$('wrang').replaceChildren();if(!fam||fam.wartet)return;await sichere();if(!fam||level!==l||!fertig)return;
+ const d=await rpc('fg_level',{p_id:fam.id,p_key:fam.key,p_level:l});if(!d.ok||level!==l||!fertig||d.liste.length<2)return;
+ const a=d.liste.map((z,i)=>({...z,n:i+1})),o=a.slice(0,3),ich=a.find(z=>z.ich);if(ich&&ich.n>3)o[2]=ich;
+ $('wrang').replaceChildren(...o.map(z=>{const e=document.createElement('div'),n=document.createElement('i'),m=document.createElement('span'),b=document.createElement('b');if(z.ich)e.className='ich';n.textContent=z.n;m.textContent=z.name;b.textContent=zeitText(z.zeit);e.append(n,m,b);return e}))}
+function gewonnen(){const zt=Math.min(360000,Math.max(1,Math.floor(uhr*10))),alt=zeitL[level],gilt=extra>0,rek=gilt&&(!alt||zt<alt);if(rek)zeitL[level]=zt;$('app').classList.add('sieg');
+ {const w=$('wzeit'),b=document.createElement('b');b.textContent=zeitText(zt);w.replaceChildren('Zeit ',b,!gilt?' (zählt mit Zusatz-Flasche nicht)':!alt?'':rek?', neue Bestzeit!':', Bestzeit '+zeitText(alt))}
+const st=sternFuer(zuege),neu=!sterneL[level],bon=neu&&extra>0?BONUS:0,plus=neu?lohnFuer(level)+bon:0,vorher=muenzen;
  $('sterne').innerHTML=STERN.repeat(3);[...$('sterne').children].forEach((e,i)=>{if(i<st){e.classList.add('an');e.style.animationDelay=.25+i*.22+'s';pieps(700+i*200,1100+i*250,.2,.12,.35+i*.22,'triangle')}});
- $('wtxt').textContent='Level '+level+' im '+v+'. Versuch'+(limit?', '+(limit-zuege)+(limit-zuege===1?' Zug':' Züge')+' übrig':'');
+ $('wtxt').textContent=(zuege<=best&&st===3?'Perfekt! ':'')+'Level '+level+' in '+zuege+' Zügen.'+(st<3&&extra>0?' 3 Sterne gibt es mit '+grenze3()+' Zügen.':st<3?' Mit Zusatz-Flasche gibt es höchstens 2 Sterne.':'');
  $('lohn').style.display=neu?'':'none';$('lzahl').textContent='+'+plus;$('bonus').style.marginTop=neu?'':'0';
  $('bonus').textContent=neu?(bon?'davon '+BONUS+' extra: ohne Zusatz-Flasche':''):'Münzen gibt es nur beim ersten Mal';
  $('nochmal').textContent=st<3?'Mehr Sterne holen':'Nochmal';
- sterneL[level]=Math.max(sterneL[level]||0,st);delete versuche[level];offen=Math.max(offen,level+1);muenzen+=plus;merke();melde();{const t=bereiteTruhe();$('winKarte').textContent=t?'Truhe öffnen':'Karte';$('winKarte').classList.toggle('gold',!!t)}$('win').classList.add('an');if(plus)fliege(vorher,plus);
+ sterneL[level]=Math.max(sterneL[level]||0,st);offen=Math.max(offen,level+1);muenzen+=plus;merke();melde();{const t=bereiteTruhe();$('winKarte').textContent=t?'Truhe öffnen':'Karte';$('winKarte').classList.toggle('gold',!!t)}$('win').classList.add('an');if(plus)fliege(vorher,plus);siegRang(level);
  [523,659,784,1047].forEach((h,i)=>pieps(h,h,.35,.12,i*.11,'triangle'));
  for(let i=0;i<110;i++)teile.push({x:W*Math.random(),y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*60,vy:120+Math.random()*150,g:50,l:4,m:4,s:5+Math.random()*6,f:FARBEN[Math.random()*8|0],r:Math.random()*6,vr:(Math.random()-.5)*9})}
 
 $('undo').onclick=()=>{if(pours.length||!verlauf.length||fertig||rest<1)return;rest--;vorbei(false);const s=verlauf.pop();while(s.t.length<F.length)s.t.push([]);F.forEach((f,i)=>{f.t=s.t[i];f.vis=schichten(f.t,f.hid);f.cap=voll(f.t,f.i)?1:0;f.pv+=(Math.random()-.5)*2});wahl=-1;eisStand(false);zuege--;pieps(600,300,.12,.10);ui();hinweis('');pruefe()};
 $('again').onclick=()=>{if(fertig)return;pieps(400,700,.14,.10);lade(false)};
-$('extra').onclick=()=>{if(extra<1||fertig||pours.length)return;extra--;const f=flasche([],0,F.length);F.push(f);layout(false);f.x=W+60;f.y=f.hy;pieps(440,990,.2,.12);hinweis('');ui()};
+$('extra').onclick=()=>{if(extra<1||fertig||pours.length)return;extra--;const f=flasche([],0,F.length);F.push(f);layout(false);f.x=W+60;f.y=f.hy;pieps(440,990,.2,.12);hinweis('Mit Zusatz-Flasche gibt es höchstens 2 Sterne.');ui()};
 $('next').onclick=()=>{if(fertig)spiele(level+1)};
 $('nochmal').onclick=()=>{if(fertig)spiele(level)};
 $('winKarte').onclick=()=>{if(fertig)zeigeKarte()};
@@ -638,7 +687,7 @@ function truheZeigen(n){const t=truheStand(n),m=truheInhalt(n),d=$('tdialog');$(
  $('tleiste').firstChild.style.width=Math.min(100,t.st/T_STERNE*100)+'%';
  if(t.bereit){const von=muenzen;muenzen+=m;truhen.push(n);merke();[523,659,784,1047,1319].forEach((h,i)=>pieps(h,h,.3,.11,i*.09,'triangle'));fliege(von,m,$('tinhalt'),()=>$('app').classList.contains('tdia'))}else pieps(520,720,.08,.08)}
 $('tok').onclick=()=>{$('app').classList.remove('tdia');zeigeMuenzen(muenzen);const k=$('karte'),y=k.scrollTop;baueKarte();k.scrollTop=y};
-function zeigeKarte(){vorbei(false);aufKarte=true;wahl=-1;$('win').classList.remove('an');$('app').classList.add('karte');zeigeMuenzen(muenzen);titel();baueKarte();
+function zeigeKarte(){vorbei(false);$('app').classList.remove('sieg');aufKarte=true;wahl=-1;$('win').classList.remove('an');$('app').classList.add('karte');zeigeMuenzen(muenzen);titel();baueKarte();
  const k=$('karte'),tn=bereiteTruhe(),b=k.querySelector(tn?`[data-t="${tn}"]`:`[data-l="${offen}"]`),ab=b.parentNode;k.scrollTop=ab.offsetTop+parseFloat(b.style.top)-H*.55}
 $('karte').addEventListener('click',e=>{const tr=e.target.closest('.truhe');if(tr){truheZeigen(+tr.dataset.t);return}const b=e.target.closest('.kn');if(!b)return;const l=+b.dataset.l;
  if(l>offen){pieps(160,120,.1,.10);b.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});return}
@@ -697,16 +746,25 @@ function famSpeichern(){try{fam?localStorage.setItem('fg_fam',JSON.stringify(fam
 function famMeld(t){$('fmeld').textContent=t||''}
 function famBild(d,wahl=false){$('fwahl').style.display=wahl?'':'none';$('fneu').style.display=fam?'none':'';$('fda').style.display=fam&&d&&!wahl?'':'none';sichText();$('fweg').style.display=fam?'':'none';$('fweg').classList.remove('sicher');$('fweg').textContent='Liste verlassen';$('fbei').textContent='Beitreten';famAuf=0;
  if(!d||!d.liste)return;$('fzeig').textContent=d.code.slice(0,4)+'-'+d.code.slice(4);
- $('fliste').replaceChildren(...d.liste.map((z,i)=>{const e=document.createElement('div');e.className='fz'+(z.ich?' ich':'');const n=document.createElement('i'),m=document.createElement('div'),k=document.createElement('small'),b=document.createElement('b');n.textContent=i+1;m.textContent=z.name+(z.ich?' (du)':'');k.textContent='Level '+z.level;m.appendChild(k);b.textContent='★ '+z.sterne.toLocaleString('de-DE');e.append(n,m,b);return e}))}
+ fMax=Math.max(offen,...d.liste.map(z=>z.level));$('fliste').replaceChildren(...d.liste.map((z,i)=>famZeile(i,z,'Level '+z.level,'★ '+z.sterne.toLocaleString('de-DE'))));famReiter(fTab)}
+function famZeile(i,z,unten,rechts){const e=document.createElement('div');e.className='fz'+(z.ich?' ich':'');const n=document.createElement('i'),m=document.createElement('div'),k=document.createElement('small'),b=document.createElement('b');n.textContent=i+1;m.textContent=z.name+(z.ich?' (du)':'');if(typeof unten==='number'){k.className='st';k.innerHTML=reihe(Math.max(0,Math.min(3,unten|0)))}else k.textContent=unten;m.appendChild(k);b.textContent=rechts;e.append(n,m,b);return e}
+let fTab='r',fLv=0,fMax=1;
+function famReiter(w){fTab=w;document.querySelectorAll('#fwas button').forEach(b=>b.classList.toggle('an',b.dataset.w===w));$('fliste').style.display=w==='r'?'':'none';$('fzt').style.display=w==='z'?'':'none';if(w==='z')famLevel(fLv||(sterneL[level]?level:Math.max(1,offen-1)))}
+async function famLevel(l){fLv=Math.max(1,Math.min(fMax,l));$('fzlv').textContent='Level '+fLv;$('fz0').disabled=fLv<=1;$('fz1').disabled=fLv>=fMax;$('fzm').textContent='Lade die Zeiten …';$('fzl').replaceChildren();if(!fam)return;
+ const n=fLv,d=await rpc('fg_level',{p_id:fam.id,p_key:fam.key,p_level:n});if(n!==fLv||fTab!=='z')return;
+ if(!d.ok){$('fzm').textContent=FG_TEXT[d.grund]||FG_TEXT.netz;return}
+ $('fzm').textContent=d.liste.length?'':'Hier hat noch niemand eine Zeit. Spiel das Level und sei der Erste!';$('fzl').replaceChildren(...d.liste.map((z,i)=>famZeile(i,z,z.sterne,zeitText(z.zeit))))}
+$('fwas').onclick=e=>{const b=e.target.closest('button');if(b){pieps(520,720,.08,.08);famReiter(b.dataset.w)}};
+$('fz0').onclick=()=>famLevel(fLv-1);$('fz1').onclick=()=>famLevel(fLv+1);
 async function melde(){if(!fam)return null;const id=fam.id,d=await rpc('fg_melden',{p_id:fam.id,p_key:fam.key,p_level:offen,p_sterne:sternSumme()});if(d.grund==='weg'&&fam&&fam.id===id){fam=null;famSpeichern()}return d}
 /* ---- Spielstand sichern ---- */
 let sichT=0,sichLetzt='',sichZeit='',sichFehler=false;
-const standJetzt=()=>({v:1,offen,sterneL,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef});
+const standJetzt=()=>({v:1,offen,sterneL,zeitL,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef});
 /* Fremde Daten nie ungeprueft uebernehmen */
 function standPruefen(x){const z=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,li=(v,n)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])],ob=(v,b)=>{const o={};if(v&&typeof v==='object')for(const k of Object.keys(v)){const l=+k;if(Number.isInteger(l)&&l>0&&l<=100000&&Number.isInteger(v[k])&&v[k]>0)o[l]=Math.min(b,v[k])}return o};
- if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length)};
+ if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),zeitL:ob(x.zeitL,360000),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length)};
  o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;return o}
-function standLaden(o){({offen,sterneL,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
+function standLaden(o){({offen,sterneL,zeitL,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
 const wann=z=>new Date(z).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' Uhr';
 function sichText(){$('fsich').textContent=sichFehler?'Konnte gerade nicht gesichert werden. Das Spiel versucht es später wieder.':sichZeit?'Zuletzt gesichert am '+wann(sichZeit)+'. Das passiert beim Spielen von selbst.':'Wird beim Spielen von selbst gesichert.'}
 function planeSicherung(){if(!fam||fam.wartet)return;clearTimeout(sichT);sichT=setTimeout(()=>sichere(),4000)}
@@ -730,7 +788,7 @@ async function famRein(fn,p){if(!$('fname').value.trim()){famMeld(FG_TEXT.name);
  famSperre(true);famMeld('Einen Moment …');document.activeElement.blur();const d=await rpc(fn,p);famSperre(false);
  if(!d.ok){if(d.grund==='vergeben'){famAuf=1;$('fbei').textContent='Ja, das bin ich';famMeld('Den Namen gibt es in eurer Liste schon. Bist du das? Dann tippe auf „Ja, das bin ich“. Sonst nimm einen anderen Namen.')}else famMeld(FG_TEXT[d.grund]||FG_TEXT.netz);$('fam').scrollTop=0;return}
  fam={id:d.id,key:d.key};sichLetzt='';sichZeit='';if(p.p_uebernehmen)fam.wartet=1;famSpeichern();if(fam.wartet){$('fam').scrollTop=0;famWahl();return}famMeld('');famBild(d);$('fam').scrollTop=0;[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'));await sichere(false,true);const n=await melde();if(n&&n.ok&&fam)famBild(n)}
-$('zurFam').onclick=()=>{pieps(520,720,.08,.10);shopAuf(false);famOeffnen()};
+$('zurFam').onclick=()=>{fTab='r';fLv=0;pieps(520,720,.08,.10);shopAuf(false);famOeffnen()};
 $('fzu').onclick=()=>$('app').classList.remove('famauf');
 $('fgr').onclick=()=>famRein('fg_neu',{p_name:$('fname').value});
 $('fbei').onclick=()=>{if($('fcode').value.replace(/[^a-z0-9]/gi,'').length!==8){famMeld('Der Code hat 8 Zeichen, zum Beispiel ABCD-EFGH.');$('fam').scrollTop=0;return}famRein('fg_bei',{p_code:$('fcode').value,p_name:$('fname').value,p_uebernehmen:!!famAuf})};
@@ -773,10 +831,10 @@ function bild(dt){zeit+=dt;
   else if(t.pk){g.globalAlpha=a;g.fillStyle=t.f;g.beginPath();g.arc(t.x,t.y,t.s,0,7);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(t.x-t.s*.3,t.y-t.s*.3,t.s*.3,0,7);g.fill();g.globalAlpha=1}
   else if(t.bl){g.globalAlpha=a;const l=g.createRadialGradient(t.x-t.s*.3,t.y-t.s*.3,t.s*.1,t.x,t.y,t.s);l.addColorStop(0,'rgba(255,255,255,.15)');l.addColorStop(.75,'rgba(190,225,255,.12)');l.addColorStop(1,'rgba(255,190,240,.55)');g.fillStyle=l;g.beginPath();g.arc(t.x,t.y,t.s,0,7);g.fill();g.strokeStyle='rgba(225,240,255,.85)';g.lineWidth=1.100;g.stroke();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.ellipse(t.x-t.s*.4,t.y-t.s*.4,t.s*.26,t.s*.16,-.7,0,7);g.fill();g.globalAlpha=1}
   else{t.r+=t.vr*dt;g.save();g.translate(t.x,t.y);g.rotate(t.r);g.scale(1,Math.cos(t.r*2));g.fillStyle=t.f;g.fillRect(-t.s/2,-t.s/3,t.s,t.s*.66);g.restore()}return true})}
-let letzt=0;function schleife(t){const dt=Math.min(.034,(t-letzt)/1000||0);letzt=t;if(!window.HALT&&(!aufKarte||probeFl>=0))bild(dt);requestAnimationFrame(schleife)}
+let letzt=0;function schleife(t){const roh=(t-letzt)/1000||0,dt=Math.min(.034,roh);letzt=t;if(!window.HALT)uhrTick(roh);if(!window.HALT&&(!aufKarte||probeFl>=0))bild(dt);requestAnimationFrame(schleife)}
 addEventListener('resize',()=>{groesse();if(aufKarte)zeigeKarte()});
 /* Spielstand laden, wenn alles definiert ist */
-try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
+try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
 nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();requestAnimationFrame(schleife);planeSicherung();
 </script>
 </body>
