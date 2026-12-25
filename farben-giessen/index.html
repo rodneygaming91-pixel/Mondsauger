@@ -129,6 +129,17 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .karte #zumTag{display:flex}.schau #zumTag{display:none}
 #zurFam{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:2;display:none;height:52px;padding:0 18px 0 13px;border-radius:26px;align-items:center;gap:8px;font-weight:900;font-size:16px;background:linear-gradient(#ffb63d,#f0801c);box-shadow:inset 0 2px 1px #ffffff88,0 4px 0 #a94c0b,0 9px 16px #0008;text-shadow:0 1px 1px #0006}
 .karte #zurFam{display:flex}.schau #zurFam{display:none}
+#tnfen{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:rgba(8,4,36,.72)}
+.tnauf #tnfen{display:grid}
+#tnkarte{width:min(330px,86%);padding:22px 18px 18px;border-radius:28px;background:linear-gradient(#3d2f92,#241a62);box-shadow:inset 0 0 0 3px #7d6be0,0 14px 40px #000a;text-align:center;display:flex;flex-direction:column;gap:12px}
+#tnkarte h2{font-size:29px;font-weight:900;color:#ffdc4a;text-shadow:0 2px 0 #a85a06}
+.schalt{display:flex;align-items:center;gap:11px;height:64px;padding:0 12px 0 14px;border-radius:20px;background:#0f0a3c;border:2px solid #5a4bc0;font-weight:800;font-size:19px;color:#fff}
+.schalt span{flex:1;text-align:left}.schalt svg{flex:none}
+.schalt i{flex:none;position:relative;width:62px;height:36px;border-radius:18px;background:#4a4478;box-shadow:inset 0 2px 5px #0008;transition:background .2s}
+.schalt i:after{content:'';position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(#fff,#d5d2f2);box-shadow:0 2px 5px #0008;transition:transform .2s}
+.schalt[aria-checked=true] i{background:linear-gradient(#3fae3a,#6fdc55)}.schalt[aria-checked=true] i:after{transform:translateX(26px)}
+.schalt[aria-checked=false] svg{opacity:.4}
+#tnzu{height:58px;border-radius:20px;font-weight:900;font-size:20px;background:linear-gradient(#ffb63d,#f0801c);box-shadow:inset 0 2px 1px #ffffff88,0 5px 0 #a94c0b;margin-bottom:5px}
 #fam{position:absolute;inset:0;z-index:3;display:none;background:rgba(14,9,52,.95);padding:calc(env(safe-area-inset-top) + 88px) 18px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;text-align:center}
 .famauf #fam{display:block}
 #fam>div{max-width:420px;margin:0 auto}
@@ -229,7 +240,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <canvas id="bg"></canvas><canvas id="cv"></canvas>
 <div id="karte"></div>
 <header>
- <div class="links"><button class="rund" id="zurKarte" aria-label="Zur Level-Karte"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20"/></svg></button><button class="rund" id="snd" aria-label="Ton an oder aus"></button><button class="rund" id="zumShop" aria-label="Shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg></button></div>
+ <div class="links"><button class="rund" id="zurKarte" aria-label="Zur Level-Karte"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20"/></svg></button><button class="rund" id="snd" aria-label="Musik und Geräusche"></button><button class="rund" id="zumShop" aria-label="Shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg></button></div>
  <div id="lvl">Level 1</div>
  <div id="uhr" aria-label="Zeit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffd34d" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="8"/><path d="M12 9v4.500l3 2M9.500 2.500h5"/></svg><span id="uzahl">0:00</span></div>
  <div id="muenz" aria-label="Münzen"><span class="mz"></span><b id="mzahl">0</b></div>
@@ -270,6 +281,10 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  </div>
  <div class="fre"><button id="fweg">Liste verlassen</button><button id="fzu">Schließen</button></div>
 </div></div>
+<div id="tnfen"><div id="tnkarte" role="dialog" aria-labelledby="tntit"><h2 id="tntit">Ton</h2>
+<button class="schalt" id="tMus" role="switch"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500" fill="#fff"/><circle cx="16.500" cy="15.500" r="2.500" fill="#fff"/></svg><span>Musik</span><i></i></button>
+<button class="schalt" id="tTon" role="switch"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg><span>Geräusche</span><i></i></button>
+<button id="tnzu">Fertig</button></div></div>
 <div id="ldialog"><div id="lkarte" role="dialog" aria-labelledby="lname"><h2 id="lname"></h2><p id="lart"></p><div id="lst"></div><p id="linfo"></p><h3 id="lh3">Schnellste Zeiten</h3><p id="lzm" role="status"></p><div id="lzl"></div><p id="ltag"></p><button id="lspiel" class="a3">Spielen</button><button id="lzu">Schließen</button></div></div>
 <div id="tdialog"><h2 id="tname"></h2><div id="tbild"></div><div id="tinhalt"><span class="mz"></span><span id="tmenge"></span></div><p id="ttext"></p><div id="tleiste"><i></i></div><button id="tok" class="a3">Okay</button></div>
 <div id="schau"><span></span></div>
@@ -516,7 +531,7 @@ const lohnFuer=l=>istTag(l)?30:istLang(l)||istLimit(l)||istBruch(l)?25:istRaetse
 let truhen=[],offen=1,sterneL={},versuche={},aufKarte=true;
 let muenzen=0,gezeigt=0,level=1,ton=true;
 
-function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_tagz',JSON.stringify(tagZ));localStorage.setItem('fg_tagg',tagG);localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0)}catch(e){}planeSicherung()}
+function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_tagz',JSON.stringify(tagZ));localStorage.setItem('fg_tagg',tagG);localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0);localStorage.setItem('fg_musik',musik?1:0)}catch(e){}planeSicherung()}
 let F=[],start=[],deck=[],verlauf=[],wahl=-1,pours=[],teile=[],extra=1,fertig=false,zuege=0,zeit=0;
 function schichten(t,h=0){const r=[];for(let i=0;i<t.length;i++){const c=i<h?GEHEIM:t[i],l=r[r.length-1];if(l&&l.c===c&&c!==GEHEIM)l.v++;else r.push({c,v:1})}return r}
 function flasche(t,h=0,i=1){return{i,F:kap(i)===LCAP?LANG:KURZ,t:t.slice(),hid:h,vis:schichten(t,h),x:0,y:0,hx:0,hy:0,lift:0,shake:0,ph:0,pv:0,busy:false,cap:voll(t,i)?1:0,bub:[]}}
@@ -636,7 +651,36 @@ function malFlasche(f,x,y,a,strahl){
 
 /* ---------- Ton ---------- */
 let AC,rausch;
-function audio(){if(!ton)return null;if(!AC){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;AC=new K();rausch=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=rausch.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume();return AC}
+function klang(){if(!AC){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}AC=new K();rausch=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=rausch.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state!=='running'&&document.visibilityState!=='hidden')AC.resume().catch(()=>{});return AC}
+const audio=()=>ton?klang():null;
+/* ---------- Ruhige Musik: weiche Akkorde, dazu ab und zu ein Glockenton. Wird laufend neu gewuerfelt ---------- */
+let musik=true,MU=null;
+const hz=n=>440*Math.pow(2,(n-69)/12);
+/* Akkordfolge; jeder Akkord mit den Toenen, die dazu gut klingen (d-Moll-/F-Dur-Pentatonik) */
+const AKK=[[41,53,57,60,64],[38,53,57,60,65],[46,53,58,62,65],[43,55,58,62,65],[41,53,60,64,67],[46,53,57,62,65],[38,50,57,60,65],[48,55,58,60,65]],MEL=[65,67,69,72,74,77,79,81],TAKT=7.5;
+function musikBau(a){const aus=a.createGain(),hall=a.createConvolver(),nass=a.createGain(),weich=a.createBiquadFilter(),n=a.sampleRate*3.2|0,b=a.createBuffer(2,n,a.sampleRate);
+ for(let k=0;k<2;k++){const d=b.getChannelData(k);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=.35*((Math.random()*2-1)-y);d[i]=y*Math.pow(1-t,2.6)*Math.min(1,i/900)}}
+ hall.buffer=b;nass.gain.value=.55;weich.type='lowpass';weich.frequency.value=2600;weich.Q.value=.3;aus.gain.value=0;
+ weich.connect(aus);hall.connect(nass).connect(aus);aus.connect(a.destination);return{a,aus,weich,hall,t:0,n:0,letzter:4,uhr:0}}
+function mTon(m,f,t,an,halten,ab,v,typ,hallAnteil,seite=0){const a=m.a,o=a.createOscillator(),q=a.createGain(),h=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;o.type=typ;o.frequency.value=f;o.detune.value=(Math.random()-.5)*8;
+ q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+an);q.gain.setValueAtTime(v,t+an+halten);q.gain.setTargetAtTime(0,t+an+halten,ab/4);h.gain.value=hallAnteil;
+ o.connect(q);if(p){p.pan.value=seite;q.connect(p);p.connect(m.weich);p.connect(h)}else{q.connect(m.weich);q.connect(h)}h.connect(m.hall);o.start(t);o.stop(t+an+halten+ab*1.6)}
+function mTakt(m,t){const z=Math.random,k=AKK[m.n%AKK.length];
+ mTon(m,hz(k[0]),t,2.2,TAKT-3.4,3.2,.11,'sine',.1);
+ k.slice(1).forEach((x,i)=>mTon(m,hz(x),t+i*.12,2.6,TAKT-3.6,3.6,.034,'triangle',.5,(i-1.5)*.35));
+ /* Glocken: 2 bis 4 je Takt, kleine Schritte, manchmal Pause */
+ if(m.n>0&&z()>.14){const an=2+(z()*3|0),raster=TAKT/8;let pos=z()*2|0;for(let i=0;i<an&&pos<8;i++){m.letzter=Math.max(0,Math.min(MEL.length-1,m.letzter+[-2,-1,-1,1,1,2][z()*6|0]));
+   const f=hz(MEL[m.letzter]),w=t+pos*raster+z()*.05,v=.045+z()*.025,se=(z()-.5)*.9;mTon(m,f,w,.012,.02,2.6,v,'sine',.9,se);mTon(m,f*2,w,.008,.01,1.1,v*.28,'sine',.7,se);pos+=1+(z()*3|0)}}
+ m.n++}
+function musikLauf(){if(!MU||!musik)return;const t=MU.a.currentTime;if(MU.t<t)MU.t=t+.15;while(MU.t<t+2.5){mTakt(MU,MU.t);MU.t+=TAKT}}
+function musikAn(){if(!musik||document.visibilityState==='hidden')return;const a=klang();if(!a)return;if(!MU||MU.a!==a)MU=musikBau(a);
+ if(!MU.uhr){MU.uhr=setInterval(musikLauf,700);const g=MU.aus.gain,t=a.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(1,t+3)}musikLauf()}
+/* leise ausblenden; der alte Klangweg wird danach abgehaengt, damit beim Wiedereinschalten nichts doppelt klingt */
+function musikAus(){if(!MU)return;const m=MU;MU=null;clearInterval(m.uhr);const g=m.aus.gain,t=m.a.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.6);setTimeout(()=>m.aus.disconnect(),800)}
+/* iPhone: Ton darf erst nach einer Beruehrung starten, und auch nach dem Entsperren */
+for(const e of['pointerup','touchend','click'])document.addEventListener(e,()=>{if(musik&&(!MU||!MU.uhr||MU.a.state!=='running'))musikAn()},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.visibilityState==='hidden')AC.suspend().catch(()=>{});else if(musik||ton)AC.resume().catch(()=>{})});
+addEventListener('pagehide',()=>{if(AC)AC.suspend().catch(()=>{})});
 function pieps(f,f2,d,v,w=0,typ='sine'){const a=audio();if(!a)return;const t=a.currentTime+w,o=a.createOscillator(),q=a.createGain();o.type=typ;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+.008);q.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(a.destination);o.start(t);o.stop(t+d+.02)}
 function giessTon(d,v0){const a=audio();if(!a)return;const t=a.currentTime+.3,n=a.createBufferSource(),b=a.createBiquadFilter(),q=a.createGain();n.buffer=rausch;n.loop=true;b.type='bandpass';b.Q.value=2.500;b.frequency.setValueAtTime(700+v0*250,t);b.frequency.linearRampToValueAtTime(1100+v0*350,t+d);q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(.10,t+.06);q.gain.linearRampToValueAtTime(0,t+d+.08);n.connect(b).connect(q).connect(a.destination);n.start(t);n.stop(t+d+.1);
  for(let i=0;i<d*13;i++){const f=280+v0*70+i*24+Math.random()*90;pieps(f,f*1.700,.06,.07,.32+i/13)}}
@@ -905,8 +949,11 @@ $('fbei').onclick=()=>{if($('fcode').value.replace(/[^a-z0-9]/gi,'').length!==8)
 for(const i of['fname','fcode'])$(i).oninput=()=>{famAuf=0;$('fbei').textContent='Beitreten'};
 $('fkop').onclick=async()=>{try{await navigator.clipboard.writeText($('fzeig').textContent);$('fkop').textContent='Kopiert'}catch(e){$('fkop').textContent='Bitte abschreiben'}setTimeout(()=>$('fkop').textContent='Code kopieren',1800)};
 $('fweg').onclick=async()=>{const b=$('fweg');if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Wirklich verlassen?';return}famSperre(true);const d=await rpc('fg_verlassen',{p_id:fam.id,p_key:fam.key});famSperre(false);if(!d.ok){famMeld(FG_TEXT.netz);return}fam=null;famSpeichern();famBild(null);famMeld('Dein Eintrag und die Sicherung sind gelöscht. Auf diesem Gerät spielst du normal weiter.')};
-function tonBild(){$('snd').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/>'+(ton?'<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>':'<path d="m16 9.500 5 5M21 9.500l-5 5"/>')+'</svg>';$('snd').classList.toggle('aus',!ton)}
-$('snd').onclick=()=>{ton=!ton;tonBild();merke();pieps(520,720,.08,.10)};
+function tonBild(){$('snd').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/>'+(ton||musik?'<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>':'<path d="m16 9.500 5 5M21 9.500l-5 5"/>')+'</svg>';$('snd').classList.toggle('aus',!ton&&!musik);for(const [k,an]of[['tMus',musik],['tTon',ton]])$(k).setAttribute('aria-checked',an)}
+$('snd').onclick=()=>{$('app').classList.add('tnauf');pieps(520,720,.08,.10)};
+$('tnzu').onclick=()=>$('app').classList.remove('tnauf');$('tnfen').onclick=e=>{if(e.target===$('tnfen'))$('app').classList.remove('tnauf')};
+$('tTon').onclick=()=>{ton=!ton;tonBild();merke();pieps(520,720,.08,.10)};
+$('tMus').onclick=()=>{musik=!musik;if(musik)musikAn();else musikAus();tonBild();merke();pieps(520,720,.08,.10)};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();let b=-1,d=1e9;F.forEach((f,i)=>{const dx=Math.abs(e.clientX-f.hx),dy=e.clientY-f.hy;if(dx<42*S&&dy<18*S&&dy>-(245+f.F.E)*S&&dx<d){d=dx;b=i}});tippe(b)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
@@ -945,7 +992,7 @@ function bild(dt){zeit+=dt;
 let letzt=0;function schleife(t){const roh=(t-letzt)/1000||0,dt=Math.min(.034,roh);letzt=t;if(!window.HALT)uhrTick(roh);if(!window.HALT&&(!aufKarte||probeFl>=0))bild(dt);requestAnimationFrame(schleife)}
 addEventListener('resize',()=>{groesse();if(aufKarte)zeigeKarte()});
 /* Spielstand laden, wenn alles definiert ist */
-try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
+try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
 nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();requestAnimationFrame(schleife);planeSicherung();
 </script>
 </body>
