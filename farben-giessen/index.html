@@ -116,7 +116,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 #fzeig{font-weight:900;font-size:27px;letter-spacing:3px;color:#fff;margin-bottom:12px;-webkit-user-select:text;user-select:text}
 .fre{display:flex;gap:12px;justify-content:center}
 .fre button{height:50px;padding:0 24px;border-radius:18px;font-weight:800;font-size:16px;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
-#fweg.sicher{background:linear-gradient(#ff6f91,#cf2a5c);box-shadow:inset 0 2px 1px #ffffff66,0 4px 0 #7d1238}
+#fbleib.sicher,#fweg.sicher{background:linear-gradient(#ff6f91,#cf2a5c);box-shadow:inset 0 2px 1px #ffffff66,0 4px 0 #7d1238}
 /* Shop */
 #zumShop{display:none}.karte #zumShop{display:grid}
 .karte header{--k:27,19,96}
@@ -205,7 +205,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  <h2>Familien-Liste</h2>
  <p id="fmeld" role="status"></p>
  <div id="fneu">
-  <p>Seht, wer am weitesten ist. Mitmachen ist freiwillig. Gespeichert werden nur Spitzname, Level und Sterne.</p>
+  <p>Seht, wer am weitesten ist. Mitmachen ist freiwillig. Gespeichert werden dein Spitzname und dein Spielstand. So kannst du ihn auf einem neuen Handy wieder laden.</p>
   <label for="fname">Dein Spitzname</label><input id="fname" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false">
   <div class="fk"><h3>Ich habe einen Familien-Code</h3><input id="fcode" maxlength="9" placeholder="ABCD-EFGH" aria-label="Familien-Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="fbei" class="fb a3">Beitreten</button></div>
   <div class="fk"><h3>Wir haben noch keinen Code</h3><button id="fgr" class="fb a1">Neue Familie anlegen</button></div>
@@ -213,6 +213,13 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  <div id="fda">
   <div id="fliste"></div>
   <div class="fk"><h3>Euer Familien-Code</h3><div id="fzeig"></div><button id="fkop" class="fb a2">Code kopieren</button></div>
+  <div class="fk"><h3>Dein Spielstand</h3><p id="fsich"></p><button id="fjetzt" class="fb a3">Jetzt sichern</button></div>
+ </div>
+ <div id="fwahl">
+  <p>Es gibt schon einen gesicherten Spielstand von dir. Womit möchtest du weiterspielen?</p>
+  <div class="fk"><h3>Gesichert</h3><p id="fwolke"></p><button id="flade" class="fb a3">Diesen laden</button></div>
+  <div class="fk"><h3>Auf diesem Gerät</h3><p id="fhier"></p><button id="fbleib" class="fb a2">Diesen behalten</button></div>
+  <p>Der andere Spielstand wird dabei ersetzt.</p>
  </div>
  <div class="fre"><button id="fweg">Liste verlassen</button><button id="fzu">Schließen</button></div>
 </div></div>
@@ -419,7 +426,7 @@ const lohnFuer=l=>istLang(l)||istLimit(l)?25:istRaetsel(l)||istEis(l)?20:10,BONU
 let truhen=[],offen=1,sterneL={},versuche={},aufKarte=true;
 let muenzen=0,gezeigt=0,level=1,ton=true;
 
-function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0)}catch(e){}}
+function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_ton',ton?1:0)}catch(e){}planeSicherung()}
 let F=[],start=[],deck=[],verlauf=[],wahl=-1,pours=[],teile=[],extra=1,fertig=false,zuege=0,zeit=0;
 function schichten(t,h=0){const r=[];for(let i=0;i<t.length;i++){const c=i<h?GEHEIM:t[i],l=r[r.length-1];if(l&&l.c===c&&c!==GEHEIM)l.v++;else r.push({c,v:1})}return r}
 function flasche(t,h=0,i=1){return{i,F:kap(i)===LCAP?LANG:KURZ,t:t.slice(),hid:h,vis:schichten(t,h),x:0,y:0,hx:0,hy:0,lift:0,shake:0,ph:0,pv:0,busy:false,cap:voll(t,i)?1:0,bub:[]}}
@@ -682,29 +689,54 @@ $('schau').onclick=()=>{probe=-1;schauN=-1;pours=[];teile=[];if(schauKo>=0){ko=s
 /* ---------- Familien-Liste (Supabase, nur ueber fg_-Funktionen) ---------- */
 const FG_URL='https://hddkijsxmzgbgcvrkkal.supabase.co/rest/v1/rpc/',FG_KEY='sb_publishable_QkGKTGAg39JUMsz_aMvTlQ_sVFdyCye';
 let fam=null,famAuf=0;
-async function rpc(fn,p){const ab=new AbortController(),t=setTimeout(()=>ab.abort(),12000);
- try{const a=await fetch(FG_URL+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:FG_KEY},body:JSON.stringify(p),signal:ab.signal});if(!a.ok)throw 0;return await a.json()}catch(e){return{ok:false,grund:'netz'}}finally{clearTimeout(t)}}
-const FG_TEXT={name:'Gib zuerst einen Spitznamen ein.',code:'Diesen Code gibt es nicht. Schau noch einmal genau nach.',voll:'Diese Liste ist schon voll.',netz:'Keine Verbindung. Versuch es gleich noch einmal.',weg:'Dein Eintrag wurde auf einem anderen Gerät übernommen. Du kannst neu beitreten.'};
+async function rpc(fn,p,weiter=false){const ab=new AbortController(),t=setTimeout(()=>ab.abort(),12000);
+ try{const a=await fetch(FG_URL+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:FG_KEY},body:JSON.stringify(p),signal:ab.signal,keepalive:weiter});if(!a.ok)throw 0;return await a.json()}catch(e){return{ok:false,grund:'netz'}}finally{clearTimeout(t)}}
+const FG_TEXT={name:'Gib zuerst einen Spitznamen ein.',code:'Diesen Code gibt es nicht. Schau noch einmal genau nach.',voll:'Diese Liste ist schon voll.',netz:'Keine Verbindung. Versuch es gleich noch einmal.',weg:'Dein Eintrag wurde auf einem anderen Gerät übernommen. Mit Spitzname und Code holst du ihn hierher zurück.'};
 const sternSumme=()=>Object.values(sterneL).reduce((a,b)=>a+b,0);
 function famSpeichern(){try{fam?localStorage.setItem('fg_fam',JSON.stringify(fam)):localStorage.removeItem('fg_fam')}catch(e){}}
 function famMeld(t){$('fmeld').textContent=t||''}
-function famBild(d){$('fneu').style.display=fam?'none':'';$('fda').style.display=fam&&d?'':'none';$('fweg').style.display=fam?'':'none';$('fweg').classList.remove('sicher');$('fweg').textContent='Liste verlassen';$('fbei').textContent='Beitreten';famAuf=0;
+function famBild(d,wahl=false){$('fwahl').style.display=wahl?'':'none';$('fneu').style.display=fam?'none':'';$('fda').style.display=fam&&d&&!wahl?'':'none';sichText();$('fweg').style.display=fam?'':'none';$('fweg').classList.remove('sicher');$('fweg').textContent='Liste verlassen';$('fbei').textContent='Beitreten';famAuf=0;
  if(!d||!d.liste)return;$('fzeig').textContent=d.code.slice(0,4)+'-'+d.code.slice(4);
  $('fliste').replaceChildren(...d.liste.map((z,i)=>{const e=document.createElement('div');e.className='fz'+(z.ich?' ich':'');const n=document.createElement('i'),m=document.createElement('div'),k=document.createElement('small'),b=document.createElement('b');n.textContent=i+1;m.textContent=z.name+(z.ich?' (du)':'');k.textContent='Level '+z.level;m.appendChild(k);b.textContent='★ '+z.sterne.toLocaleString('de-DE');e.append(n,m,b);return e}))}
 async function melde(){if(!fam)return null;const id=fam.id,d=await rpc('fg_melden',{p_id:fam.id,p_key:fam.key,p_level:offen,p_sterne:sternSumme()});if(d.grund==='weg'&&fam&&fam.id===id){fam=null;famSpeichern()}return d}
-async function famOeffnen(){$('app').classList.add('famauf');famBild(null);famMeld('');if(!fam)return;famMeld('Lade die Liste …');const d=await melde();famMeld(d&&!d.ok?FG_TEXT[d.grund]:'');famBild(d&&d.ok?d:null)}
+/* ---- Spielstand sichern ---- */
+let sichT=0,sichLetzt='',sichZeit='',sichFehler=false;
+const standJetzt=()=>({v:1,offen,sterneL,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef});
+/* Fremde Daten nie ungeprueft uebernehmen */
+function standPruefen(x){const z=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,li=(v,n)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])],ob=(v,b)=>{const o={};if(v&&typeof v==='object')for(const k of Object.keys(v)){const l=+k;if(Number.isInteger(l)&&l>0&&l<=100000&&Number.isInteger(v[k])&&v[k]>0)o[l]=Math.min(b,v[k])}return o};
+ if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length)};
+ o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;return o}
+function standLaden(o){({offen,sterneL,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
+const wann=z=>new Date(z).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' Uhr';
+function sichText(){$('fsich').textContent=sichFehler?'Konnte gerade nicht gesichert werden. Das Spiel versucht es später wieder.':sichZeit?'Zuletzt gesichert am '+wann(sichZeit)+'. Das passiert beim Spielen von selbst.':'Wird beim Spielen von selbst gesichert.'}
+function planeSicherung(){if(!fam||fam.wartet)return;clearTimeout(sichT);sichT=setTimeout(()=>sichere(),4000)}
+async function sichere(weiter=false,immer=false){clearTimeout(sichT);if(!fam||fam.wartet)return false;const id=fam.id,s=standJetzt(),t=JSON.stringify(s);if(t===sichLetzt&&!immer)return true;
+ const d=await rpc('fg_sichern',{p_id:fam.id,p_key:fam.key,p_stand:s},weiter&&t.length<55000);if(!fam||fam.id!==id)return false;
+ if(d.ok){sichLetzt=t;sichZeit=d.zeit}else if(d.grund==='weg'){fam=null;famSpeichern()}sichFehler=!d.ok;sichText();return d.ok}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sichere(true)});
+let wolke=null;
+async function famWahl(){famMeld('Suche deinen Spielstand …');const d=await rpc('fg_stand',{p_id:fam.id,p_key:fam.key});
+ if(!d.ok){if(d.grund==='weg'){fam=null;famSpeichern()}famMeld(FG_TEXT[d.grund]||FG_TEXT.netz);famBild(null);return}
+ wolke=standPruefen(d.stand);if(!wolke){await wahlFertig();return}
+ const z=o=>'Level '+o.offen+', '+Object.values(o.sterneL).reduce((a,b)=>a+b,0)+' Sterne, '+o.muenzen.toLocaleString('de-DE')+' Münzen';
+ $('fwolke').textContent=z(wolke)+'. Vom '+wann(d.zeit)+'.';$('fhier').textContent=z(standJetzt())+'.';$('fbleib').classList.remove('sicher');$('fbleib').textContent='Diesen behalten';famMeld('');famBild(null,true)}
+async function wahlFertig(){delete fam.wartet;famSpeichern();famMeld('Lade die Liste …');await sichere(false,true);const d=await melde();famMeld(d&&!d.ok?FG_TEXT[d.grund]:'');famBild(d&&d.ok?d:null);$('fam').scrollTop=0}
+$('flade').onclick=()=>{if(!wolke)return;const o=wolke;wolke=null;delete fam.wartet;standLaden(o);[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'));wahlFertig()};
+$('fbleib').onclick=()=>{const b=$('fbleib');if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Gesicherten wirklich ersetzen?';return}wolke=null;wahlFertig()};
+$('fjetzt').onclick=async()=>{const b=$('fjetzt');b.disabled=true;const ok=await sichere(false,true);b.disabled=false;b.textContent=ok?'Gesichert':'Jetzt sichern';if(!fam){famMeld(FG_TEXT.weg);famBild(null)}setTimeout(()=>b.textContent='Jetzt sichern',1800)};
+async function famOeffnen(){$('app').classList.add('famauf');famBild(null);famMeld('');if(!fam)return;if(fam.wartet){famWahl();return}famMeld('Lade die Liste …');await sichere();const d=await melde();famMeld(d&&!d.ok?FG_TEXT[d.grund]:'');famBild(d&&d.ok?d:null)}
 function famSperre(an){for(const i of['fbei','fgr','fweg'])$(i).disabled=an}
 async function famRein(fn,p){if(!$('fname').value.trim()){famMeld(FG_TEXT.name);$('fam').scrollTop=0;$('fname').focus();return}
  famSperre(true);famMeld('Einen Moment …');document.activeElement.blur();const d=await rpc(fn,p);famSperre(false);
  if(!d.ok){if(d.grund==='vergeben'){famAuf=1;$('fbei').textContent='Ja, das bin ich';famMeld('Den Namen gibt es in eurer Liste schon. Bist du das? Dann tippe auf „Ja, das bin ich“. Sonst nimm einen anderen Namen.')}else famMeld(FG_TEXT[d.grund]||FG_TEXT.netz);$('fam').scrollTop=0;return}
- fam={id:d.id,key:d.key};famSpeichern();famMeld('');famBild(d);$('fam').scrollTop=0;[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'));const n=await melde();if(n&&n.ok&&fam)famBild(n)}
+ fam={id:d.id,key:d.key};sichLetzt='';sichZeit='';if(p.p_uebernehmen)fam.wartet=1;famSpeichern();if(fam.wartet){$('fam').scrollTop=0;famWahl();return}famMeld('');famBild(d);$('fam').scrollTop=0;[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'));await sichere(false,true);const n=await melde();if(n&&n.ok&&fam)famBild(n)}
 $('zurFam').onclick=()=>{pieps(520,720,.08,.10);shopAuf(false);famOeffnen()};
 $('fzu').onclick=()=>$('app').classList.remove('famauf');
 $('fgr').onclick=()=>famRein('fg_neu',{p_name:$('fname').value});
 $('fbei').onclick=()=>{if($('fcode').value.replace(/[^a-z0-9]/gi,'').length!==8){famMeld('Der Code hat 8 Zeichen, zum Beispiel ABCD-EFGH.');$('fam').scrollTop=0;return}famRein('fg_bei',{p_code:$('fcode').value,p_name:$('fname').value,p_uebernehmen:!!famAuf})};
 for(const i of['fname','fcode'])$(i).oninput=()=>{famAuf=0;$('fbei').textContent='Beitreten'};
 $('fkop').onclick=async()=>{try{await navigator.clipboard.writeText($('fzeig').textContent);$('fkop').textContent='Kopiert'}catch(e){$('fkop').textContent='Bitte abschreiben'}setTimeout(()=>$('fkop').textContent='Code kopieren',1800)};
-$('fweg').onclick=async()=>{const b=$('fweg');if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Wirklich verlassen?';return}famSperre(true);const d=await rpc('fg_verlassen',{p_id:fam.id,p_key:fam.key});famSperre(false);if(!d.ok){famMeld(FG_TEXT.netz);return}fam=null;famSpeichern();famBild(null);famMeld('Dein Eintrag ist gelöscht.')};
+$('fweg').onclick=async()=>{const b=$('fweg');if(!b.classList.contains('sicher')){b.classList.add('sicher');b.textContent='Wirklich verlassen?';return}famSperre(true);const d=await rpc('fg_verlassen',{p_id:fam.id,p_key:fam.key});famSperre(false);if(!d.ok){famMeld(FG_TEXT.netz);return}fam=null;famSpeichern();famBild(null);famMeld('Dein Eintrag und die Sicherung sind gelöscht. Auf diesem Gerät spielst du normal weiter.')};
 function tonBild(){$('snd').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/>'+(ton?'<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>':'<path d="m16 9.500 5 5M21 9.500l-5 5"/>')+'</svg>';$('snd').classList.toggle('aus',!ton)}
 $('snd').onclick=()=>{ton=!ton;tonBild();merke();pieps(520,720,.08,.10)};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();let b=-1,d=1e9;F.forEach((f,i)=>{const dx=Math.abs(e.clientX-f.hx),dy=e.clientY-f.hy;if(dx<42*S&&dy<18*S&&dy>-(245+f.F.E)*S&&dx<d){d=dx;b=i}});tippe(b)});
@@ -745,7 +777,7 @@ let letzt=0;function schleife(t){const dt=Math.min(.034,(t-letzt)/1000||0);letzt
 addEventListener('resize',()=>{groesse();if(aufKarte)zeigeKarte()});
 /* Spielstand laden, wenn alles definiert ist */
 try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');ton=localStorage.getItem('fg_ton')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
-nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();requestAnimationFrame(schleife);
+nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();requestAnimationFrame(schleife);planeSicherung();
 </script>
 </body>
 </html>
