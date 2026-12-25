@@ -46,6 +46,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .kn::before{content:"";position:absolute;left:13px;top:6px;width:20px;height:9px;border-radius:50%;background:#ffffffa0;transform:rotate(-24deg)}
 .kn.n{background:linear-gradient(#4db7ff,#1f63de)}
 .kn.q{background:linear-gradient(#b565ff,#6d22cf)}
+.kn.b{background:linear-gradient(#ffb7a0,#c2492f)}
 .kn.e{background:linear-gradient(#b9f0ff,#2f9fdc)}
 .kn.l{background:linear-gradient(#6fdc55,#259a35)}
 .kn.jetzt{width:78px;height:78px;margin:-39px 0 0 -39px;font-size:29px;background:linear-gradient(#ffc64a,#f07d16);border-color:#fff;animation:puls 1.500s ease-in-out infinite}
@@ -231,7 +232,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 </header>
 <div id="hint"></div>
 <div id="limit">Noch <b></b> <span></span></div>
-<div id="aus"><h2>Keine Züge mehr</h2><p id="austxt"></p><button id="ausU" class="a1">Einen Zug zurück</button><button id="ausN" class="a2">Neu versuchen</button><button id="ausK">Karte</button></div>
+<div id="aus"><h2 id="austit">Keine Züge mehr</h2><p id="austxt"></p><button id="ausU" class="a1">Einen Zug zurück</button><button id="ausN" class="a2">Neu versuchen</button><button id="ausK">Karte</button></div>
 <footer>
  <button class="akt a1" id="undo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3.5 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8"/></svg>Zurück<span id="urest">5</span></button>
  <button class="akt a2" id="again"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5"/></svg>Neustart</button>
@@ -297,18 +298,22 @@ let eis=[];const istEis=l=>l>=14&&l%5===4;
 const NAMEN=['Rot','Blau','Gelb','Grün','Lila','Orange','Hellblau','Rosa','Braun','Türkis','Hellgrün','Grau'];
 function gefroren(s,i){for(const e of eis)if(e.i===i)return !s.some((t,k)=>t[0]===e.c&&voll(t,k));return false}
 const voll=(t,i)=>t.length===kap(i)&&t.every(c=>c===t[0])&&(!lang||(i===0)===(t[0]===lang.c));
+/* Zerbrechliche Flasche: aus ihr geht nur BR-mal giessen, dann zerspringt sie. Der Rest steht als p am Farb-Array */
+let bruch=null;const BR=3,istBruch=l=>l>=28&&l%10===8;
+const gleichLeer=j=>kap(j)===CAP&&!(bruch&&j===bruch.i);
+function schluessel(s){const v=lang?0:bruch?bruch.i:-1;return(v>=0?(bruch?s[v].p+':':'')+s[v].join('.')+'#':'')+s.filter((t,i)=>i!==v).map(t=>t.join('.')).sort().join('|')}
+function zugAuf(s,i,j,m){const x=s.slice(),c=s[i][s[i].length-1];x[i]=s[i].slice(0,-m);x[j]=s[j].concat(Array(m).fill(c));if(bruch){const b=bruch.i;if(i===b)x[b].p=s[b].p-1;else if(j===b)x[b].p=s[b].p}return x}
 function lauf(t){let n=0;for(let i=t.length-1;i>=0&&t[i]===t[t.length-1];i--)n++;return n}
-function darf(s,i,j){const a=s[i],b=s[j];return a.length>0&&b.length<kap(j)&&!voll(a,i)&&(b.length===0||b[b.length-1]===a[a.length-1])&&!(eis.length&&(gefroren(s,i)||gefroren(s,j)))}
-function sinnvoll(s,i,j){if(!darf(s,i,j))return false;const a=s[i],c=a[a.length-1];if(s[j].length||lauf(a)<a.length)return true;return !!lang&&(i===0?c!==lang.c:j===0&&c===lang.c)}
+function darf(s,i,j){const a=s[i],b=s[j];return a.length>0&&b.length<kap(j)&&!voll(a,i)&&(b.length===0||b[b.length-1]===a[a.length-1])&&!(eis.length&&(gefroren(s,i)||gefroren(s,j)))&&!(bruch&&(i===bruch.i||j===bruch.i)&&s[bruch.i].p===0)}
+function sinnvoll(s,i,j){if(!darf(s,i,j))return false;const a=s[i],c=a[a.length-1];if(bruch&&i===bruch.i&&a.p===1&&(lauf(a)<a.length||kap(j)-s[j].length<a.length))return false;if(s[j].length||lauf(a)<a.length)return true;return !!lang&&(i===0?c!==lang.c:j===0&&c===lang.c)}
 function loesbar(start,max=15000){
  const seen=new Set(),st=[start];let n=0;
- while(st.length){const s=st.pop();const k=(lang?s[0].join('.')+'#':'')+s.slice(lang?1:0).map(t=>t.join('.')).sort().join('|');if(seen.has(k))continue;seen.add(k);
+ while(st.length){const s=st.pop();const k=schluessel(s);if(seen.has(k))continue;seen.add(k);
   if(s.every((t,i)=>!t.length||voll(t,i)))return true;if(++n>max)return false;
   const z=[];let leer=false;
   for(let i=0;i<s.length;i++){leer=false;for(let j=0;j<s.length;j++){if(i===j||!sinnvoll(s,i,j))continue;
-   if(!s[j].length&&kap(j)===CAP){if(leer)continue;leer=true}
-   const m=Math.min(lauf(s[i]),kap(j)-s[j].length),c=s[i][s[i].length-1],x=s.slice();
-   x[i]=s[i].slice(0,-m);x[j]=s[j].concat(Array(m).fill(c));z.push([s[j].length?1:0,x])}}
+   if(!s[j].length&&gleichLeer(j)){if(leer)continue;leer=true}
+   const x=zugAuf(s,i,j,Math.min(lauf(s[i]),kap(j)-s[j].length));z.push([s[j].length?1:0,x])}}
   z.sort((a,b)=>a[0]-b[0]);for(const e of z)st.push(e[1])}
  return false}
 /* Zuglimit: ab 13 jedes zehnte Level. Kurzer Loesungsweg per Strahlsuche, dazu etwas Luft */
@@ -317,30 +322,29 @@ function kurzerWeg(start,breite=260){
  const wert=s=>{let b=0;for(const t of s)for(let i=0;i<t.length;i++)if(!i||t[i]!==t[i-1])b++;for(const t of s)if(!t.length)b-=.6;return b};
  let st=[{s:start,w:null,z:null}];const seen=new Set();
  for(let tiefe=0;tiefe<90&&st.length;tiefe++){const neu=[];
-  for(const k of st)for(let i=0;i<k.s.length;i++){let leer=false;for(let j=0;j<k.s.length;j++){if(i===j||!sinnvoll(k.s,i,j))continue;if(!k.s[j].length){if(leer)continue;leer=true}
-   const m=Math.min(lauf(k.s[i]),kap(j)-k.s[j].length),c=k.s[i][k.s[i].length-1],x=k.s.slice();x[i]=k.s[i].slice(0,-m);x[j]=k.s[j].concat(Array(m).fill(c));
-   const id=x.map(t=>t.join('.')).sort().join('|');if(seen.has(id))continue;seen.add(id);const n={s:x,w:k,z:[i,j],p:wert(x)};
+  for(const k of st)for(let i=0;i<k.s.length;i++){let leer=false;for(let j=0;j<k.s.length;j++){if(i===j||!sinnvoll(k.s,i,j))continue;if(!k.s[j].length&&gleichLeer(j)){if(leer)continue;leer=true}
+   const x=zugAuf(k.s,i,j,Math.min(lauf(k.s[i]),kap(j)-k.s[j].length)),id=schluessel(x);if(seen.has(id))continue;seen.add(id);const n={s:x,w:k,z:[i,j],p:wert(x)};
    if(x.every((t,q)=>!t.length||voll(t,q))){const weg=[];for(let q=n;q.z;q=q.w)weg.unshift(q.z);return weg}neu.push(n)}}
   neu.sort((a,b)=>a.p-b.p);st=neu.slice(0,breite)}
  return null}
 /* ---------- Kleinste moegliche Zugzahl ----------
    BESTE: bewiesenes Minimum fuer Level 1-1000 (ein Zeichen je Level, 0-9A-Za-z). Aendert sich baueLevel, muss die Liste neu berechnet werden.
    Darueber hinaus rechnet bestWeg() beim Start des Levels selbst (IDA*, Schranke: ueberzaehlige Farbblöcke + Farben ohne eigenen Flaschenboden). */
-const BESTE='36ADBHFFEHJLJHIMSNNKNPMPMRMNMNPWOOOQVNPPUVSRTSVQSUQUUPSSSSTSXUUWXSVVTWSVUTXUVXWVYRVUWVSbYWYUcWZXVXWabVYZZZWZbVYWYcbZVYYVdUcdbbVdcbcVafdcUbebdUbbcdVccabWcgbcXbcYeVddacSdZdeUZeecWebbcUfcebUbbbZVcacaRedeaTdcecUdbbbXbfacQaebbYccddWbbfbUacbdTdccbVdbaeYdadZWccebUcaadTYeeeUdccdUXfZdTaabdXecdaUdZcaVfccfVcfabRdfecTdeebRfcccTbaeeXafbaVabbZVdebZWdZZeSbdccUcgcdVZbacWdedcSdbacTdfeeVceZcPacddWecabWYbdbYcbZaUacZcWcfbcWccabWbaecTfeecUcZadVcdYeWcaabVeebdWddccSdeYbWdbYZUZebdQdedaWcbebWgbbcXeebcTcdeeWecdZVbbbcVcddcSgdcZUchdfUeZddWefddTbbcbXdccdWafdcUefbaVecbeXagdYUdbeZQeebdUdcabTddbeWbcddVafaaXegdbWdfcbQcdZcWZbXeVcddZWebcYWcacbUccXeTacfeTZaeZWchcbVcfcYUeefdVadbbSgebdUcfdcRdaaYUdadfYaccaPceeaScfcbUdfcaUceafUfhaeVddceTccacWYgZaTdbfcUebddVeeedUddefXcbZYSbZebTddbdXdXdaSddcbVcedaUccabTfdbfVZdadSfffaUabcdSccaeTbccZVebebUcgdaVbedbTdbdcTaebbUccbeUbccdUhcbbUdbdfTbZbcVdddZSaZZcVbdaaWaccZZbbbfTcbadVfZZeVbeccTabbfUcccdVcgddQbcacVYcbgUcddcUZaaeWcedbXcdYcVccabVabddWgbcbUbeabUeXeYSbdbdWbeddTdaZZVZcYeWdfddWbdaeVbedcVefc';
+const BESTE='36ADBHFFEHJLJHIMSNNKNPMPMRMNMNPWOOOQVNPPUVSRTSVQSUQUUPSSSSTSXUUWXSVVTWSVUTXUVXWVYRVUWVSbYWYUcWZXVXWabVYZZZWZbVYWYcbZVYYVdUcdbbVdcbcVafdcUbebdUbbcdVccabWcgbcXbcYeVddacSeZdeUZeecWebbcUfcebUbbbZVcacaRddeaTdcecUdbbbXbfacQaebbYccddWbbfbUacbdTXccbVdbaeYdadZWccebUcaadTYeeeUdccdUXfZdTaabdXecdaUdZcaVfccfVcfabRdfecTdeebRfcccTbaeeXafbaVabbZVdebZWdZZeSbdccUcgcdVZbacWdedcSdbacTdfeeVceZcPacddWecabWYbdbYcbZaUacZcWcfbcWccabWbaecTfeecUcZadVcdYeWcaabVbebdWddccSdeYbWdbYZUZebdQdedaWcbebWgbbcXeebcTcdeeWecdZVbbbcVcddcSgdcZUchdfUeZddWefddTbbcbXdccdWafdcUefbaVecbeXagdYUdbeZQeebdUdcabTddbeWbcddVafaaXegdbWdfcbQcdZcWZbXeVcddZWbbcYWcacbUccXeTacfeTZaeZWchcbVcfcYUeefdVadbbSgebdUcfdcRdaaYUdadfYaccaPceeaScfcbUdfcaUceafUahaeVddceTccacWYgZaTdbfcUebddVeeedUddefXcbZYSbZebTddbdXdXdaSddcbVcedaUccabTfdbfVZdadSfffaUabcdSccaeTbccZVebebUcgdaVbedbTdbdcTaebbUccbeUbccdUbcbbUdbdfTbZbcVdddZSaZZcVbdaaWaccZZbbbfTcbadVfZZeVbeccTabbfUcccdVcgddQbcacVYcbgUcddcUZaaeWcedbXcdYcVccabVabddWbbcbUbeabUeXeYSbdbdWbeddTdaZZVZcYeWdfddWcdaeVbedcVafc';
 function bestWeg(start,maxKnoten=150000){
  const h=s=>{let b=0,col=0,bot=0;s.forEach((t,i)=>{for(let k=0;k<t.length;k++){if(!k||t[k]!==t[k-1])b++;col|=1<<t[k]}if(t.length&&(!lang||(i===0)===(t[0]===lang.c)))bot|=1<<t[0]});let n=0,m=0;for(let k=0;k<16;k++){if(col>>k&1){n++;if(!(bot>>k&1))m++}}return b-n+m};
  let knoten=0;const weg=[];
  for(let grenze=h(start);grenze<90;grenze++){const seen=new Map();
   const tief=(s,g)=>{if(g+h(s)>grenze)return 0;if(s.every((t,i)=>!t.length||voll(t,i)))return 1;
-   const id=(lang?s[0].join('.')+'#':'')+s.slice(lang?1:0).map(t=>t.join('.')).sort().join('|'),a=seen.get(id);if(a!==undefined&&a<=g)return 0;seen.set(id,g);if(++knoten>maxKnoten)return -1;
-   const z=[];for(let i=0;i<s.length;i++){if(!s[i].length)continue;const u=lauf(s[i]);let leer=false;for(let j=0;j<s.length;j++){if(i===j||!sinnvoll(s,i,j))continue;if(!s[j].length&&kap(j)===CAP){if(leer)continue;leer=true}const m=Math.min(u,kap(j)-s[j].length);z.push([s[j].length?(m===u?0:2):(u===s[i].length?1:3),i,j,m])}}
+   const id=schluessel(s),a=seen.get(id);if(a!==undefined&&a<=g)return 0;seen.set(id,g);if(++knoten>maxKnoten)return -1;
+   const z=[];for(let i=0;i<s.length;i++){if(!s[i].length)continue;const u=lauf(s[i]);let leer=false;for(let j=0;j<s.length;j++){if(i===j||!sinnvoll(s,i,j))continue;if(!s[j].length&&gleichLeer(j)){if(leer)continue;leer=true}const m=Math.min(u,kap(j)-s[j].length);z.push([s[j].length?(m===u?0:2):(u===s[i].length?1:3),i,j,m])}}
    z.sort((p,q)=>p[0]-q[0]);
-   for(const [,i,j,m]of z){const x=s.slice();x[i]=s[i].slice(0,-m);x[j]=s[j].concat(Array(m).fill(s[i][s[i].length-1]));weg.push([i,j]);const e=tief(x,g+1);if(e===1||e<0)return e;weg.pop()}return 0};
+   for(const [,i,j,m]of z){const x=zugAuf(s,i,j,m);weg.push([i,j]);const e=tief(x,g+1);if(e===1||e<0)return e;weg.pop()}return 0};
   const e=tief(start,0);if(e===1)return weg;if(e<0)return kurzerWeg(start)}
  return kurzerWeg(start)}
 function bestZuege(l,s){if(l<=BESTE.length){const c=BESTE.charCodeAt(l-1);return c-(c<58?48:c<91?55:61)}const w=bestWeg(s);return w?w.length:40}
 function baueLevel(l){
- const mitLang=istLang(l),n=mitLang?(l<30||istTag(l)?6:8):farbZahl(l),leer=n===2?1:2;lang=null;eis=[];limit=0;
+ const mitLang=istLang(l),n=mitLang?(l<30||istTag(l)?6:8):farbZahl(l),leer=n===2?1:2;lang=null;eis=[];limit=0;bruch=null;
  for(let v=0;v<200;v++){const r=rng(l*7919+v*104729+17);
   const pal=FARBEN.map((_,i)=>i),q=n<=8?pal.slice(0,8):pal;
   for(let i=q.length-1;i>0;i--){const j=r()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
@@ -350,12 +354,13 @@ function baueLevel(l){
   const s=mitLang?[a.splice(0,6)]:[];for(let i=0;i<n;i++)s.push(a.slice(i*CAP,i*CAP+CAP));
   if(s.some(t=>t.length===CAP&&lauf(t)===CAP))continue;
   for(let i=0;i<leer;i++)s.push([]);
+  if(istBruch(l)){const k=s.map((t,i)=>i).filter(i=>s[i].length&&s[i].filter((c,q)=>!q||c!==s[i][q-1]).length<=BR);if(!k.length)continue;bruch={i:k[r()*k.length|0]};s[bruch.i].p=BR}
   if(istEis(l)){eis=[];const fl=s.map((t,i)=>i).filter(i=>s[i].length),k=l<40?1:2;for(let i=fl.length-1;i>0;i--){const j=r()*(i+1)|0;[fl[i],fl[j]]=[fl[j],fl[i]]}
    const weg=new Set(fl.slice(0,k).flatMap(i=>s[i])),frei=q.slice(0,n).filter(c=>!weg.has(c));if(!frei.length)continue;
    for(let m=0;m<k;m++)eis.push({i:fl[m],c:frei[m%frei.length]})}
   if(istLimit(l)){const w=kurzerWeg(s);if(!w)continue;limit=w.length+Math.max(4,Math.round(w.length*(l<60?.3:.2)));return s}
   if(loesbar(s))return s}
- lang=null;eis=[];return [[0,1,0,1],[1,0,1,0],[]]}
+ lang=null;eis=[];bruch=null;return [[0,1,0,1],[1,0,1,0],[]]}
 
 /* Raetsel-Level: ab 10 jedes fuenfte. Zahl = verdeckte Schichten von unten */
 const istRaetsel=l=>l>=10&&l%5===0&&!istTag(l);
@@ -458,6 +463,12 @@ function effekt(p,dt){if(!ef)return;const x=p.b.x-p.dir*2*S,y0=p.b.y+(p.b.F.top-
  if(ef===1)while(z()<dt*70/(1+z())){const f=['#ffe27a','#fff','#ffc63a','#bfe9ff'][z()*4|0];teile.push({x:x+(z()-.5)*22*S,y:y0+z()*150*S,vx:(z()-.5)*60,vy:-20-z()*50,g:90,l:.5+z()*.6,m:1.100,s:(3+z()*7)*Math.max(.7,S),f,st:true})}
  else if(ef===2){if(z()<dt*24)teile.push({x:x+(z()-.5)*26*S,y:y0+(z()*.3)*40*S,vx:(z()-.5)*46,vy:-30-z()*50,g:-18,l:1+z()*.9,m:1.900,s:(3+z()*8)*Math.max(.7,S),bl:true})}
  else if(ef===3){p.rb=(p.rb||0)+dt*60;while(p.rb>1){p.rb--;const w=-Math.PI/2+(z()-.5)*2.300,v=(90+z()*110)*Math.max(.7,S);teile.push({x,y:y0+4*S,vx:Math.cos(w)*v,vy:Math.sin(w)*v,g:420,l:.55+z()*.35,m:.9,s:(2.500+z()*3.500)*Math.max(.7,S),f:`hsl(${(zeit*420+z()*50)%360|0} 95% 62%)`,pk:true})}}}
+/* ---------- Risse und Zaehler der zerbrechlichen Flasche ---------- */
+function malRisse(f){const n=BR-f.t.p;f.F.pfad(g);g.lineJoin='round';g.lineCap='round';g.strokeStyle='#7a2a18';g.lineWidth=4.400;g.stroke();g.strokeStyle='#ffb48f';g.lineWidth=2.200;g.stroke();
+ const R=[[[[-26,-42],[-15,-50],[-18,-63],[-6,-70]],[[-15,-50],[-4,-46]],[[27,-128],[17,-120],[19,-108]]],[[[27,-88],[14,-82],[10,-68],[-3,-62]],[[14,-82],[17,-96],[6,-104]],[[10,-68],[18,-56]]],[[[-27,-138],[-14,-131],[-10,-116],[4,-112],[8,-98]],[[-14,-131],[-6,-142]],[[2,-4],[-3,-20],[7,-32]],[[-26,-90],[-12,-96]]]];
+ for(let k=0;k<=n&&k<3;k++)for(const w of R[k])for(const [b,c]of[[3.200,'rgba(70,16,20,.55)'],[1.500,'#fff']]){g.strokeStyle=c;g.lineWidth=b;g.beginPath();w.forEach(q=>g.lineTo(q[0],q[1]));g.stroke()}
+ if(f.cap>0)return;g.fillStyle='#fff';g.beginPath();g.arc(0,-183,14,0,7);g.fill();g.strokeStyle='#d4452a';g.lineWidth=3;g.stroke();g.fillStyle='#c0341c';g.font='900 20px ui-rounded,"SF Pro Rounded",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(f.t.p,0,-182)}
+function malScherben(f){const k=S*D;g.setTransform(k,0,0,k,f.x*D,f.y*D);for(const [p,c]of[[[[-24,0],[-17,-13],[-9,0]],'#ffd9c9'],[[[-8,1],[1,-9],[8,1]],'#e9f4ff'],[[[9,0],[20,-15],[25,0]],'#ffb199'],[[[-2,3],[6,-3],[13,4]],'#ffe6da']]){g.fillStyle=c;g.strokeStyle='rgba(120,42,24,.8)';g.lineWidth=1.200;g.globalAlpha=.8;g.beginPath();p.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();g.fill();g.stroke();g.globalAlpha=1}}
 let eisBild;
 function baueEis(){eisBild=sprite(0,c=>{
  const P=[[-34,2],[-36,-30],[-33,-62],[-36,-98],[-33,-132],[-35,-160],[-26,-178],[-10,-174],[4,-182],[20,-175],[33,-166],[35,-134],[33,-104],[36,-70],[33,-38],[35,2],[18,6],[-14,5]];
@@ -482,7 +493,7 @@ const T_STERNE=20,truheInhalt=n=>Math.min(150,50+n*10);
 function truheStand(n){let st=0;for(let l=n*10-9;l<=n*10;l++)st+=sterneL[l]||0;return{st,leer:truhen.includes(n),bereit:st>=T_STERNE&&!truhen.includes(n)}}
 function bereiteTruhe(){for(let n=1;n<=Math.ceil(offen/10);n++)if(truheStand(n).bereit)return n;return 0}
 const truheBild=auf=>`<svg viewBox="0 0 100 84" aria-hidden="true">${auf?`<path d="M12 36 18 9q1-5 7-5h50q6 0 7 5l6 27z" fill="#5a2a9c" stroke="#2b1058" stroke-width="3"/><path d="M20 33 24 12q1-3 4-3h44q3 0 4 3l4 21z" fill="#2d1160"/><path d="M14 36h72l-6 10H20z" fill="#ffe27a"/>`:`<path d="M10 40V26Q10 8 30 8h40q20 0 20 18v14z" fill="#9a4df0" stroke="#2b1058" stroke-width="3"/><path d="M16 28q0-14 15-15h38" fill="none" stroke="#d3a5ff" stroke-width="4" stroke-linecap="round"/><path d="M24 8h10v32H24zM66 8h10v32H66z" fill="#ffc63a" stroke="#8a4a05" stroke-width="2"/>`}<path d="M10 40h80v32q0 7-7 7H17q-7 0-7-7z" fill="#7a35d0" stroke="#2b1058" stroke-width="3"/><path d="M12 62h76v10q0 5-5 5H17q-5 0-5-5z" fill="#5a22a4"/><path d="M24 41h10v37H24zM66 41h10v37H66z" fill="#ffc63a" stroke="#8a4a05" stroke-width="2"/><path d="M9 38h82v7H9z" fill="#ffd95a" stroke="#8a4a05" stroke-width="2"/>${auf?'':'<rect x="40" y="33" width="20" height="23" rx="5" fill="#ffe27a" stroke="#8a4a05" stroke-width="2.500"/><circle cx="50" cy="42" r="3.500" fill="#6b3604"/><path d="M48.500 43h3l1 7h-5z" fill="#6b3604"/>'}</svg>`;
-const lohnFuer=l=>istTag(l)?30:istLang(l)||istLimit(l)?25:istRaetsel(l)||istEis(l)?20:10,BONUS=5;
+const lohnFuer=l=>istTag(l)?30:istLang(l)||istLimit(l)||istBruch(l)?25:istRaetsel(l)||istEis(l)?20:10,BONUS=5;
 let truhen=[],offen=1,sterneL={},versuche={},aufKarte=true;
 let muenzen=0,gezeigt=0,level=1,ton=true;
 
@@ -490,9 +501,9 @@ function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem
 let F=[],start=[],deck=[],verlauf=[],wahl=-1,pours=[],teile=[],extra=1,fertig=false,zuege=0,zeit=0;
 function schichten(t,h=0){const r=[];for(let i=0;i<t.length;i++){const c=i<h?GEHEIM:t[i],l=r[r.length-1];if(l&&l.c===c&&c!==GEHEIM)l.v++;else r.push({c,v:1})}return r}
 function flasche(t,h=0,i=1){return{i,F:kap(i)===LCAP?LANG:KURZ,t:t.slice(),hid:h,vis:schichten(t,h),x:0,y:0,hx:0,hy:0,lift:0,shake:0,ph:0,pv:0,busy:false,cap:voll(t,i)?1:0,bub:[]}}
-function lade(neu){if(neu){start=baueLevel(level);deck=verdecke(level,start)}else deck=deck.map((h,i)=>Math.min(h,F[i].hid));F=start.map((t,i)=>flasche(t,deck[i],i));eisStand(false);verlauf=[];wahl=-1;pours=[];teile=[];extra=1;fertig=false;zuege=0;uhr=0;uhrZeigen();$('app').classList.remove('sieg');vorbei(false);$('app').classList.toggle('lim',!!limit);layout(true);ui();
+function lade(neu){if(neu){start=baueLevel(level);deck=verdecke(level,start)}else deck=deck.map((h,i)=>Math.min(h,F[i].hid));F=start.map((t,i)=>flasche(t,deck[i],i));if(bruch)F[bruch.i].t.p=BR;eisStand(false);verlauf=[];wahl=-1;pours=[];teile=[];extra=1;fertig=false;zuege=0;uhr=0;uhrZeigen();$('app').classList.remove('sieg');vorbei(false);$('app').classList.toggle('lim',!!limit);layout(true);ui();
  rest=ZURUECK;best=bestZuege(level,start);titel();ui();$('win').classList.remove('an');zeigeMuenzen(muenzen);
- hinweis(level===1?'Tippe eine Flasche an und dann die Flasche, in die du gießen willst.':level===2?'Es passt nur gleiche Farbe auf gleiche Farbe.':level===3?'Je weniger Züge du brauchst, desto mehr Sterne bekommst du.':istRaetsel(level)?'Rätsel-Level! Gieß die Farbe weg, um das ? darunter aufzudecken.':istLang(level)?'Fülle die lange Flasche mit der Farbe ihres Rings.':istEis(level)?(eis.length>1?'Zwei Flaschen sind':'Eine Flasche ist')+' gefroren. Sortiere die Farbe auf dem Eis, dann taut es.':istLimit(level)?'Schaffe das Level, bevor die Züge ausgehen.':'')}
+ hinweis(level===1?'Tippe eine Flasche an und dann die Flasche, in die du gießen willst.':level===2?'Es passt nur gleiche Farbe auf gleiche Farbe.':level===3?'Je weniger Züge du brauchst, desto mehr Sterne bekommst du.':istRaetsel(level)?'Rätsel-Level! Gieß die Farbe weg, um das ? darunter aufzudecken.':istLang(level)?'Fülle die lange Flasche mit der Farbe ihres Rings.':istEis(level)?(eis.length>1?'Zwei Flaschen sind':'Eine Flasche ist')+' gefroren. Sortiere die Farbe auf dem Eis, dann taut es.':istBruch(level)?'Aus der rissigen Flasche kannst du nur '+BR+'-mal gießen, dann zerspringt sie.':istLimit(level)?'Schaffe das Level, bevor die Züge ausgehen.':'')}
 /* Sterne nach Zuegen: perfekt = 3, bis ein Viertel mehr = 2, sonst 1. Raetsel-Level: 2 Zuege Luft, weil man die Farben nicht kennt. Zusatz-Flasche: hoechstens 2 */
 let best=0;
 const grenze3=()=>best+(istRaetsel(level)?2:0),grenze2=()=>grenze3()+Math.max(2,Math.ceil(best*.25));
@@ -506,7 +517,7 @@ function eisStand(tauen=true){const s=F.map(f=>f.t);for(const e of eis){const f=
   else f.eis=zu?1:0;
   f.eisAn=zu}}
 function zeigeLimit(){$('app').classList.toggle('lim',!!limit);if(!limit)return;const n=limit-zuege,e=$('limit');e.children[0].textContent=n;e.children[1].textContent=n===1?'Zug':'Züge';e.classList.toggle('knapp',n<=3)}
-function vorbei(an){$('app').classList.toggle('vorbei',an);if(!an)return;$('austxt').textContent=rest?'Du kannst noch '+rest+'-mal zurückgehen oder das Level neu versuchen.':'Versuch es noch einmal, vielleicht findest du einen kürzeren Weg.';$('ausU').disabled=!rest;pieps(420,300,.22,.10);pieps(300,180,.35,.10,.2)}
+function vorbei(an,scherben=false){$('app').classList.toggle('vorbei',an);if(!an)return;$('austit').textContent=scherben?'Zersprungen!':'Keine Züge mehr';$('austxt').textContent=(scherben?'In der Flasche war noch Farbe. ':'')+(rest?'Du kannst noch '+rest+'-mal zurückgehen oder das Level neu versuchen.':scherben?'Versuch es noch einmal.':'Versuch es noch einmal, vielleicht findest du einen kürzeren Weg.');$('ausU').disabled=!rest;pieps(420,300,.22,.10);pieps(300,180,.35,.10,.2)}
 $('ausU').onclick=()=>$('undo').click();$('ausN').onclick=()=>$('again').click();$('ausK').onclick=()=>zeigeKarte();
 function eisText(f){hinweis('Diese Flasche ist gefroren. Sortiere zuerst '+NAMEN[f.eisC]+' fertig.')}
 /* Uhr laeuft, solange das Level offen ist. Pausen im Hintergrund zaehlen nicht */
@@ -598,6 +609,7 @@ function malFlasche(f,x,y,a,strahl){
  g.setTransform(k,0,0,k,x*D,y*D);const oben=malFluss(f,a);if(strahl)strahl(oben);
  lokal();g.drawImage(f.F.vorne,-SPX,-SPY-f.F.E,SPW,SPH+f.F.E);
  if(f.F===LANG&&lang){const o=TON[lang.c],y=-200-f.F.E;const l=g.createLinearGradient(-20,0,20,0);l.addColorStop(0,o.d);l.addColorStop(.28,o.o);l.addColorStop(.5,o.b);l.addColorStop(1,o.d);g.fillStyle=l;rr(g,-20,y,40,14,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.600;g.stroke();g.fillStyle='rgba(255,255,255,.7)';rr(g,-13,y+3,14,2.800,1.400);g.fill()}
+ if(f.t.p>0)malRisse(f);
  if(f.cap>0){const t=f.cap,q=t<1?1+2.700*Math.pow(t-1,3)+1.700*Math.pow(t-1,2):1;g.save();g.translate(0,-206-f.F.E-(1-Math.min(1,t))*50);g.scale(q,q);
   malKorken(ko);g.restore()}
  return oben}
@@ -611,17 +623,17 @@ function giessTon(d,v0){const a=audio();if(!a)return;const t=a.currentTime+.3,n=
 
 /* ---------- Spielzug ---------- */
 function tippe(i){
- if(limit&&zuege>=limit&&!fertig)return;
+ if((limit&&zuege>=limit&&!fertig)||$('app').classList.contains('vorbei'))return;
  if(fertig||i<0){if(wahl>=0){wahl=-1}return}
- const f=F[i];if(f.busy)return;if(f.eisAn){f.shake=1;pieps(1400,900,.08,.08);eisText(f);return}
- if(wahl<0){if(!f.t.length||voll(f.t,f.i)){f.shake=1;pieps(160,120,.1,.10);return}wahl=i;f.pv+=1.600;pieps(520,720,.08,.10);return}
+ const f=F[i];if(f.busy)return;if(kaputt(f)){wahl=-1;return}if(f.eisAn){f.shake=1;pieps(1400,900,.08,.08);eisText(f);return}
+ if(wahl<0){if(!f.t.length||voll(f.t,f.i)){f.shake=1;pieps(160,120,.1,.10);return}wahl=i;f.pv+=1.600;pieps(520,720,.08,.10);if(f.t.p===1)hinweis('Achtung: Nach diesem Guss zerspringt die Flasche.');return}
  if(wahl===i){wahl=-1;f.pv-=1.200;pieps(520,380,.08,.08);return}
  const q=F[wahl];
  if(!darf(F.map(f=>f.t),wahl,i)){if(f.t.length&&!voll(f.t,f.i)){wahl=i;f.pv+=1.600;pieps(520,720,.08,.10)}else{f.shake=1;pieps(160,120,.1,.10);wahl=-1}return}
  giesse(wahl,i)}
 function giesse(i,j,schau=0){const a=F[i],b=F[j],n=Math.min(lauf(a.t),kap(j)-b.t.length),c=a.t[a.t.length-1];
- if(!schau){verlauf.push({t:F.map(f=>f.t.slice())});zuege++}
- const v0=a.t.length,w0=b.t.length;a.t=a.t.slice(0,-n);b.t=b.t.concat(Array(n).fill(c));
+ if(!schau){verlauf.push({t:F.map(f=>{const t=f.t.slice();if(f.t.p!==undefined)t.p=f.t.p;return t})});zuege++}
+ const v0=a.t.length,w0=b.t.length,pa=a.t.p,pb=b.t.p;a.t=a.t.slice(0,-n);b.t=b.t.concat(Array(n).fill(c));if(pa!==undefined)a.t.p=pa-1;if(pb!==undefined)b.t.p=pb;
  const auf=a.hid>a.t.length-lauf(a.t);a.hid=Math.min(a.hid,a.t.length-lauf(a.t));
  let dir=a.hx<b.hx-2?1:a.hx>b.hx+2?-1:(b.hx<W/2?-1:1);
  /* Platz am Bildschirmrand beachten */
@@ -640,15 +652,20 @@ function schritt(p,dt){p.t+=dt;const t=p.t;
   effekt(p,dt);
   if(Math.random()<dt*26)p.b.bub.push({x:(Math.random()-.5)*28,y:p.pegel+8+Math.random()*22,r:1+Math.random()*2.200});
   return}
- if(!p.voll){p.voll=true;p.k=1;p.a.vis=schichten(p.a.t,p.a.hid);p.b.vis=schichten(p.b.t,p.b.hid);if(p.auf){p.a.vis[p.a.vis.length-1].neu=1;pieps(700,1250,.16,.10);pieps(1050,1700,.18,.07,.08)}p.b.busy=false;p.b.pv=1.200*p.dir;p.ex=p.x;p.ey=p.y;p.ew=p.w;
+ if(!p.voll){p.voll=true;p.k=1;p.a.vis=schichten(p.a.t,p.a.hid);p.b.vis=schichten(p.b.t,p.b.hid);if(p.auf){p.a.vis[p.a.vis.length-1].neu=1;pieps(700,1250,.16,.10);pieps(1050,1700,.18,.07,.08)}p.b.busy=false;p.b.pv=1.200*p.dir;p.ex=p.x;p.ey=p.y;p.ew=p.w;if(p.a.t.p===0)zerspringen(p);
   if(voll(p.b.t,p.b.i)){vollendet(p.b);eisStand()}pruefe()}
  const e=ease(Math.min(1,(t-T1-p.d)/T3));p.x=p.ex+(p.a.hx-p.ex)*e;p.y=p.ey+(p.a.hy-p.ey)*e;p.w=p.ew*(1-e);
  if(t>=T1+p.d+T3){p.fertig=true;p.a.busy=false;p.a.lift=0;p.a.pv=-2.200*p.dir;pruefe()}}
+const kaputt=f=>f.t.p===0&&!pours.some(p=>p.a===f&&!p.voll);
+function zerspringen(p){const c=Math.cos(p.w),s=Math.sin(p.w);[2600,3400,2100,1500].forEach((h,i)=>pieps(h,h*.45,.16,.09,i*.03,'triangle'));pieps(220,90,.18,.14);
+ const farbe=p.a.t.length?TON[p.a.t[p.a.t.length-1]].b:null;
+ for(let i=0;i<46;i++){const lx=(Math.random()-.5)*52,ly=-Math.random()*200,w=Math.random()*6.283,v=50+Math.random()*200,fl=farbe&&i%3===0;teile.push({x:p.x+(lx*c-ly*s)*S,y:p.y+(lx*s+ly*c)*S,vx:Math.cos(w)*v,vy:Math.sin(w)*v-70,g:480,l:.9+Math.random()*.5,m:1.100,s:fl?3+Math.random()*4:5+Math.random()*10,f:fl?farbe:['#ffd9c9','#ffb199','#e9f4ff'][i%3],pk:fl,r:Math.random()*6,vr:(Math.random()-.5)*14})}}
 function vollendet(f){f.cap=.01;pieps(300,900,.09,.16);[660,880,1320].forEach((h,i)=>pieps(h,h,.25,.08,.08+i*.07,'triangle'));
  const o=TON[f.t[0]];for(let i=0;i<22;i++){const w=Math.random()*6.283,v=60+Math.random()*170;teile.push({x:f.hx,y:f.hy-(205+f.F.E)*S,vx:Math.cos(w)*v,vy:Math.sin(w)*v-70,g:190,l:.7+Math.random()*.5,m:1.200,s:3+Math.random()*5,f:i%2?o.r:'#ffe27a',st:true})}}
 function pruefe(){if(fertig||aufKarte)return;
  if(F.every(f=>!f.t.length||voll(f.t,f.i))){if(pours.some(p=>!p.voll))return;fertig=true;ui();hinweis('');setTimeout(gewonnen,650);return}
  if(pours.some(p=>!p.voll))return;
+ if(bruch){const f=F[bruch.i];if(f.t.p===0&&f.t.length){if(!$('app').classList.contains('vorbei'))vorbei(true,true);return}}
  if(limit&&zuege>=limit){if(!$('app').classList.contains('vorbei'))vorbei(true);return}
  let zug=false;const s=F.map(f=>f.t);for(let i=0;i<s.length;i++)for(let j=0;j<s.length;j++)if(i!==j&&sinnvoll(s,i,j))zug=true;
  if(!zug)hinweis('Kein Zug mehr möglich. '+(extra?(rest?'Geh zurück oder hol':'Hol')+' dir eine Flasche dazu.':(rest?'Geh zurück oder starte':'Starte')+' neu.'));else if(level>2)hinweis('')}
@@ -702,8 +719,8 @@ function baueKarte(){
   dek+=`<circle cx="${q%2?W*.85:W*.15}" cy="${H0*.5}" r="${W*.75}" fill="url(#kg${q})"/>`;
   for(const l of[a+2,a+6]){const li=kx(l)>W/2,px=li?W*.13:W*.87,py=y(l),R=15+r()*12;dek+=`<g class="planet"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#kp${q})"/>${r()<.6?`<ellipse cx="${px}" cy="${py}" rx="${R*1.750}" ry="${R*.4}" fill="none" stroke="${f.r}" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 ${px} ${py})"/>`:''}</g>`}
   h+=`<div class="abschnitt" style="height:${H0}px"><svg>${dek}<g fill="none" stroke-linecap="round"><path d="${rohr}" stroke="#0a0630" stroke-opacity=".5" stroke-width="30" transform="translate(0 5)"/><path d="${rohr}" stroke="#8fc0fb" stroke-width="25"/><path d="${rohr}" stroke="#1d1759" stroke-width="20"/>${voll>=v0&&voll>1?`<path d="${weg(v0,voll)}" stroke="${f.b}" stroke-width="16"/><path d="${weg(v0,voll)}" stroke="${f.r}" stroke-opacity=".55" stroke-width="4" transform="translate(-4 0)"/>`:''}<path d="${rohr}" stroke="#fff" stroke-opacity=".28" stroke-width="2.500" transform="translate(-7 0)"/></g></svg>`;
-  for(let l=a;l<=b;l++){const zu=l>offen,art=istRaetsel(l)?'q':istLang(l)?'l':istEis(l)?'e':istLimit(l)?'z':'n',st=sterneL[l]||0;
-   h+=`<button class="kn ${zu?'zu':l===offen?'jetzt':art}" data-l="${l}" aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${kx(l)}px;top:${y(l)}px">${l}${art==='q'?'<span class="art">?</span>':art==='l'?'<span class="art"><svg width="12" height="20" viewBox="0 0 12 20" fill="#259a35"><path d="M4 1h4v4c0 1 3 2 3 4v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9c0-2 3-3 3-4z"/></svg></span>':art==='e'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1c8fd0" stroke-width="2" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14M8 3.500l2 2 2-2M8 16.500l2-2 2 2"/></svg></span>':art==='z'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#cf2a5c" stroke-width="2.400"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="2.600" fill="#cf2a5c"/></svg></span>':''}</button>`;
+  for(let l=a;l<=b;l++){const zu=l>offen,art=istRaetsel(l)?'q':istLang(l)?'l':istEis(l)?'e':istLimit(l)?'z':istBruch(l)?'b':'n',st=sterneL[l]||0;
+   h+=`<button class="kn ${zu?'zu':l===offen?'jetzt':art}" data-l="${l}" aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${kx(l)}px;top:${y(l)}px">${l}${art==='q'?'<span class="art">?</span>':art==='l'?'<span class="art"><svg width="12" height="20" viewBox="0 0 12 20" fill="#259a35"><path d="M4 1h4v4c0 1 3 2 3 4v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9c0-2 3-3 3-4z"/></svg></span>':art==='e'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1c8fd0" stroke-width="2" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14M8 3.500l2 2 2-2M8 16.500l2-2 2 2"/></svg></span>':art==='z'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#cf2a5c" stroke-width="2.400"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="2.600" fill="#cf2a5c"/></svg></span>':art==='b'?'<span class="art"><svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="#c2492f" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M11 1.500 5.500 8l6 2.500L7 18.500"/></svg></span>':''}</button>`;
    if(st)h+=`<div class="kst" style="left:${kx(l)}px;top:${y(l)+(l===offen?42:36)}px">${reihe(st)}</div>`}
   {const n=q+1,t=truheStand(n);h+=`<button class="truhe ${t.leer?'leer':t.bereit?'bereit':'warte'}" data-t="${n}" aria-label="Truhe ${n}" style="left:${kx(b)>W/2?W*.16:W*.84}px;top:${y(b)}px">${truheBild(t.leer)}<span>${t.leer?'Geöffnet':t.bereit?'Öffnen!':'★ '+t.st+'/'+T_STERNE}</span></button>`}
   h+='</div>'}
@@ -720,7 +737,7 @@ $('karte').addEventListener('click',e=>{const tr=e.target.closest('.truhe');if(t
  pieps(520,720,.08,.08);levelFenster(l)});
 let lOffen=0;
 async function levelFenster(l){lOffen=l;$('ltag').replaceChildren();$('lst').style.display='';$('lh3').textContent='Schnellste Zeiten';const zu=l>offen,st=sterneL[l]||0,z=zeitL[l];
- $('lname').textContent='Level '+l;$('lart').textContent=zu?'Noch gesperrt':istRaetsel(l)?'Rätsel-Level':istLang(l)?'Level mit langer Flasche':istEis(l)?'Eis-Level':istLimit(l)?'Level mit Zuglimit':'';
+ $('lname').textContent='Level '+l;$('lart').textContent=zu?'Noch gesperrt':istRaetsel(l)?'Rätsel-Level':istLang(l)?'Level mit langer Flasche':istEis(l)?'Eis-Level':istLimit(l)?'Level mit Zuglimit':istBruch(l)?'Zerbrechliche Flasche':'';
  $('lst').innerHTML=reihe(st);const f=$('linfo');f.replaceChildren();
  if(l<=BESTE.length)f.append('3 Sterne gibt es mit '+(bestZuege(l)+(istRaetsel(l)?2:0))+' Zügen');
  if(z){const b=document.createElement('b');b.textContent=zeitText(z);f.append(document.createElement('br'),'Deine Bestzeit: ',b)}
@@ -737,7 +754,7 @@ let tagOk='';
 function tagRest(){const d=new Date(),m=Math.max(1,Math.ceil((new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d)/6e4)),h=Math.floor(m/60);return(h?h+' Std. ':'')+m%60+' Min.'}
 function tagKnopf(){$('zumTag').classList.toggle('neu',!tagZ[heute()])}
 async function tagFenster(){lOffen=-1;const t=heute(),l=TAG0+t,z=tagZ[t],b=(x)=>{const e=document.createElement('b');e.textContent=x;return e};
- $('lname').textContent='Tages-Duell';$('lart').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+(istLang(l)?', mit langer Flasche':istEis(l)?', mit Eis':istLimit(l)?', mit Zuglimit':'');
+ $('lname').textContent='Tages-Duell';$('lart').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+(istLang(l)?', mit langer Flasche':istEis(l)?', mit Eis':istLimit(l)?', mit Zuglimit':istBruch(l)?', zerbrechliche Flasche':'');
  $('lst').style.display='none';$('linfo').replaceChildren('Heute spielen alle dasselbe Level. Nur die beste Zeit zählt.',document.createElement('br'),'Neues Duell in '+tagRest());if(z)$('linfo').append(document.createElement('br'),'Deine Zeit heute: ',b(zeitText(z)));
  $('lh3').textContent='Heute vorne';$('lspiel').disabled=false;$('lspiel').textContent=z?'Schneller werden':'Duell starten';$('lzl').replaceChildren();$('ltag').replaceChildren();$('app').classList.add('ldia');$('ldialog').scrollTop=0;
  const m=$('lzm');if(!fam||fam.wartet){m.textContent='Tritt unter „Familie“ eurer Liste bei, dann könnt ihr gegeneinander spielen.';return}
@@ -761,7 +778,7 @@ const ABT={
  ef:{L:EFFEKTE,hat:()=>efGekauft,akt:()=>ef,setz:i=>{ef=i},mal:(k,i)=>malEffektbild(k,i)}};
 function grund(c){const v=c.createRadialGradient(200,190,20,200,190,270);v.addColorStop(0,'#4a4fc4');v.addColorStop(1,'#1a1456');c.fillStyle=v;c.fillRect(0,0,400,380)}
 function malKorkenbild(k,i){const c=k.getContext('2d'),a=ko;grund(c);ko=i;S=3.300;D=1;baueGlas();cv.width=400;cv.height=380;const f=flasche([4,4,4,4],0,1);f.cap=1;malFlasche(f,200,905,0);c.drawImage(cv,0,0);ko=a}
-function malEffektbild(k,i){const c=k.getContext('2d'),a=ef,l0=lang;grund(c);lang=null;eis=[];ef=i;W=400;H=380;S=1.300;D=1;baueGlas();cv.width=400;cv.height=380;sterne=[];teile=[];pours=[];wahl=-1;
+function malEffektbild(k,i){const c=k.getContext('2d'),a=ef,l0=lang;grund(c);lang=null;eis=[];ef=i;bruch=null;W=400;H=380;S=1.300;D=1;baueGlas();cv.width=400;cv.height=380;sterne=[];teile=[];pours=[];wahl=-1;
  F=[flasche([7,7,7],0,1),flasche([],0,1)];F.forEach((f,n)=>{f.x=f.hx=n?245:60;f.y=f.hy=392});giesse(0,1,2);for(let n=0;n<48;n++)bild(1/60);c.drawImage(cv,0,0);pours=[];teile=[];ef=a;lang=l0}
 function malSzene(k,i){const c=k.getContext('2d');c.scale(400/390,400/390);c.translate(0,-160*(i===2?1.200:i?1:0));SZENEN[i].mal(c,390,i?620:371)}
 function malProbe(k,i){const c=k.getContext('2d'),v=c.createRadialGradient(200,190,20,200,190,270);v.addColorStop(0,'#4a4fc4');v.addColorStop(1,'#1a1456');c.fillStyle=v;c.fillRect(0,0,400,380);
@@ -782,7 +799,7 @@ $('waren').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.s){const i=+b.dataset.s;$('app').classList.add('schau');
   if(reiter==='hg'){probe=i;himmel();$('schau').firstChild.textContent=SZENEN[i].n+' · Tippe zum Zurückgehen'}
   else{probeFl=i;schauN=-1;if(reiter==='fl')nutzeForm(i);if(reiter==='ko'){schauKo=ko;ko=i}if(reiter==='ef'){schauEf=ef;ef=i}
-   $('app').classList.add('schauFl');lang=reiter==='ef'?null:{c:5};eis=[];limit=0;$('app').classList.remove('lim');fertig=false;wahl=-1;pours=[];teile=[];
+   $('app').classList.add('schauFl');lang=reiter==='ef'?null:{c:5};eis=[];limit=0;bruch=null;$('app').classList.remove('lim');fertig=false;wahl=-1;pours=[];teile=[];
    F=(reiter==='ef'?[[0,0,0],[],[1,1,1],[],[2,2,2],[]]:reiter==='ko'?[Array(10).fill(5),[3,3,3,3],[7,7,7,7],[2,2,2,2],[6,6,6,6],[4,4,4,4],[1,1,1,1],[0,0,0,0],[9,9,9,9]]:[[5,5,1,5,2,0,5],[3,1,2,0],[7,7,7,7],[2,2,4,4],[0,6,6],[4,4,4,4],[],[1,1]]).map((t,k)=>flasche(t,0,k));layout(true);F.forEach((f,k)=>f.pv=k%2?1.500:-1.500);
    if(reiter==='ef'){schauN=0;schauT=0}
    $('schau').firstChild.textContent=ABT[reiter].L[i].n+' · Tippe zum Zurückgehen'}
@@ -871,8 +888,8 @@ function bild(dt){zeit+=dt;
  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
  funkeln();
  const weg=new Set(pours.map(p=>p.a));
- for(const f of F){g.setTransform(D,0,0,D,0,0);const q=1-f.lift/50,r=34*S;g.save();g.translate(f.hx,f.hy+3*S);g.scale(1,.2);const l=g.createRadialGradient(0,0,0,0,0,r);l.addColorStop(0,`rgba(4,0,30,${.6*q})`);l.addColorStop(1,'rgba(4,0,30,0)');g.fillStyle=l;if(!weg.has(f))g.fillRect(-r,-r,2*r,2*r);g.restore()}
- F.forEach((f,i)=>{if(weg.has(f))return;const x=f.x+Math.sin(f.shake*22)*f.shake*5,y=f.y-f.lift*S;
+ for(const f of F){g.setTransform(D,0,0,D,0,0);const q=1-f.lift/50,r=34*S;g.save();g.translate(f.hx,f.hy+3*S);g.scale(1,.2);const l=g.createRadialGradient(0,0,0,0,0,r);l.addColorStop(0,`rgba(4,0,30,${.6*q})`);l.addColorStop(1,'rgba(4,0,30,0)');g.fillStyle=l;if(!weg.has(f)&&!kaputt(f))g.fillRect(-r,-r,2*r,2*r);g.restore()}
+ F.forEach((f,i)=>{if(kaputt(f)){malScherben(f);return}if(weg.has(f))return;const x=f.x+Math.sin(f.shake*22)*f.shake*5,y=f.y-f.lift*S;
   if(i===wahl){g.setTransform(D,0,0,D,0,0);const r=(130+f.F.E/2)*S,my=y-(105+f.F.E/2)*S,l=g.createRadialGradient(x,my,0,x,my,r);l.addColorStop(0,'rgba(150,180,255,.38)');l.addColorStop(1,'rgba(150,180,255,0)');g.fillStyle=l;g.fillRect(x-r,my-r,2*r,2*r)}
   const p=pours.find(p=>p.b===f&&!p.voll||p.b===f&&p.t<T1+p.d+.12);
   const ob=malFlasche(f,x,y,0,p&&(o=>{const bod=o||-6;p.pegel=bod;const an=(p.t-T1+.03)/.09,ab=(p.t-T1-p.d)/.12;if(an<=0||ab>=1)return;const y0=f.F.top-13,y1=bod+2,a=y0+(y1-y0)*Math.max(0,ab)**2,b=y0+(y1-y0)*Math.min(1,an)**2,t=TON[p.c];if(b<=a)return;
@@ -882,7 +899,7 @@ function bild(dt){zeit+=dt;
   if(f.eis>0)malEis(f,x,y);
   if(ob)f.pegel=ob});
  /* gekippte Flaschen liegen ueber allem */
- for(const p of pours)malFlasche(p.a,p.x,p.y,p.w);
+ for(const p of pours)if(!kaputt(p.a))malFlasche(p.a,p.x,p.y,p.w);
  g.setTransform(D,0,0,D,0,0);
  teile=teile.filter(t=>{t.l-=dt;t.vy+=t.g*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.l<=0||t.y>H+30)return false;const a=Math.min(1,t.l/t.m*2);
   if(t.st)stern(t.x,t.y,t.s,t.f,a);
