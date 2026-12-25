@@ -68,6 +68,21 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:manipulation
 .fnav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px;font-weight:900;font-size:21px}
 .fnav span{min-width:118px}.fnav button:disabled{opacity:.35}
 .fz .st{letter-spacing:1px;color:#ffd34d}.fz .st i{all:unset;color:#5a4fa8}
+/* Level-Fenster auf der Karte */
+#ldialog{position:absolute;inset:0;z-index:3;display:none;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 76px) 20px calc(env(safe-area-inset-bottom) + 20px);background:rgba(8,5,36,.72)}
+.ldia #ldialog{display:flex}
+#lkarte{margin:auto;width:100%;max-width:380px;padding:20px 18px 20px;border-radius:30px;text-align:center;background:linear-gradient(#3d3192,#221860);box-shadow:inset 0 0 0 3px #7d6be0,0 14px 40px #000a;animation:aufgehen .3s cubic-bezier(.2,1.500,.4,1)}
+#lkarte h2{font-size:32px;font-weight:900;color:#ffdc4a;text-shadow:0 2px 0 #a85a06}
+#lart{font-weight:800;font-size:15px;color:#cfcaf8;min-height:20px}
+#lst{font-size:40px;letter-spacing:5px;line-height:1.15;color:#ffd34d;text-shadow:0 3px 3px #0007}#lst i{font-style:normal;color:#5a4fa8}
+#linfo{font-weight:700;font-size:15px;line-height:1.450;color:#dcd8ff;margin:2px 0 12px}#linfo b{color:#ffe27a;font-variant-numeric:tabular-nums}
+#lkarte h3{font-size:17px;font-weight:900;margin-bottom:8px}
+#lzl{display:grid;gap:6px}
+#lzl .fz{padding:7px 13px 7px 8px;border-radius:16px}#lzl .fz>i{width:32px;height:32px;font-size:16px}#lzl .fz div{font-size:16px}#lzl .fz small{font-size:13px}#lzl .fz b{font-size:17px}
+#lzm{font-weight:700;font-size:15px;line-height:1.400;color:#cfcaf8}#lzm:empty{display:none}
+#lspiel{width:100%;height:64px;border-radius:22px;font-size:23px;font-weight:900;margin:16px 0 14px}
+#lspiel:disabled{filter:saturate(.3) brightness(.6)}
+#lzu{height:46px;padding:0 28px;border-radius:17px;font-weight:800;font-size:16px;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
 /* Zuglimit */
 #limit{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 68px);display:none;height:38px;padding:0 18px;border-radius:19px;align-items:center;gap:7px;font-weight:800;font-size:16px;white-space:nowrap;background:linear-gradient(#ff6f91,#cf2a5c);box-shadow:inset 0 2px 1px #ffffff66,0 4px 0 #7d1238,0 8px 14px #0006;text-shadow:0 1px 2px #0006}
 #limit b{font-size:22px;font-variant-numeric:tabular-nums}
@@ -242,6 +257,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  </div>
  <div class="fre"><button id="fweg">Liste verlassen</button><button id="fzu">Schließen</button></div>
 </div></div>
+<div id="ldialog"><div id="lkarte" role="dialog" aria-labelledby="lname"><h2 id="lname"></h2><p id="lart"></p><div id="lst"></div><p id="linfo"></p><h3>Schnellste Zeiten</h3><p id="lzm" role="status"></p><div id="lzl"></div><button id="lspiel" class="a3">Spielen</button><button id="lzu">Schließen</button></div></div>
 <div id="tdialog"><h2 id="tname"></h2><div id="tbild"></div><div id="tinhalt"><span class="mz"></span><span id="tmenge"></span></div><p id="ttext"></p><div id="tleiste"><i></i></div><button id="tok" class="a3">Okay</button></div>
 <div id="schau"><span></span></div>
 <div id="win"><div id="sterne"></div><h1>Geschafft!</h1><p id="wtxt"></p><p id="wzeit"></p><div id="wrang"></div><div id="lohn"><span class="mz"></span><span id="lzahl"></span></div><p id="bonus"></p><button id="next" class="a3">Weiter</button><div class="neben"><button id="nochmal">Nochmal</button><button id="winKarte">Karte</button></div></div>
@@ -676,7 +692,7 @@ function baueKarte(){
   for(const l of[a+2,a+6]){const li=kx(l)>W/2,px=li?W*.13:W*.87,py=y(l),R=15+r()*12;dek+=`<g class="planet"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#kp${q})"/>${r()<.6?`<ellipse cx="${px}" cy="${py}" rx="${R*1.750}" ry="${R*.4}" fill="none" stroke="${f.r}" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 ${px} ${py})"/>`:''}</g>`}
   h+=`<div class="abschnitt" style="height:${H0}px;contain-intrinsic-size:auto ${H0}px"><svg>${dek}<g fill="none" stroke-linecap="round"><path d="${rohr}" stroke="#0a0630" stroke-opacity=".5" stroke-width="30" transform="translate(0 5)"/><path d="${rohr}" stroke="#8fc0fb" stroke-width="25"/><path d="${rohr}" stroke="#1d1759" stroke-width="20"/>${voll>=v0&&voll>1?`<path d="${weg(v0,voll)}" stroke="${f.b}" stroke-width="16"/><path d="${weg(v0,voll)}" stroke="${f.r}" stroke-opacity=".55" stroke-width="4" transform="translate(-4 0)"/>`:''}<path d="${rohr}" stroke="#fff" stroke-opacity=".28" stroke-width="2.500" transform="translate(-7 0)"/></g></svg>`;
   for(let l=a;l<=b;l++){const zu=l>offen,art=istRaetsel(l)?'q':istLang(l)?'l':istEis(l)?'e':istLimit(l)?'z':'n',st=sterneL[l]||0;
-   h+=`<button class="kn ${zu?'zu':l===offen?'jetzt':art}" data-l="${l}" ${zu?'aria-disabled="true"':''} aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${kx(l)}px;top:${y(l)}px">${l}${art==='q'?'<span class="art">?</span>':art==='l'?'<span class="art"><svg width="12" height="20" viewBox="0 0 12 20" fill="#259a35"><path d="M4 1h4v4c0 1 3 2 3 4v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9c0-2 3-3 3-4z"/></svg></span>':art==='e'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1c8fd0" stroke-width="2" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14M8 3.500l2 2 2-2M8 16.500l2-2 2 2"/></svg></span>':art==='z'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#cf2a5c" stroke-width="2.400"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="2.600" fill="#cf2a5c"/></svg></span>':''}</button>`;
+   h+=`<button class="kn ${zu?'zu':l===offen?'jetzt':art}" data-l="${l}" aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${kx(l)}px;top:${y(l)}px">${l}${art==='q'?'<span class="art">?</span>':art==='l'?'<span class="art"><svg width="12" height="20" viewBox="0 0 12 20" fill="#259a35"><path d="M4 1h4v4c0 1 3 2 3 4v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9c0-2 3-3 3-4z"/></svg></span>':art==='e'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1c8fd0" stroke-width="2" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14M8 3.500l2 2 2-2M8 16.500l2-2 2 2"/></svg></span>':art==='z'?'<span class="art"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#cf2a5c" stroke-width="2.400"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="2.600" fill="#cf2a5c"/></svg></span>':''}</button>`;
    if(st)h+=`<div class="kst" style="left:${kx(l)}px;top:${y(l)+(l===offen?42:36)}px">${reihe(st)}</div>`}
   {const n=q+1,t=truheStand(n);h+=`<button class="truhe ${t.leer?'leer':t.bereit?'bereit':'warte'}" data-t="${n}" aria-label="Truhe ${n}" style="left:${kx(b)>W/2?W*.16:W*.84}px;top:${y(b)}px">${truheBild(t.leer)}<span>${t.leer?'Geöffnet':t.bereit?'Öffnen!':'★ '+t.st+'/'+T_STERNE}</span></button>`}
   h+='</div>'}
@@ -687,11 +703,24 @@ function truheZeigen(n){const t=truheStand(n),m=truheInhalt(n),d=$('tdialog');$(
  $('tleiste').firstChild.style.width=Math.min(100,t.st/T_STERNE*100)+'%';
  if(t.bereit){const von=muenzen;muenzen+=m;truhen.push(n);merke();[523,659,784,1047,1319].forEach((h,i)=>pieps(h,h,.3,.11,i*.09,'triangle'));fliege(von,m,$('tinhalt'),()=>$('app').classList.contains('tdia'))}else pieps(520,720,.08,.08)}
 $('tok').onclick=()=>{$('app').classList.remove('tdia');zeigeMuenzen(muenzen);const k=$('karte'),y=k.scrollTop;baueKarte();k.scrollTop=y};
-function zeigeKarte(){vorbei(false);$('app').classList.remove('sieg');aufKarte=true;wahl=-1;$('win').classList.remove('an');$('app').classList.add('karte');zeigeMuenzen(muenzen);titel();baueKarte();
+function zeigeKarte(){levelZu();vorbei(false);$('app').classList.remove('sieg');aufKarte=true;wahl=-1;$('win').classList.remove('an');$('app').classList.add('karte');zeigeMuenzen(muenzen);titel();baueKarte();
  const k=$('karte'),tn=bereiteTruhe(),b=k.querySelector(tn?`[data-t="${tn}"]`:`[data-l="${offen}"]`),ab=b.parentNode;k.scrollTop=ab.offsetTop+parseFloat(b.style.top)-H*.55}
 $('karte').addEventListener('click',e=>{const tr=e.target.closest('.truhe');if(tr){truheZeigen(+tr.dataset.t);return}const b=e.target.closest('.kn');if(!b)return;const l=+b.dataset.l;
- if(l>offen){pieps(160,120,.1,.10);b.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});return}
- pieps(520,880,.12,.12);spiele(l)});
+ pieps(520,720,.08,.08);levelFenster(l)});
+let lOffen=0;
+async function levelFenster(l){lOffen=l;const zu=l>offen,st=sterneL[l]||0,z=zeitL[l];
+ $('lname').textContent='Level '+l;$('lart').textContent=zu?'Noch gesperrt':istRaetsel(l)?'Rätsel-Level':istLang(l)?'Level mit langer Flasche':istEis(l)?'Eis-Level':istLimit(l)?'Level mit Zuglimit':'';
+ $('lst').innerHTML=reihe(st);const f=$('linfo');f.replaceChildren();
+ if(l<=BESTE.length)f.append('3 Sterne gibt es mit '+(bestZuege(l)+(istRaetsel(l)?2:0))+' Zügen');
+ if(z){const b=document.createElement('b');b.textContent=zeitText(z);f.append(document.createElement('br'),'Deine Bestzeit: ',b)}
+ $('lspiel').disabled=zu;$('lspiel').textContent=zu?'Gesperrt':st?'Nochmal spielen':'Spielen';$('lzl').replaceChildren();$('app').classList.add('ldia');$('ldialog').scrollTop=0;
+ const m=$('lzm');if(!fam||fam.wartet){m.textContent='Tritt unter „Familie“ eurer Liste bei, dann siehst du hier alle Zeiten.';return}
+ m.textContent='Lade die Zeiten …';await sichere();if(lOffen!==l||!fam)return;const d=await rpc('fg_level',{p_id:fam.id,p_key:fam.key,p_level:l});if(lOffen!==l)return;
+ if(!d.ok){m.textContent=FG_TEXT[d.grund]||FG_TEXT.netz;return}
+ m.textContent=d.liste.length?'':'Hier hat noch niemand eine Zeit.';$('lzl').replaceChildren(...d.liste.map((x,k)=>famZeile(k,x,x.sterne,zeitText(x.zeit))))}
+function levelZu(){lOffen=0;$('app').classList.remove('ldia')}
+$('lspiel').onclick=()=>{const l=lOffen;if(!l||l>offen)return;pieps(520,880,.12,.12);spiele(l)};
+$('lzu').onclick=levelZu;$('ldialog').onclick=e=>{if(e.target===$('ldialog'))levelZu()};
 const FLASCHEN=[{n:'Klassisch',preis:0},{n:'Zaubertrank',preis:200},{n:'Flakon',preis:200}];
 const KORKEN=[{n:'Goldkorken',preis:0},{n:'Krone',preis:150},{n:'Kristall',preis:150},{n:'Sternchen',preis:150}];
 const EFFEKTE=[{n:'Ohne Effekt',preis:0},{n:'Sternenstaub',preis:250},{n:'Seifenblasen',preis:250},{n:'Regenbogen',preis:250}];
@@ -716,7 +745,7 @@ function baueShop(){const w=$('waren'),A=ABT[reiter],L=A.L;
  w.replaceChildren(...reihen[reiter]);
  reihen[reiter].forEach((d,i)=>{const k=d.querySelector('.kauf'),z=L[i],hab=A.hat().includes(i),an=i===A.akt(),arm=muenzen<z.preis;d.classList.toggle('an',an);
   k.className='kauf '+(an?'aktiv':hab?'wahl':arm?'arm':'');k.innerHTML=an?'✓ Aktiv':hab?'Auswählen':MUENZE+z.preis;k.setAttribute('aria-label',an?z.n+' ist aktiv':hab?z.n+' auswählen':z.n+' kaufen für '+z.preis+' Münzen')})}
-function shopAuf(an){$('app').classList.remove('tdia','famauf');zeigeMuenzen(muenzen);$('app').classList.toggle('shop',an);if(an)baueShop()}
+function shopAuf(an){levelZu();$('app').classList.remove('tdia','famauf');zeigeMuenzen(muenzen);$('app').classList.toggle('shop',an);if(an)baueShop()}
 $('zumShop').onclick=()=>{pieps(520,720,.08,.10);shopAuf(!$('app').classList.contains('shop'))};
 $('shopZu').onclick=()=>shopAuf(false);
 $('reiter').onclick=e=>{const b=e.target.closest('button');if(!b)return;reiter=b.dataset.r;pieps(520,720,.08,.08);baueShop();$('shop').scrollTop=0};
