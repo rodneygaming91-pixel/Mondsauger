@@ -326,27 +326,27 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 .spiel i{width:46px;height:46px}
 .spiel.za{background:linear-gradient(#5fd0a0,#1c8f68);box-shadow:inset 0 3px 2px #ffffff77,0 7px 0 #0e5a40,0 14px 26px #0007}.za i svg{fill:#1c8f68}
 @media(max-width:359px),(max-height:700px){.spiel{gap:11px;padding:10px}.spiel canvas{width:88px;height:88px}.spiel b{font-size:20px}.spiel i{width:42px;height:42px}}
-#zaKarte{--c:44px;background-color:#f7f9ff}
-#zaKarte>div,#zaBlatt{background-image:linear-gradient(#bcd4f1 1px,transparent 1px),linear-gradient(90deg,#bcd4f1 1px,transparent 1px);background-size:calc(var(--c)/2) calc(var(--c)/2)}
+#zaKarte{--c:44px;background-color:var(--papier)}
+#zaKarte>div,#zaBlatt{background-image:linear-gradient(var(--linie) 1px,transparent 1px),linear-gradient(90deg,var(--linie) 1px,transparent 1px);background-size:calc(var(--c)/2) calc(var(--c)/2)}
 #zaKarte .kst{background:#1b1355}
 #zaKarte .kn.zu{background:linear-gradient(#aeb6d2,#8790b3);border-color:#e3e8f7;color:#fff;box-shadow:inset 0 3px 4px #ffffff50,0 5px 0 #6a7296}
 #zaFeld{display:none;position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 132px);bottom:calc(env(safe-area-inset-bottom) + 102px);justify-content:center}
 .imLevel #zaFeld{display:flex}
-#zaHeft{display:flex;flex-direction:column;max-width:100%;border-radius:16px;overflow:hidden;background:#fbfcff;padding:0 6px;box-shadow:0 0 0 3px #d9e2f7,0 10px 26px #0009}
+#zaHeft{display:flex;flex-direction:column;max-width:100%;border-radius:16px;overflow:hidden;background:var(--papier);padding:0 6px;box-shadow:0 0 0 3px #d9e2f7,0 10px 26px #0009}
 #zaHeft::before{content:"";flex:none;height:24px;background:radial-gradient(circle at 50% 50%,#1b1355 0 5px,#c7d2ea 5.5px 6.5px,transparent 7px) center/32px 24px repeat-x}
 #zaRoll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #zaRoll::-webkit-scrollbar{display:none}
-#zaBlatt{position:relative;min-height:100%;border-top:1px solid #bcd4f1;border-right:1px solid #bcd4f1}
+#zaBlatt{position:relative;min-height:100%;border-top:1px solid var(--linie);border-right:1px solid var(--linie)}
 #zaGitter{display:grid;grid-template-columns:repeat(9,var(--c));grid-auto-rows:var(--c)}
-#zaGitter button{position:relative;padding:0;background:none;color:#233f96;font-weight:800;font-size:calc(var(--c)*.62);line-height:1;display:grid;place-items:center;opacity:1}
+#zaGitter button,.zaProbe>span{position:relative;padding:0;background:none;color:var(--tinte);font-weight:800;font-size:calc(var(--c)*.62);line-height:1;display:grid;place-items:center;opacity:1}
 #zaGitter button.an{color:#5a3300;background:#ffd95a;border-radius:12px;box-shadow:inset 0 0 0 2.5px #f0a01c}
-#zaGitter .weg{color:#c3cbdf;cursor:default}
-#zaGitter .weg::after{content:"";position:absolute;left:24%;right:24%;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:#d8344a;opacity:.5;transform:rotate(-45deg)}
-#zaGitter .frisch::after{animation:zaweg .25s ease-out}
+:is(#zaGitter,.zaProbe) .weg{color:var(--blass);cursor:default}
+:is(#zaGitter,.zaProbe) .weg::after{content:"";position:absolute;left:24%;right:24%;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:var(--rot);opacity:.5;transform:rotate(-45deg)}
+:is(#zaGitter,.zaProbe) .frisch::after{animation:zaweg .25s ease-out}
 @keyframes zaweg{from{transform:rotate(-45deg) scaleX(0);opacity:1}}
 #zaGitter .neu{animation:zaneu .3s both cubic-bezier(.2,1.6,.4,1)}
 @keyframes zaneu{from{transform:scale(0)}}
-#zaLinien{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#f0801c;stroke-width:6;stroke-linecap:round;stroke-opacity:.75}
+#zaLinien{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--strich);stroke-width:6;stroke-linecap:round;stroke-opacity:.75}
 #zaHint{font-size:16px}#zaHint.wichtig{color:#ffd34d}
 #app #zaFuss{gap:11px;padding:0 16px}
 #app #zaFuss .akt{flex:1;max-width:122px;width:auto}
@@ -363,6 +363,49 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 #snWaren{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:440px;margin:0 auto}
 #snWaren canvas{display:block;touch-action:auto}
 #snShopZu{display:block;margin:20px auto 0;height:50px;padding:0 34px;border-radius:18px;font-weight:800;font-size:17px;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
+/* Shop für Zahlenpaare. Papier und Stift stellen nur Farben und Formen um */
+#zahlen{--papier:#fbfcff;--linie:#bcd4f1;--tinte:#233f96;--blass:#c3cbdf;--rot:#d8344a;--strich:#f0801c;--deko:#2b4aa8;--blei:#7a86a8}
+.pa1{--papier:#1f5140;--linie:#ffffff1f;--tinte:#f7f8f0;--blass:#8fae9f;--rot:#ff8593;--strich:#fff;--deko:#fff;--blei:#cfe0d6}
+#zaKarte.pa1{background:#1f5140}
+#zaHeft.pa1{border-radius:8px;box-shadow:0 0 0 7px #a8683a,0 0 0 9px #6d3d1c,0 12px 26px #0009}
+#zaHeft.pa1::before{height:10px;background:none}
+#zaHeft.pa1::after{content:"";flex:none;height:13px;margin:0 -6px;background:linear-gradient(90deg,transparent 12%,#fff 12% 24%,transparent 24% 29%,#ffd95a 29% 38%,transparent 38% 43%,#ff9db4 43% 50%,transparent 50%) 0 2px/100% 6px no-repeat,linear-gradient(#c98a55,#8a5227)}
+.pa1 #zaBlatt,.pa1 .zaProbe{background-color:#1f5140}
+.pa1 #zaGitter button,.pa1 .zaProbe>span{font-family:"Chalkboard SE","Comic Sans MS",ui-rounded,system-ui,sans-serif;text-shadow:0 0 3px #ffffff66}
+.pa1 #zaGitter button.an{color:#4a2c00;text-shadow:none}
+.pa1 .weg{text-shadow:none!important}
+#zaKarte.pa1 .kn.zu{background:linear-gradient(#5f8d7a,#3f6d5b);border-color:#a9c8ba;box-shadow:inset 0 3px 4px #ffffff30,0 5px 0 #16392c}
+/* Textmarker */
+.st1 :is(#zaGitter,.zaProbe) .weg{color:#aba43a;isolation:isolate}
+.st1 :is(#zaGitter,.zaProbe) .weg::after{left:3%;right:3%;top:20%;height:60%;border-radius:5px 9px 4px 8px;background:linear-gradient(100deg,#f3f03c,#fbf96f 45%,#f1ee2e);opacity:1;transform:rotate(-5deg);transform-origin:left;z-index:-1}
+.st1 #zaLinien{stroke:#f1ee2e;stroke-opacity:.85;stroke-width:12}
+.st1.pa1 :is(#zaGitter,.zaProbe) .weg{color:#77751f}
+.st1.pa1 :is(#zaGitter,.zaProbe) .weg::after{opacity:.62}
+.st1 .frisch::after{animation:zamark .22s ease-out!important}
+@keyframes zamark{from{transform:rotate(-5deg) scaleX(0)}}
+/* Radiergummi: die Zahl ist fast ganz weg, Krümel bleiben liegen */
+.st2 :is(#zaGitter,.zaProbe) .weg{color:color-mix(in srgb,var(--blass) 26%,transparent)}
+.st2 :is(#zaGitter,.zaProbe) .weg::after{left:12%;right:12%;top:18%;height:64%;border-radius:50%;opacity:1;transform:rotate(-14deg);background:radial-gradient(closest-side,color-mix(in srgb,var(--blass) 38%,transparent),transparent)}
+.st2 :is(#zaGitter,.zaProbe) .weg::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 26% 80%,#e8739a 0 4%,transparent 4.500%),radial-gradient(circle at 44% 88%,#d95f88 0 3%,transparent 3.500%),radial-gradient(circle at 70% 82%,#e8739a 0 4.500%,transparent 5%),radial-gradient(circle at 82% 70%,#d95f88 0 2.500%,transparent 3%)}
+.st2 :is(#zaGitter,.zaProbe) .weg:nth-child(even)::before{transform:scaleX(-1)}
+.st2 .frisch{animation:zarad .42s linear}.st2 .frisch::after{animation:none!important}.st2 .frisch::before{animation:zakrm .3s .3s both}
+@keyframes zarad{from{color:var(--tinte)}}@keyframes zakrm{from{opacity:0;transform:translateY(-9px)}}
+.st2 #zaLinien{stroke:#e8739a}
+.radier{position:absolute;left:-10%;top:14%;width:120%;height:72%;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 3px #0005)}.radier svg{display:block;width:100%;height:100%}
+/* Shopseite */
+#zaKopf .links{min-width:0}.imLevel #zaZumShop{display:none}
+@media(max-width:359px){#zaKopf .links{gap:4px}#zaKopf .links .rund{width:38px;height:38px}#app.zahl:not(.imLevel) #zaKopf #zaTitel{font-size:15px;left:calc(50% + 4px)}}
+#zaShop{position:absolute;inset:0;z-index:1;display:none;background:#120c40;padding:calc(env(safe-area-inset-top) + 84px) 16px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;text-align:center}
+.zaladen #zaShop{display:block}.zaladen :is(#zaZumShop,#zaKarte){display:none}
+#zaShop h2{font-size:27px;font-weight:900;color:#ffdc4a;text-shadow:0 2px 0 #a85a06;margin-bottom:14px}
+#zaReiter{display:flex;gap:6px;max-width:440px;margin:0 auto 14px;padding:5px;border-radius:20px;background:#0a0630}
+#zaReiter button{flex:1;height:46px;border-radius:15px;font-weight:900;font-size:16px;background:none;color:#a9a2e6}
+#zaReiter .an{color:#fff;background:linear-gradient(#ffb63d,#f0801c);box-shadow:inset 0 2px 1px #ffffff88,0 3px 0 #a94c0b;text-shadow:0 1px 1px #0006}
+#zaWaren{--c:calc((min(100vw,472px) - 32px - 14px - 32px)/8);display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:440px;margin:0 auto}
+.zaMini{border-radius:14px;overflow:hidden;background:var(--papier)}
+.zaProbe{display:grid;width:calc(var(--c)*4);margin:0 auto;grid-template-columns:repeat(4,var(--c));grid-auto-rows:var(--c);background-image:linear-gradient(var(--linie) 1px,transparent 1px),linear-gradient(90deg,var(--linie) 1px,transparent 1px);background-size:calc(var(--c)/2) calc(var(--c)/2)}
+#zaShopZu{display:block;margin:20px auto 0;height:50px;padding:0 34px;border-radius:18px;font-weight:800;font-size:17px;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
+@media(prefers-reduced-motion:reduce){.zaProbe *,.zaProbe *::before,.zaProbe *::after,#zaGitter *::before,#zaGitter *::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -437,7 +480,8 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <div id="zahlen">
  <div id="zaKarte"></div>
  <div id="zaFeld"><div id="zaHeft"><div id="zaRoll"><div id="zaBlatt"><div id="zaGitter"></div><svg id="zaLinien" aria-hidden="true"></svg></div></div></div></div>
- <div class="skopf" id="zaKopf"><button class="rund" id="zaZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="zaTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
+ <div class="skopf" id="zaKopf"><div class="links"><button class="rund" id="zaZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="rund" id="zaZumShop" aria-label="Shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg></button></div><div id="zaTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
+ <div id="zaShop"><h2>Zahlen-Shop</h2><div id="zaReiter"><button data-r="stift">Stifte</button><button data-r="papier">Papier</button></div><div id="zaWaren"></div><button id="zaShopZu">Schließen</button></div>
  <div id="zaHint" role="status"></div>
  <div id="zaFuss"><button class="akt a1" id="zaUndo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8"/></svg>Zurück</button><button class="akt a2" id="zaNeu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5"/></svg>Neustart</button><button class="akt a3" id="zaPlus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Zahlen<span id="zaPn"></span></button></div>
  <div id="zaWin"><div id="zaSt"></div><h2>Alles weg!</h2><p id="zaTxt"></p><div id="zaLohn"><span class="mz"></span><span id="zaGeld"></span></div><button id="zaNext" class="a3">Weiter</button><div class="neben"><button id="zaNoch">Nochmal</button><button id="zaZuK">Karte</button></div></div>
@@ -1120,7 +1164,7 @@ const standJetzt=()=>({v:1,offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen
 /* Fremde Daten nie ungeprueft uebernehmen */
 function standPruefen(x){const z=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,li=(v,n)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])],ob=(v,b)=>{const o={};if(v&&typeof v==='object')for(const k of Object.keys(v)){const l=+k;if(Number.isInteger(l)&&l>0&&l<=100000&&Number.isInteger(v[k])&&v[k]>0)o[l]=Math.min(b,v[k])}return o};
  if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),zeitL:ob(x.zeitL,360000),tagZ:ob(x.tagZ,360000),tagG:z(x.tagG,0,60000,0),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length),glGekauft:li(x.glGekauft,FARBART.length)};
- o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;o.gl=o.glGekauft.includes(x.gl)?x.gl:0;/* alte Sicherungen kennen „Schnüre“ noch nicht: dann bleibt der Stand auf dem Geraet */o.sn=x.sn?snStand(x.sn):sn;o.za=x.za?snPruefen(x.za):za;return o}
+ o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;o.gl=o.glGekauft.includes(x.gl)?x.gl:0;/* alte Sicherungen kennen „Schnüre“ noch nicht: dann bleibt der Stand auf dem Geraet */o.sn=x.sn?snStand(x.sn):sn;o.za=x.za?zaStand(x.za):za;return o}
 function standLaden(o){({offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl,sn,za}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
 const wann=z=>new Date(z).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' Uhr';
 function sichText(){$('fsich').textContent=sichFehler?'Konnte gerade nicht gesichert werden. Das Spiel versucht es später wieder.':sichZeit?'Zuletzt gesichert am '+wann(sichZeit)+'. Das passiert beim Spielen von selbst.':'Wird beim Spielen von selbst gesichert.'}
@@ -1353,14 +1397,38 @@ function zaBaue(l){const n=zaAnzahl(l),r=rng(l*6007+97),ziel=l<3?0:Math.min(.4,.
  return best}
 
 const ZA_PLUS=4;
-let za={offen:1,st:{}},ZL=null,zaLevel=1,zaWahl=-1,zaFertig=false,zaC=40;
+let za={offen:1,st:{},stift:0,stKauf:[0],papier:0,paKauf:[0]},ZL=null,zaLevel=1,zaWahl=-1,zaFertig=false,zaC=40;
+/* ---- Shop für Zahlenpaare: Stifte und Papier ---- */
+const ZA_SHOP={stift:{L:[{n:'Rotstift',preis:0},{n:'Textmarker',preis:150},{n:'Radiergummi',preis:200}],k:'stKauf'},papier:{L:[{n:'Rechenheft',preis:0},{n:'Schultafel',preis:250}],k:'paKauf'}};
+const zaStand=x=>{const o=snPruefen(x);for(const [f,{L,k}]of Object.entries(ZA_SHOP)){o[k]=[...new Set([0,...(x&&Array.isArray(x[k])?x[k]:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<L.length)])];o[f]=x&&o[k].includes(x[f])?x[f]:0}return o};
+/* Aussehen auf Heft und Karte anwenden; die Farben selbst stehen im Stil */
+function zaStil(){$('zaHeft').className='st'+za.stift+' pa'+za.papier;$('zaKarte').className='pa'+za.papier}
+const RADIERER='<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M9 3h27q3 0 2.500 3l-3 16q-.5 3-3.500 3H6q-4 0-3.500-4L5 6q.5-3 4-3z" fill="#ff8fb0" stroke="#a83a62" stroke-width="2"/><path d="M20 3h16q3 0 2.500 3l-3 16q-.5 3-3.500 3H17z" fill="#4d8ff0" stroke="#1d4fa8" stroke-width="2"/><path d="M10 7h7" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".8"/></svg>';
+function zaReib(el){if(snRuhig)return;const e=document.createElement('span');e.className='radier';e.innerHTML=RADIERER;el.appendChild(e);const a=(x,y)=>({transform:`translate(${x}%,${y}%) rotate(-14deg)`});e.animate([a(-30,-25),a(30,-10),a(-30,0),a(30,12),a(-25,25),{...a(40,30),opacity:0}],{duration:480,easing:'linear'}).onfinish=()=>e.remove()}
+function zaStiftTon(){const a=audio();if(!a)return;if(za.stift===1)pieps(1500,1150,.12,.025,0,'triangle');if(za.stift!==2)return;
+ for(let i=0;i<4;i++){const t=a.currentTime+i*.1,n=a.createBufferSource(),b=a.createBiquadFilter(),q=a.createGain();n.buffer=rausch;b.type='bandpass';b.frequency.value=i%2?1500:1100;b.Q.value=1.2;q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(.07,t+.03);q.gain.linearRampToValueAtTime(0,t+.09);n.connect(b).connect(q).connect(a.destination);n.start(t,Math.random()*.5);n.stop(t+.1)}}
+let zaAbt='stift',zaUhr=0,zaTakt=0;
+function zaShopAuf(an){$('app').classList.toggle('zaladen',an);clearInterval(zaUhr);if(an){$('zaShop').scrollTop=0;zaShopBau();zaProben();zaUhr=setInterval(zaProben,900)}else if(!ZL)zaKarteZeigen()}
+function zaShopBau(){const {L,k}=ZA_SHOP[zaAbt],w=$('zaWaren');document.querySelectorAll('#zaReiter button').forEach(b=>{const an=b.dataset.r===zaAbt;b.classList.toggle('an',an);b.setAttribute('aria-pressed',an)});
+ if(w.dataset.r!==zaAbt){w.dataset.r=zaAbt;zaTakt=0;w.innerHTML=L.map((z,i)=>`<div class="ware"><div class="zaMini"><div class="zaProbe" aria-hidden="true">${[5,2,5,1,3,8,7,9,4,6,2,4].map(v=>`<span>${v}</span>`).join('')}</div></div><b>${z.n}</b><button class="kauf" data-k="${i}"></button></div>`).join('')}
+ L.forEach((z,i)=>{const d=w.children[i],b=d.querySelector('.kauf'),hab=za[k].includes(i),an=za[zaAbt]===i;d.classList.toggle('an',an);d.firstChild.className='zaMini st'+(zaAbt==='stift'?i:za.stift)+' pa'+(zaAbt==='papier'?i:za.papier);
+  b.className='kauf '+(an?'aktiv':hab?'wahl':muenzen<z.preis?'arm':'');b.innerHTML=an?'✓ Aktiv':hab?'Auswählen':MUENZE+z.preis;b.setAttribute('aria-label',an?z.n+' ist aktiv':hab?z.n+' auswählen':z.n+' kaufen für '+z.preis+' Münzen')});snMuenz(muenzen)}
+/* Die Bilder spielen vor, wie die Zahlen verschwinden */
+function zaProben(){const P=[[1,5],[4,6],[8,9],[0,2]],n=zaTakt++%6;document.querySelectorAll('#zaWaren .zaMini').forEach(m=>{const S=m.firstChild.children;if(snRuhig){for(const q of P.slice(0,3))for(const i of q)S[i].className='weg';return}if(n===5){for(const s of S)s.className='';return}if(n<4)for(const i of P[n]){S[i].className='weg frisch';if(m.classList.contains('st2'))zaReib(S[i])}})}
+$('zaZumShop').onclick=()=>{pieps(520,720,.08,.10);zaShopAuf(true)};$('zaShopZu').onclick=()=>{pieps(520,720,.08,.08);zaShopAuf(false)};
+$('zaReiter').onclick=e=>{const b=e.target.closest('button');if(!b)return;zaAbt=b.dataset.r;pieps(520,720,.08,.08);zaShopBau()};
+$('zaWaren').addEventListener('click',e=>{const b=e.target.closest('.kauf');if(!b)return;const {L,k}=ZA_SHOP[zaAbt],i=+b.dataset.k,z=L[i];if(i===za[zaAbt])return;
+ if(!za[k].includes(i)){if(muenzen<z.preis){pieps(160,120,.1,.10);b.textContent='Noch '+(z.preis-muenzen);b.insertAdjacentHTML('beforeend',MUENZE);b.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});setTimeout(zaShopBau,1600);return}
+  muenzen-=z.preis;za[k].push(i);[660,880,1320].forEach((h,n)=>pieps(h,h,.25,.09,n*.08,'triangle'))}else pieps(520,880,.12,.12);
+ za[zaAbt]=i;merke();zaStil();zaShopBau()});
+
 /* Karte: Rechenheft, der Weg ist mit Bleistift vorgezeichnet und mit rotem Stift nachgezogen */
-function zaKarteZeigen(){const a=$('app');a.classList.remove('menue','imLevel');a.classList.add('zahl');$('zaWin').classList.remove('an');ZL=null;snMuenz(muenzen);
+function zaKarteZeigen(){zaStil();const a=$('app');a.classList.remove('menue','imLevel');a.classList.add('zahl');$('zaWin').classList.remove('an');ZL=null;snMuenz(muenzen);
  $('zaZur').setAttribute('aria-label','Zum Hauptbildschirm');$('zaTitel').innerHTML='Zahlenpaare<small style="letter-spacing:0">★ '+Object.values(za.st).reduce((x,y)=>x+y,0)+'</small>';
  const n=Math.ceil((za.offen+7)/10)*10,A=100,Hh=n*A+230,y=l=>Hh-110-(l-1)*A,x=l=>W/2+Math.sin((l-1)*1.05+2.6)*Math.min(W*.3,150);
  const weg=(v,z)=>{let d=`M${x(v)} ${y(v)}`;for(let l=v;l<z;l++)d+=`C${x(l)} ${y(l)-A*.5} ${x(l+1)} ${y(l+1)+A*.5} ${x(l+1)} ${y(l+1)}`;return d};
- let h=`<div style="height:${Hh}px"><svg fill="none" stroke-linecap="round"><path d="${weg(1,n)}" stroke="#7a86a8" stroke-width="5" stroke-dasharray="2 13"/><path d="${weg(1,za.offen)}" stroke="#d8344a" stroke-width="7"/>`;
- const r=rng(31);for(let l=1;l<=n;l+=2){const li=x(l)>W/2,v=1+(r()*9|0);h+=`<text x="${li?W*.13:W*.87}" y="${y(l)+12}" text-anchor="middle" fill="#2b4aa8" fill-opacity=".32" font-size="34" font-weight="800" transform="rotate(${r()*24-12|0} ${li?W*.13:W*.87} ${y(l)})">${v}+${10-v}</text>`}
+ let h=`<div style="height:${Hh}px"><svg fill="none" stroke-linecap="round"><path d="${weg(1,n)}" style="stroke:var(--blei)" stroke-width="5" stroke-dasharray="2 13"/><path d="${weg(1,za.offen)}" style="stroke:var(--rot)" stroke-width="7"/>`;
+ const r=rng(31);for(let l=1;l<=n;l+=2){const li=x(l)>W/2,v=1+(r()*9|0);h+=`<text x="${li?W*.13:W*.87}" y="${y(l)+12}" text-anchor="middle" style="fill:var(--deko)" fill-opacity=".32" font-size="34" font-weight="800" transform="rotate(${r()*24-12|0} ${li?W*.13:W*.87} ${y(l)})">${v}+${10-v}</text>`}
  h+='</svg>';for(let l=1;l<=n;l++){const zu=l>za.offen,st=za.st[l]||0;h+=`<button class="kn ${zu?'zu':l===za.offen?'jetzt':l%5===0?'z':'n'}" ${zu?'disabled ':''}data-l="${l}" aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${x(l)}px;top:${y(l)}px">${l}</button>`;if(st)h+=`<div class="kst" style="left:${x(l)}px;top:${y(l)+36}px">${reihe(st)}</div>`}
  const k=$('zaKarte');k.innerHTML=h+'</div>';k.scrollTop=y(za.offen)-H*.55}
 $('zaKarte').addEventListener('click',e=>{const b=e.target.closest('.kn');if(!b||+b.dataset.l>za.offen)return;pieps(520,880,.12,.12);zaSpiele(+b.dataset.l)});
@@ -1385,7 +1453,7 @@ $('zaGitter').addEventListener('click',e=>{const b=e.target.closest('button');if
  if(zaWahl===i){zaWahl=-1;b.classList.remove('an');pieps(480,380,.06,.06,0,'triangle');return}
  const u=Math.min(i,zaWahl),v=Math.max(i,zaWahl);
  if(!zaPasst(ZL.Z[u],ZL.Z[v])||!zaSicht(ZL.Z,u).includes(v)){const passt=zaPasst(ZL.Z[u],ZL.Z[v]);zaKnopf(zaWahl).classList.remove('an');zaWackel(zaWahl);zaWahl=i;b.classList.add('an');pieps(passt?200:300,passt?150:380,.09,.08,0,'triangle');return}
- ZL.alt.push({Z:ZL.Z.slice(),A:ZL.A.slice(),plus:ZL.plus});zaStrich(u,v);ZL.Z[u]=ZL.Z[v]=0;zaWahl=-1;for(const k of[u,v]){const q=zaKnopf(k);q.className='weg frisch';q.disabled=true}
+ ZL.alt.push({Z:ZL.Z.slice(),A:ZL.A.slice(),plus:ZL.plus});zaStrich(u,v);ZL.Z[u]=ZL.Z[v]=0;zaWahl=-1;for(const k of[u,v]){const q=zaKnopf(k);q.className='weg frisch';q.disabled=true;if(za.stift===2)zaReib(q)}zaStiftTon();
  const z=ZL.Z.filter(Boolean).length,f=520+(1-z/ZL.Z.length)*420;[f,f*1.26].forEach((h,k)=>pieps(h,h,.18,.10,k*.06,'triangle'));zaLeiste();
  if(!z)zaGewonnen();else zaRat()});
 $('zaUndo').onclick=()=>{if(!ZL||zaFertig||!ZL.alt.length)return;const s=ZL.alt.pop();ZL.Z=s.Z;ZL.A=s.A;ZL.plus=s.plus;zaWahl=-1;pieps(600,300,.12,.10);zaBild();zaRat()};
@@ -1396,9 +1464,9 @@ function zaGewonnen(){zaFertig=true;const l=zaLevel,st=zaSt(),neu=!za.st[l],plus
  setTimeout(()=>{if(!zaFertig||zaLevel!==l||!ZL)return;$('zaSt').innerHTML=STERN.repeat(3);[...$('zaSt').children].forEach((e,i)=>{if(i<st){e.classList.add('an');e.style.animationDelay=.2+i*.2+'s';pieps(700+i*200,1100+i*250,.2,.12,.3+i*.2,'triangle')}});
   $('zaTxt').textContent=(st===3?'Perfekt! ':'')+'Level '+l+' geschafft.'+(st<3?' 3 Sterne gibt es ohne Plus.':'');$('zaLohn').style.display=plus?'':'none';$('zaGeld').textContent='+'+plus;$('zaNoch').textContent=st<3?'Mehr Sterne holen':'Nochmal';snMuenz(muenzen);$('zaWin').classList.add('an')},800)}
 $('zaNoch').onclick=()=>zaSpiele(zaLevel);$('zaNext').onclick=()=>{pieps(520,880,.12,.12);zaSpiele(zaLevel+1)};$('zaZuK').onclick=zaKarteZeigen;
-$('zaZur').onclick=()=>{pieps(520,720,.08,.08);if(ZL){if(!zaFertig)zaKarteZeigen()}else zeigeStart()};
+$('zaZur').onclick=()=>{pieps(520,720,.08,.08);if($('app').classList.contains('zaladen')){zaShopAuf(false);return}if(ZL){if(!zaFertig)zaKarteZeigen()}else zeigeStart()};
 $('stZa').onclick=()=>{pieps(520,880,.12,.12);zaKarteZeigen()};
-addEventListener('resize',()=>{if(!$('app').classList.contains('zahl'))return;if(ZL)zaPlatz();else zaKarteZeigen()});
+addEventListener('resize',()=>{if(!$('app').classList.contains('zahl')||$('app').classList.contains('zaladen'))return;if(ZL)zaPlatz();else zaKarteZeigen()});
 
 /* ---------- Bildschleife ---------- */
 let schauN=-1,schauT=0;
@@ -1435,7 +1503,7 @@ function bild(dt){zeit+=dt;
 let letzt=0;function schleife(t){const roh=(t-letzt)/1000||0,dt=Math.min(.034,roh);letzt=t;if(!window.HALT)uhrTick(roh);if(!window.HALT&&SL)snBild(dt);else if($('app').classList.contains('snladen'))snShopBild(dt);if(!window.HALT&&(!aufKarte||probeFl>=0))bild(dt);requestAnimationFrame(schleife)}
 addEventListener('resize',()=>{groesse();if(aufKarte)zeigeKarte()});
 /* Spielstand laden, wenn alles definiert ist */
-try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;glGekauft=JSON.parse(localStorage.getItem('fg_glgekauft')||'[0]');gl=parseInt(localStorage.getItem('fg_gl'))||0;if(!FARBART[gl]||!glGekauft.includes(gl))gl=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');sn=snStand(JSON.parse(localStorage.getItem('fg_sn')||'null'));za=snPruefen(JSON.parse(localStorage.getItem('fg_za')||'null'));ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
+try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;glGekauft=JSON.parse(localStorage.getItem('fg_glgekauft')||'[0]');gl=parseInt(localStorage.getItem('fg_gl'))||0;if(!FARBART[gl]||!glGekauft.includes(gl))gl=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');sn=snStand(JSON.parse(localStorage.getItem('fg_sn')||'null'));za=zaStand(JSON.parse(localStorage.getItem('fg_za')||'null'));ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
 nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();zeigeStart();requestAnimationFrame(schleife);planeSicherung();
 </script>
 </body>
