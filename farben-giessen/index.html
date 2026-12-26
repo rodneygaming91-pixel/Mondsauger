@@ -479,7 +479,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <div id="schnuere">
  <div id="snKarte"></div><canvas id="snFeld"></canvas>
  <div class="skopf" id="snKopf"><div class="links"><button class="rund" id="snZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="rund" id="snZumShop" aria-label="Shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg></button></div><div id="snTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
- <div id="snShop"><h2>Schnüre-Shop</h2><div id="snReiter"><button data-r="art">Schnüre</button><button data-r="knopf">Knöpfe</button></div><div id="snWaren"></div><button id="snShopZu">Schließen</button></div>
+ <div id="snShop"><h2>Schnüre-Shop</h2><div id="snReiter"><button data-r="art">Schnüre</button><button data-r="knopf">Knöpfe</button><button data-r="brett">Bretter</button></div><div id="snWaren"></div><button id="snShopZu">Schließen</button></div>
  <div id="snHint" role="status"></div>
  <div id="snFuss"><button class="akt a2" id="snNeu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5"/></svg>Neustart</button></div>
  <div id="snWin"><div id="snSt"></div><h2>Verbunden!</h2><p id="snTxt"></p><div id="snLohn"><span class="mz"></span><span id="snPlus"></span></div><button id="snNext" class="a3">Weiter</button><div class="neben"><button id="snNoch">Nochmal</button><button id="snZuK">Karte</button></div></div>
@@ -1240,7 +1240,7 @@ function snBaue(l){const {b,h,n}=snMasse(l),N=snNachbarn(b,h),r=rng(l*7919+4711)
  for(let i=n-1;i>0;i--){const j=r()*(i+1)|0;for(const a of[best.P,best.W])[a[i],a[j]]=[a[j],a[i]]}
  return best}
 
-let sn={offen:1,st:{},kauf:[0],art:0,knopf:0,knKauf:[0]},SL=null,snZug=null,snLetzte=-1,snZuege=0,snFertig=false,snLevel=1,snTeile=[],snZeit=0,snZ=40,snX=0,snY=0;
+let sn={offen:1,st:{},kauf:[0],art:0,knopf:0,knKauf:[0],brett:0,brKauf:[0]},SL=null,snZug=null,snLetzte=-1,snZuege=0,snFertig=false,snLevel=1,snTeile=[],snZeit=0,snZ=40,snX=0,snY=0;
 const sf=$('snFeld'),sg=sf.getContext('2d'),snFarbe=i=>TON[[0,1,2,3,4,5,6,7,8,9][i]];
 const snPruefen=x=>{const o={offen:1,st:{}};if(!x||typeof x!=='object')return o;if(Number.isInteger(x.offen)&&x.offen>0&&x.offen<=100000)o.offen=x.offen;if(x.st&&typeof x.st==='object')for(const k of Object.keys(x.st)){const l=+k,v=x.st[k];if(Number.isInteger(l)&&l>0&&l<=o.offen&&Number.isInteger(v)&&v>0)o.st[l]=Math.min(3,v)}return o};
 const snSterne=(z,n)=>z<=n?3:z<=Math.ceil(n*1.5)?2:1,snLohn=l=>l%5===0?20:10;
@@ -1296,9 +1296,46 @@ function snKnopf(c,[x,y],t,z,m,art,zt){if(!art){snAnker(c,[x,y],t,z,m);return}co
   const f=Math.max(0,Math.sin(zt*1.5+x*.05+y*.031)-.72)/.28;if(f>0){c.globalAlpha=f;c.translate(-r*.38,-r*.52);c.rotate(f*.5);const s=r*.5*f;c.beginPath();for(let k=0;k<8;k++){const w=k*Math.PI/4,q=k%2?s*.16:s;c.lineTo(Math.cos(w)*q,Math.sin(w)*q)}c.fill()}}
  c.restore()}
 
+/* ---- Spielbretter aus dem Shop: 0 Nachthimmel, 1 Holzbrett, 2 Korkpinnwand, 3 Kuscheldecke. Hell genug, dass jede Schnurfarbe gut zu sehen ist ---- */
+const SN_BRETTER=[{n:'Nachtblau',preis:0},{n:'Holzbrett',preis:200},{n:'Kork-Pinnwand',preis:200},{n:'Kuscheldecke',preis:250}];
+/* x, y, B, H: Aussenmass. M: Mittelpunkte der Felder */
+function snBrettMal(c,x,y,B,H,z,M,art){const r=rng(art*91+5),R=24,innen=(a,rad)=>rr(c,x+a,y+a,B-2*a,H-2*a,rad),punkt=(a,b,q,f,al=1)=>{c.globalAlpha=al;c.fillStyle=f;c.beginPath();c.arc(a,b,q,0,7);c.fill();c.globalAlpha=1};c.save();
+ rr(c,x,y+6,B,H,R);c.fillStyle='rgba(6,2,32,.5)';c.fill();
+ if(!art){innen(0,R);const l=c.createLinearGradient(0,y+9,0,y+H-9);l.addColorStop(0,'#2d2782f2');l.addColorStop(1,'#1a1458f2');c.fillStyle=l;c.fill();c.strokeStyle='#7d6be0';c.lineWidth=3;c.stroke();for(const [a,b]of M){punkt(a,b,z*.085,'rgba(5,2,30,.55)');punkt(a,b+z*.02,z*.055,'rgba(165,170,255,.30)')}c.restore();return}
+ if(art===1){innen(0,R);c.fillStyle='#e0bd8a';c.fill();c.save();c.clip();
+  /* Bretter mit Maserung und ein paar Astloechern */
+  const n=Math.max(3,Math.round(H/(z*1.6))),h=H/n;for(let k=0;k<n;k++){const oy=y+k*h;c.save();c.beginPath();c.rect(x,oy,B,h);c.clip();c.fillStyle=['#e3c190','#dab47f','#e7c89a','#d8b27c'][r()*4|0];c.fillRect(x,oy,B,h);const ax=x+B*(.1+r()*.8),ay=oy+h*(.3+r()*.4),as=h*(.10+r()*.06),ast=r()<.6;
+   c.lineWidth=1.2;for(let q=-1;q<13;q++){const g=oy+q*h/11;c.strokeStyle=q%3?'#b98a52':'#a87740';c.globalAlpha=.28+r()*.2;c.beginPath();const ph=r()*6;for(let s=0;s<=B+8;s+=8){const px=x+s,d=(px-ax)/(h*.9),bauch=ast?Math.exp(-d*d)*as*1.5*Math.sign(g-ay||1)*Math.exp(-Math.abs(g-ay)/(h*.45)):0;c.lineTo(px,g+Math.sin(s*.013+ph)*3+bauch)}c.stroke()}c.globalAlpha=1;
+   if(ast){c.globalAlpha=.6;c.fillStyle='#a87542';c.beginPath();c.ellipse(ax,ay,as*1.5,as*.85,0,0,7);c.fill();c.fillStyle='#83552b';c.beginPath();c.ellipse(ax,ay,as*.8,as*.42,0,0,7);c.fill();c.globalAlpha=1}
+   c.restore();if(k){c.fillStyle='#8a5a2e';c.globalAlpha=.75;c.fillRect(x,oy-1,B,2);c.fillStyle='#fff3dc';c.globalAlpha=.5;c.fillRect(x,oy+1,B,1.3);c.globalAlpha=1}}
+  c.restore();innen(1.5,R-1);c.strokeStyle='#8a5528';c.lineWidth=5;c.stroke();innen(4.5,R-4);c.strokeStyle='#f6dfb8';c.globalAlpha=.7;c.lineWidth=1.5;c.stroke();c.globalAlpha=1;
+  for(const [a,b]of M){punkt(a,b+z*.02,z*.09,'#fff0d2',.8);punkt(a,b,z*.082,'#6b431f');punkt(a,b+z*.018,z*.055,'#4a2b12')}}
+ else if(art===2){innen(0,R-6);c.fillStyle='#dcb27c';c.fill();c.save();c.clip();const N=B*H/34;for(let k=0;k<N;k++){const g=.6+r()*r()*3.4;c.globalAlpha=.25+r()*.4;c.fillStyle=['#b98149','#c8935a','#f0d2a4','#a56f3a','#f6deb6'][r()*5|0];c.beginPath();c.ellipse(x+r()*B,y+r()*H,g,g*(.5+r()*.5),r()*3,0,7);c.fill()}c.restore();c.globalAlpha=1;
+  /* Holzrahmen mit Schatten nach innen */
+  innen(8,R-12);c.strokeStyle='rgba(70,35,8,.30)';c.lineWidth=7;c.stroke();innen(3,R-7);c.strokeStyle='#7a4521';c.lineWidth=9;c.stroke();innen(3,R-7);c.strokeStyle='#a8683a';c.lineWidth=5.5;c.stroke();innen(1.6,R-6);c.strokeStyle='#d79a66';c.globalAlpha=.8;c.lineWidth=1.2;c.stroke();c.globalAlpha=1;
+  for(const [a,b]of M){punkt(a,b,z*.10,'#a56f3a',.35);punkt(a,b,z*.05,'#5f3814',.85);punkt(a+z*.02,b+z*.035,z*.03,'#ffe9c4',.7)}}
+ else{innen(0,R);c.fillStyle='#e6daf3';c.fill();c.save();c.clip();
+  /* Flicken: jedes Feld ein weiches Karo, manche mit Punkten oder Streifen */
+  const F=['#eadff6','#f6e3ee','#dfe6f8','#f7efdc','#dff0ea'],s=z,ox=M[0][0]-z/2,oy=M[0][1]-z/2,ro=Math.round((H-18)/s),co=Math.round((B-18)/s);
+  for(let j=-1;j<=ro;j++)for(let i=-1;i<=co;i++){const a=ox+i*s,b=oy+j*s,f=(i*2+j*3+10)%5;c.fillStyle=F[f];c.fillRect(a,b,s+.5,s+.5);const v=(i*3+j*5+16)%7;c.save();c.beginPath();c.rect(a,b,s,s);c.clip();c.globalAlpha=.55;if(v===1){for(let q=0;q<9;q++)punkt(a+(q%3+.5)*s/3,b+((q/3|0)+.5)*s/3,s*.05,'#fff',.9)}else if(v===4){c.strokeStyle='#fff';c.lineWidth=s*.07;for(let q=-3;q<6;q++){c.beginPath();c.moveTo(a+q*s*.25,b+s);c.lineTo(a+(q+4)*s*.25,b);c.stroke()}}c.restore();
+   /* bauschig: oben hell, unten Schatten */
+   c.globalAlpha=.10;c.fillStyle='#5a3f8a';c.fillRect(a,b+s*.90,s,s*.10);c.fillRect(a+s*.92,b,s*.08,s);c.globalAlpha=1}
+  c.setLineDash([z*.11,z*.09]);c.lineCap='round';c.strokeStyle='#fff';c.lineWidth=Math.max(1.4,z*.035);for(let i=0;i<=co;i++){c.beginPath();c.moveTo(ox+i*s,y);c.lineTo(ox+i*s,y+H);c.stroke()}for(let j=0;j<=ro;j++){c.beginPath();c.moveTo(x,oy+j*s);c.lineTo(x+B,oy+j*s);c.stroke()}c.setLineDash([]);c.restore();
+  innen(3,R-3);c.strokeStyle='#b58ad6';c.lineWidth=9;c.stroke();innen(3,R-3);c.setLineDash([7,6]);c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.setLineDash([]);
+  c.lineCap='round';for(const [a,b]of M){const u=z*.055;c.strokeStyle='#9a78bf';c.lineWidth=Math.max(1.5,z*.04);c.beginPath();c.moveTo(a-u,b-u);c.lineTo(a+u,b+u);c.moveTo(a+u,b-u);c.lineTo(a-u,b+u);c.stroke()}}
+ c.restore()}
+/* Das Brett wird nur einmal gemalt und danach als fertiges Bild benutzt */
+const snBrettBild=(b,h,k,mal)=>{const e=document.createElement('canvas');e.width=Math.ceil(b*k);e.height=Math.ceil(h*k);const c=e.getContext('2d');c.scale(k,k);mal(c);return e};
+let snBr=null,snBrKey='';
+function snBrettZeig(c,z,B,Hh){const M=[],k=[sn.brett,W,H,D,snX,snY,z,SL.b,SL.h].join();if(k!==snBrKey){snBrKey=k;for(let i=0;i<SL.b*SL.h;i++){const [x,y]=snMitte(i);M.push([x-snX+17,y-snY+17])}snBr=snBrettBild(B+34,Hh+40,D,e=>snBrettMal(e,8,8,B+18,Hh+18,z,M,sn.brett))}c.drawImage(snBr,snX-17,snY-17,snBr.width/D,snBr.height/D)}
+/* Shopbild: Brett mit zwei Schnueren in deiner aktuellen Ausstattung */
+const snProbe=[];
+function snProbeBild(c,i){const z=88,P=(x,y)=>[68+x*z,102+y*z],M=[];for(let y=0;y<3;y++)for(let x=0;x<4;x++)M.push(P(x,y));snProbe[i]=snProbe[i]||snBrettBild(400,380,1,e=>snBrettMal(e,12,46,376,288,z,M,i));c.clearRect(0,0,400,380);c.drawImage(snProbe[i],0,0);
+ [[0,[[0,0],[1,0],[2,0],[2,1],[3,1],[3,0]]],[6,[[0,1],[1,1],[1,2],[2,2],[3,2]]]].forEach(([f,w],n)=>{const t=TON[f],Q=w.map(p=>P(...p)),N=Q.length-1,zt=snRuhig?4:(snZeit+i*.5+n*.9)%6.5,v=Math.min(N,zt*3.4),da=v>=N,wob=da?Math.max(0,1-(zt-N/3.4)*1.1):0,k=v|0,q=v-k,T=Q.slice(0,k+1);if(q>0&&k<N)T.push([Q[k][0]+(Q[k+1][0]-Q[k][0])*q,Q[k][1]+(Q[k+1][1]-Q[k][1])*q]);const L=snLinie(T,z);snMalArt(c,L,t,z,wob,sn.art,da,snZeit);snKnopf(c,Q[0],t,z,1,sn.knopf,snZeit);snKnopf(c,Q[N],t,z,1,sn.knopf,snZeit);if(sn.art===3)snKopfMal(c,L,t,z,da,snZeit)})}
+
 /* ---- Schnurarten aus dem Shop: 0 Seil, 1 Lichterkette, 2 Perlenkette, 3 Schlange ---- */
 const SN_ARTEN=[{n:'Seil',preis:0},{n:'Lichterkette',preis:200},{n:'Perlenkette',preis:200},{n:'Schlange',preis:250}];
-const snStand=x=>{const o=snPruefen(x),n=SN_ARTEN.length;o.kauf=[...new Set([0,...(x&&Array.isArray(x.kauf)?x.kauf:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])];o.art=x&&o.kauf.includes(x.art)?x.art:0;o.knKauf=[...new Set([0,...(x&&Array.isArray(x.knKauf)?x.knKauf:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<SN_KNOEPFE.length)])];o.knopf=x&&o.knKauf.includes(x.knopf)?x.knopf:0;return o};
+const snStand=x=>{const o=snPruefen(x),n=SN_ARTEN.length;o.kauf=[...new Set([0,...(x&&Array.isArray(x.kauf)?x.kauf:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])];o.art=x&&o.kauf.includes(x.art)?x.art:0;o.knKauf=[...new Set([0,...(x&&Array.isArray(x.knKauf)?x.knKauf:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<SN_KNOEPFE.length)])];o.knopf=x&&o.knKauf.includes(x.knopf)?x.knopf:0;o.brKauf=[...new Set([0,...(x&&Array.isArray(x.brKauf)?x.brKauf:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<SN_BRETTER.length)])];o.brett=x&&o.brKauf.includes(x.brett)?x.brett:0;return o};
 function snWobbel(L,wob,z){return wob>0?L.map((p,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,s=Math.sin(i*.28-wob*26)*wob*z*.13*Math.sin(Math.PI*i/(L.length-1));return[p[0]-dy/d*s,p[1]+dx/d*s]}):L}
 /* Stellen in festem Abstand auf der Linie: x, y, Richtung, Weg seit dem Anfang */
 function snStellen(L,ab,los=ab){const K=[];let weg=0,naechst=los;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);while(d>0&&weg+d>=naechst){const q=(naechst-weg)/d,u=Math.max(0,i-2),v=Math.min(L.length-1,i+1);K.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,Math.atan2(L[v][1]-L[u][1],L[v][0]-L[u][0]),naechst]);naechst+=ab}weg+=d}K.lang=weg;return K}
@@ -1328,13 +1365,13 @@ function snKopfMal(c,L,t,z,zu,zt){if(L.length<2)return;const e=L[L.length-1],a=L
 /* ---- Shop: die Bilder zeigen, wie sich die Schnur beim Spielen bewegt ---- */
 const snRuhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function snShopAuf(an){$('app').classList.toggle('snladen',an);if(an){$('snShop').scrollTop=0;snShopBau()}}
-const SN_ABT={art:{L:SN_ARTEN,k:'kauf'},knopf:{L:SN_KNOEPFE,k:'knKauf'}};let snAbt='art';
+const SN_ABT={art:{L:SN_ARTEN,k:'kauf'},knopf:{L:SN_KNOEPFE,k:'knKauf'},brett:{L:SN_BRETTER,k:'brKauf'}};let snAbt='art';
 function snShopBau(){const {L,k:kf}=SN_ABT[snAbt],w=$('snWaren');document.querySelectorAll('#snReiter button').forEach(b=>{const an=b.dataset.r===snAbt;b.classList.toggle('an',an);b.setAttribute('aria-pressed',an)});
  if(w.dataset.r!==snAbt){w.dataset.r=snAbt;w.innerHTML=L.map((z,i)=>`<div class="ware"><canvas width="400" height="380" aria-hidden="true"></canvas><b>${z.n}</b><button class="kauf" data-k="${i}"></button></div>`).join('')}
  L.forEach((z,i)=>{const d=w.children[i],k=d.querySelector('.kauf'),hab=sn[kf].includes(i),an=i===sn[snAbt];d.classList.toggle('an',an);k.className='kauf '+(an?'aktiv':hab?'wahl':muenzen<z.preis?'arm':'');k.innerHTML=an?'✓ Aktiv':hab?'Auswählen':MUENZE+z.preis;k.setAttribute('aria-label',an?z.n+' ist aktiv':hab?z.n+' auswählen':z.n+' kaufen für '+z.preis+' Münzen')});snMuenz(muenzen)}
 /* Bild fuer einen Knopf: zwei Paare, die nacheinander verbunden werden */
 function snKnopfBild(c,i){const z=132,l=c.createLinearGradient(0,0,0,380);l.addColorStop(0,'#2d2782');l.addColorStop(1,'#15104a');c.fillStyle=l;c.fillRect(0,0,400,380);[[0,112],[6,268]].forEach(([f,y],n)=>{const t=TON[f],zt=snRuhig?4:(snZeit+i*.5+n*3)%6,v=Math.min(1,Math.max(0,zt-.6)*1.3),da=v>=1,wob=da?Math.max(0,1-(zt-1.37)*1.1):0,a=[82,y],b=[318,y],L=snLinie([a,[82+236*v,y]],z);if(v>.03)snMalArt(c,L,t,z,wob,sn.art,da,snZeit);snKnopf(c,a,t,z,1,i,snZeit);snKnopf(c,b,t,z,1+.13*Math.sin(Math.PI*Math.min(1,Math.max(0,zt-1.37)*2.5)),i,snZeit);if(v>.03&&!da&&sn.art===3)snKopfMal(c,L,t,z,false,snZeit)})}
-function snShopBild(dt){snZeit+=dt;if(snAbt==='knopf'){[...$('snWaren').children].forEach((d,i)=>snKnopfBild(d.firstChild.getContext('2d'),i));return}const z=88,W0=[[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1],[0,2],[1,2],[2,2],[3,2]].map(([x,y])=>[68+x*z,102+y*z]);
+function snShopBild(dt){snZeit+=dt;if(snAbt==='knopf'){[...$('snWaren').children].forEach((d,i)=>snKnopfBild(d.firstChild.getContext('2d'),i));return}if(snAbt==='brett'){[...$('snWaren').children].forEach((d,i)=>snProbeBild(d.firstChild.getContext('2d'),i));return}const z=88,W0=[[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1],[0,2],[1,2],[2,2],[3,2]].map(([x,y])=>[68+x*z,102+y*z]);
  [...$('snWaren').children].forEach((d,i)=>{const c=d.firstChild.getContext('2d'),t=TON[[0,2,6,3][i]],zt=snRuhig?4:(snZeit+i*.7)%6.5,v=Math.min(11,zt*4.4),f=v>=11,wob=f?Math.max(0,1-(zt-2.5)*1.1):0,k=v|0,q=v-k,P=W0.slice(0,k+1);if(q>0&&k<11)P.push([W0[k][0]+(W0[k+1][0]-W0[k][0])*q,W0[k][1]+(W0[k+1][1]-W0[k][1])*q]);
   const l=c.createLinearGradient(0,0,0,380);l.addColorStop(0,'#2d2782');l.addColorStop(1,'#15104a');c.fillStyle=l;c.fillRect(0,0,400,380);for(const [x,y]of W0)snKreis(c,x,y,6,'rgba(170,180,255,.22)');
   const L=snLinie(P,z);snMalArt(c,L,t,z,wob,i,f,snZeit);snKnopf(c,W0[0],t,z,1,sn.knopf,snZeit);snKnopf(c,W0[11],t,z,1,sn.knopf,snZeit);if(i===3)snKopfMal(c,L,t,z,f,snZeit)})}
@@ -1394,8 +1431,7 @@ function snPruefe(){if(snFertig||!SL.P.every((_,i)=>snDa(i)))return;snFertig=tru
  setTimeout(()=>{if(!snFertig||snLevel!==l||!SL)return;$('snSt').innerHTML=STERN.repeat(3);[...$('snSt').children].forEach((e,i)=>{if(i<st){e.classList.add('an');e.style.animationDelay=.2+i*.2+'s';pieps(700+i*200,1100+i*250,.2,.12,.3+i*.2,'triangle')}});
   $('snTxt').textContent=(st===3?'Perfekt! ':'')+'Level '+l+' in '+snZuege+' Zügen.'+(st<3?' 3 Sterne gibt es mit '+SL.n+'.':'');$('snLohn').style.display=plus?'':'none';$('snPlus').textContent='+'+plus;$('snNoch').textContent=st<3?'Mehr Sterne holen':'Nochmal';snMuenz(muenzen);$('snWin').classList.add('an')},900)}
 function snBild(dt){snZeit+=dt;const c=sg;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);if(!SL)return;const z=snZ,B=z*SL.b,Hh=z*SL.h;
- rr(c,snX-9,snY-4,B+18,Hh+18,24);c.fillStyle='rgba(6,2,32,.5)';c.fill();rr(c,snX-9,snY-9,B+18,Hh+18,24);let l=c.createLinearGradient(0,snY,0,snY+Hh);l.addColorStop(0,'#2d2782f2');l.addColorStop(1,'#1a1458f2');c.fillStyle=l;c.fill();c.strokeStyle='#7d6be0';c.lineWidth=3;c.stroke();
- for(let i=0;i<SL.b*SL.h;i++){const [x,y]=snMitte(i);c.fillStyle='rgba(5,2,30,.55)';c.beginPath();c.arc(x,y,z*.085,0,7);c.fill();c.fillStyle='rgba(165,170,255,.30)';c.beginPath();c.arc(x,y+z*.02,z*.055,0,7);c.fill()}
+ snBrettZeig(c,z,B,Hh);
  const koepfe=[];SL.P.forEach((p,i)=>{const w=SL.w[i],t=snFarbe(i);SL.wob[i]=Math.max(0,SL.wob[i]-dt*1.3);SL.pop[i]=Math.max(0,SL.pop[i]-dt*2.5);
   if(w.length>1){const Z=w.length-1;SL.v[i]+=(Z-SL.v[i])*Math.min(1,dt*22);if(Z-SL.v[i]<.02)SL.v[i]=Z;const k=Math.floor(SL.v[i]),q=SL.v[i]-k,P=w.slice(0,k+1).map(snMitte);if(q>0&&k<Z){const a=snMitte(w[k]),b=snMitte(w[k+1]);P.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q])}
    const Li=snLinie(P,z),da=snDa(i);snMalArt(c,Li,t,z,SL.wob[i],sn.art,da,snZeit);if(sn.art===3)koepfe.push([Li,t,da]);
