@@ -287,6 +287,73 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 #snKarte .kst{width:76px;margin-left:-38px;padding:3px 0;border-radius:13px;background:#120d42e0;font-size:18px}
 .spiel canvas{object-fit:cover}
 @media(max-height:700px){#start{gap:14px;padding-top:calc(env(safe-area-inset-top) + 66px)}#start h1{font-size:25px;margin:0}.spiel canvas{aspect-ratio:346/105}.spiel b{font-size:22px}.spiel{padding:10px 10px 12px}.spiel div{padding-top:8px}}
+#app.zahl>:not(#bg,#zahlen,#tnfen){display:none!important}
+#zahlen{position:absolute;inset:0;z-index:4;display:none}
+.zahl #zahlen{display:block}
+#zaKarte{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#zaKarte::-webkit-scrollbar{display:none}
+#zaKarte>div{position:relative}#zaKarte>div>svg{position:absolute;inset:0;width:100%;height:100%}
+.imLevel #zaKarte{display:none}
+#zaKopf{padding:calc(env(safe-area-inset-top) + 14px) 16px 26px;left:0;right:0;top:0;background:linear-gradient(rgb(var(--kopf,27,19,96)) 45%,rgba(var(--kopf,27,19,96),0));pointer-events:none}
+#zaKopf>*{pointer-events:auto}.imLevel #zaKopf{background:none}
+#zaTitel{position:absolute;left:50%;transform:translateX(-50%);text-align:center;font-weight:900;font-size:21px;line-height:1.1;white-space:nowrap;text-shadow:0 2px 0 #2a1270,0 4px 10px #0008}
+#zaTitel small{display:block;font-size:17px;letter-spacing:2px;margin-top:2px;color:#ffd34d}#zaTitel small i{font-style:normal;color:#5a4fa8}
+#zaTitel em{font-style:normal;font-size:15px;letter-spacing:0;color:#e4e0ff;margin-left:3px}
+#zaHint{position:absolute;left:24px;right:24px;top:calc(env(safe-area-inset-top) + 78px);text-align:center;font-weight:700;font-size:17px;line-height:1.3;color:#fff;text-shadow:0 2px 6px #000c;pointer-events:none;display:none}
+.imLevel #zaHint{display:block}
+#zaFuss{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:none;justify-content:center;pointer-events:none}
+.imLevel #zaFuss{display:flex}
+#zaFuss .akt{flex:none;width:122px}
+#zaWin{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:radial-gradient(#1a0f52b0,#080524d8);animation:snrein .3s}
+#zaWin.an{display:flex}
+#zaWin h2{font-size:46px;font-weight:900;color:#ffdc4a;text-shadow:0 3px 0 #c06a08,0 8px 22px #000a;animation:aufgehen .45s cubic-bezier(.2,1.7,.4,1)}
+#zaWin p{font-weight:700;font-size:17px;color:#e6e2ff}
+#zaSt{display:flex;gap:6px;align-items:flex-end}
+#zaSt svg{width:70px;height:70px;fill:#3a3180;stroke:#6a60c0;stroke-width:1.2;stroke-linejoin:round}
+#zaSt svg:nth-child(2){width:92px;height:92px;margin-bottom:12px}
+#zaSt svg.an{animation:sternrein .5s cubic-bezier(.2,1.8,.4,1) both;fill:#ffcf3a;stroke:#b8650a}
+#zaLohn{display:flex;align-items:center;gap:10px;font-weight:900;font-size:34px;color:#ffe27a}#zaLohn svg{width:46px;height:46px;display:block}
+#zaNext{height:68px;padding:0 46px;border-radius:24px;font-size:23px;font-weight:900}
+#zaWin .neben{margin-top:4px}
+#zaKarte .kst{width:76px;margin-left:-38px;padding:3px 0;border-radius:13px;background:#120d42e0;font-size:18px}
+/* ===== Drittes Spiel „Zahlenpaare“ und Hauptbildschirm mit drei Spielen ===== */
+#start{gap:16px}
+#start h1{font-size:28px}
+.spiel{display:flex;align-items:center;gap:14px;padding:12px}
+.spiel canvas{width:104px;height:104px;flex:none;aspect-ratio:1;border-radius:20px}
+.spiel div{flex:1;min-width:0;padding:0}
+.spiel b{font-size:23px}
+.spiel i{width:46px;height:46px}
+.spiel.za{background:linear-gradient(#5fd0a0,#1c8f68);box-shadow:inset 0 3px 2px #ffffff77,0 7px 0 #0e5a40,0 14px 26px #0007}.za i svg{fill:#1c8f68}
+@media(max-width:359px),(max-height:700px){.spiel{gap:11px;padding:10px}.spiel canvas{width:88px;height:88px}.spiel b{font-size:20px}.spiel i{width:42px;height:42px}}
+#zaKarte{--c:44px;background-color:#f7f9ff}
+#zaKarte>div,#zaBlatt{background-image:linear-gradient(#bcd4f1 1px,transparent 1px),linear-gradient(90deg,#bcd4f1 1px,transparent 1px);background-size:calc(var(--c)/2) calc(var(--c)/2)}
+#zaKarte .kst{background:#1b1355}
+#zaKarte .kn.zu{background:linear-gradient(#aeb6d2,#8790b3);border-color:#e3e8f7;color:#fff;box-shadow:inset 0 3px 4px #ffffff50,0 5px 0 #6a7296}
+#zaFeld{display:none;position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 132px);bottom:calc(env(safe-area-inset-bottom) + 102px);justify-content:center}
+.imLevel #zaFeld{display:flex}
+#zaHeft{display:flex;flex-direction:column;max-width:100%;border-radius:16px;overflow:hidden;background:#fbfcff;padding:0 6px;box-shadow:0 0 0 3px #d9e2f7,0 10px 26px #0009}
+#zaHeft::before{content:"";flex:none;height:24px;background:radial-gradient(circle at 50% 50%,#1b1355 0 5px,#c7d2ea 5.5px 6.5px,transparent 7px) center/32px 24px repeat-x}
+#zaRoll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#zaRoll::-webkit-scrollbar{display:none}
+#zaBlatt{position:relative;min-height:100%;border-top:1px solid #bcd4f1;border-right:1px solid #bcd4f1}
+#zaGitter{display:grid;grid-template-columns:repeat(9,var(--c));grid-auto-rows:var(--c)}
+#zaGitter button{position:relative;padding:0;background:none;color:#233f96;font-weight:800;font-size:calc(var(--c)*.62);line-height:1;display:grid;place-items:center;opacity:1}
+#zaGitter button.an{color:#5a3300;background:#ffd95a;border-radius:12px;box-shadow:inset 0 0 0 2.5px #f0a01c}
+#zaGitter .weg{color:#c3cbdf;cursor:default}
+#zaGitter .weg::after{content:"";position:absolute;left:24%;right:24%;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:#d8344a;opacity:.5;transform:rotate(-45deg)}
+#zaGitter .frisch::after{animation:zaweg .25s ease-out}
+@keyframes zaweg{from{transform:rotate(-45deg) scaleX(0);opacity:1}}
+#zaGitter .neu{animation:zaneu .3s both cubic-bezier(.2,1.6,.4,1)}
+@keyframes zaneu{from{transform:scale(0)}}
+#zaLinien{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#f0801c;stroke-width:6;stroke-linecap:round;stroke-opacity:.75}
+#zaHint{font-size:16px}#zaHint.wichtig{color:#ffd34d}
+#app #zaFuss{gap:11px;padding:0 16px}
+#app #zaFuss .akt{flex:1;max-width:122px;width:auto}
+#zaPlus.ruf{animation:huepf 1.1s ease-in-out infinite}
+#zaPn{position:absolute;right:-5px;top:-9px;min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;background:#fff;color:#1b7a22;font-size:16px;font-weight:900;text-shadow:none;box-shadow:0 2px 5px #0007}
+@media(prefers-reduced-motion:reduce){#zaWin,#zaWin h2,#zaSt svg.an,#zaGitter *,#zaPlus.ruf{animation:none}}
+@media(max-width:359px){.spiel canvas{width:76px;height:76px}.spiel b{font-size:18px}.spiel small{font-size:14px}.spiel{gap:9px}.spiel i{width:38px;height:38px}#zaHint{left:12px;right:12px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -346,8 +413,9 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <div id="start">
  <div class="skopf"><button class="rund" id="stTon" aria-label="Musik und Geräusche"></button><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
  <h1>Was möchtest du spielen?</h1>
- <button class="spiel gi" id="stGi"><canvas id="stGiB" width="1038" height="450"></canvas><div><span><b>Farben gießen</b><small id="stGiT"></small></span><i><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.700l-12-7.600A1 1 0 0 0 7 4.500z"/></svg></i></div></button>
- <button class="spiel sn" id="stSn"><canvas id="stSnB" width="1038" height="450"></canvas><div><span><b>Schnüre</b><small id="stSnT"></small></span><i><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.700l-12-7.600A1 1 0 0 0 7 4.500z"/></svg></i></div></button>
+ <button class="spiel gi" id="stGi"><canvas id="stGiB" width="450" height="450"></canvas><div><span><b>Farben gießen</b><small id="stGiT"></small></span><i><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.700l-12-7.600A1 1 0 0 0 7 4.500z"/></svg></i></div></button>
+ <button class="spiel sn" id="stSn"><canvas id="stSnB" width="450" height="450"></canvas><div><span><b>Schnüre</b><small id="stSnT"></small></span><i><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.700l-12-7.600A1 1 0 0 0 7 4.500z"/></svg></i></div></button>
+ <button class="spiel za" id="stZa"><canvas id="stZaB" width="450" height="450"></canvas><div><span><b>Zahlenpaare</b><small id="stZaT"></small></span><i><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.900l12-7.500a1 1 0 0 0 0-1.700l-12-7.600A1 1 0 0 0 7 4.500z"/></svg></i></div></button>
 </div>
 <div id="schnuere">
  <div id="snKarte"></div><canvas id="snFeld"></canvas>
@@ -355,6 +423,14 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  <div id="snHint" role="status"></div>
  <div id="snFuss"><button class="akt a2" id="snNeu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5"/></svg>Neustart</button></div>
  <div id="snWin"><div id="snSt"></div><h2>Verbunden!</h2><p id="snTxt"></p><div id="snLohn"><span class="mz"></span><span id="snPlus"></span></div><button id="snNext" class="a3">Weiter</button><div class="neben"><button id="snNoch">Nochmal</button><button id="snZuK">Karte</button></div></div>
+</div>
+<div id="zahlen">
+ <div id="zaKarte"></div>
+ <div id="zaFeld"><div id="zaHeft"><div id="zaRoll"><div id="zaBlatt"><div id="zaGitter"></div><svg id="zaLinien" aria-hidden="true"></svg></div></div></div></div>
+ <div class="skopf" id="zaKopf"><button class="rund" id="zaZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="zaTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
+ <div id="zaHint" role="status"></div>
+ <div id="zaFuss"><button class="akt a1" id="zaUndo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8"/></svg>Zurück</button><button class="akt a2" id="zaNeu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5"/></svg>Neustart</button><button class="akt a3" id="zaPlus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Zahlen<span id="zaPn"></span></button></div>
+ <div id="zaWin"><div id="zaSt"></div><h2>Alles weg!</h2><p id="zaTxt"></p><div id="zaLohn"><span class="mz"></span><span id="zaGeld"></span></div><button id="zaNext" class="a3">Weiter</button><div class="neben"><button id="zaNoch">Nochmal</button><button id="zaZuK">Karte</button></div></div>
 </div>
 </div>
 <script>
@@ -598,7 +674,7 @@ const lohnFuer=l=>istTag(l)?30:istLang(l)||istLimit(l)||istBruch(l)?25:istRaetse
 let truhen=[],offen=1,sterneL={},versuche={},aufKarte=true;
 let muenzen=0,gezeigt=0,level=1,ton=true;
 
-function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_gl',gl);localStorage.setItem('fg_glgekauft',JSON.stringify(glGekauft));localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_tagz',JSON.stringify(tagZ));localStorage.setItem('fg_tagg',tagG);localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_sn',JSON.stringify(sn));localStorage.setItem('fg_ton',ton?1:0);localStorage.setItem('fg_musik',musik?1:0)}catch(e){}planeSicherung()}
+function merke(){try{localStorage.setItem('fg_offen',offen);localStorage.setItem('fg_hg',hg);localStorage.setItem('fg_truhen',JSON.stringify(truhen));localStorage.setItem('fg_fl',fl);localStorage.setItem('fg_ko',ko);localStorage.setItem('fg_kogekauft',JSON.stringify(koGekauft));localStorage.setItem('fg_ef',ef);localStorage.setItem('fg_gl',gl);localStorage.setItem('fg_glgekauft',JSON.stringify(glGekauft));localStorage.setItem('fg_efgekauft',JSON.stringify(efGekauft));localStorage.setItem('fg_flgekauft',JSON.stringify(flGekauft));localStorage.setItem('fg_gekauft',JSON.stringify(gekauft));localStorage.setItem('fg_sterne',JSON.stringify(sterneL));localStorage.setItem('fg_zeiten',JSON.stringify(zeitL));localStorage.setItem('fg_tagz',JSON.stringify(tagZ));localStorage.setItem('fg_tagg',tagG);localStorage.setItem('fg_versuche',JSON.stringify(versuche));localStorage.setItem('fg_muenzen',muenzen);localStorage.setItem('fg_sn',JSON.stringify(sn));localStorage.setItem('fg_za',JSON.stringify(za));localStorage.setItem('fg_ton',ton?1:0);localStorage.setItem('fg_musik',musik?1:0)}catch(e){}planeSicherung()}
 let F=[],start=[],deck=[],verlauf=[],wahl=-1,pours=[],teile=[],extra=1,fertig=false,zuege=0,zeit=0;
 function schichten(t,h=0){const r=[];for(let i=0;i<t.length;i++){const c=i<h?GEHEIM:t[i],l=r[r.length-1];if(l&&l.c===c&&c!==GEHEIM)l.v++;else r.push({c,v:1})}return r}
 function flasche(t,h=0,i=1){return{i,F:kap(i)===LCAP?LANG:KURZ,t:t.slice(),hid:h,vis:schichten(t,h),x:0,y:0,hx:0,hy:0,lift:0,shake:0,ph:0,pv:0,busy:false,cap:voll(t,i)?1:0,bub:[]}}
@@ -1030,12 +1106,12 @@ $('fz0').onclick=()=>famLevel(fLv-1);$('fz1').onclick=()=>famLevel(fLv+1);
 async function melde(){if(!fam)return null;const id=fam.id,d=await rpc('fg_melden',{p_id:fam.id,p_key:fam.key,p_level:offen,p_sterne:sternSumme()});if(d.grund==='weg'&&fam&&fam.id===id){fam=null;famSpeichern()}return d}
 /* ---- Spielstand sichern ---- */
 let sichT=0,sichLetzt='',sichZeit='',sichFehler=false;
-const standJetzt=()=>({v:1,offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl,sn});
+const standJetzt=()=>({v:1,offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl,sn,za});
 /* Fremde Daten nie ungeprueft uebernehmen */
 function standPruefen(x){const z=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,li=(v,n)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n)])],ob=(v,b)=>{const o={};if(v&&typeof v==='object')for(const k of Object.keys(v)){const l=+k;if(Number.isInteger(l)&&l>0&&l<=100000&&Number.isInteger(v[k])&&v[k]>0)o[l]=Math.min(b,v[k])}return o};
  if(!x||typeof x!=='object')return null;const o={offen:z(x.offen,1,100000,1),sterneL:ob(x.sterneL,3),versuche:ob(x.versuche,9999),zeitL:ob(x.zeitL,360000),tagZ:ob(x.tagZ,360000),tagG:z(x.tagG,0,60000,0),muenzen:z(x.muenzen,0,1e8,0),truhen:(Array.isArray(x.truhen)?x.truhen:[]).filter(i=>Number.isInteger(i)&&i>0&&i<=10000),gekauft:li(x.gekauft,SZENEN.length),flGekauft:li(x.flGekauft,FLASCHEN.length),koGekauft:li(x.koGekauft,KORKEN.length),efGekauft:li(x.efGekauft,EFFEKTE.length),glGekauft:li(x.glGekauft,FARBART.length)};
- o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;o.gl=o.glGekauft.includes(x.gl)?x.gl:0;/* alte Sicherungen kennen „Schnüre“ noch nicht: dann bleibt der Stand auf dem Geraet */o.sn=x.sn?snPruefen(x.sn):sn;return o}
-function standLaden(o){({offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl,sn}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
+ o.hg=o.gekauft.includes(x.hg)?x.hg:0;o.fl=o.flGekauft.includes(x.fl)?x.fl:0;o.ko=o.koGekauft.includes(x.ko)?x.ko:0;o.ef=o.efGekauft.includes(x.ef)?x.ef:0;o.gl=o.glGekauft.includes(x.gl)?x.gl:0;/* alte Sicherungen kennen „Schnüre“ noch nicht: dann bleibt der Stand auf dem Geraet */o.sn=x.sn?snPruefen(x.sn):sn;o.za=x.za?snPruefen(x.za):za;return o}
+function standLaden(o){({offen,sterneL,zeitL,tagZ,tagG,versuche,muenzen,truhen,gekauft,hg,flGekauft,fl,koGekauft,ko,efGekauft,ef,glGekauft,gl,sn,za}=o);level=offen;merke();nutzeForm(fl);groesse();zeigeKarte()}
 const wann=z=>new Date(z).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' Uhr';
 function sichText(){$('fsich').textContent=sichFehler?'Konnte gerade nicht gesichert werden. Das Spiel versucht es später wieder.':sichZeit?'Zuletzt gesichert am '+wann(sichZeit)+'. Das passiert beim Spielen von selbst.':'Wird beim Spielen von selbst gesichert.'}
 function planeSicherung(){if(!fam||fam.wartet)return;clearTimeout(sichT);sichT=setTimeout(()=>sichere(),4000)}
@@ -1110,14 +1186,16 @@ const snSterne=(z,n)=>z<=n?3:z<=Math.ceil(n*1.5)?2:1,snLohn=l=>l%5===0?20:10;
 const snMuenz=n=>document.querySelectorAll('.snMz').forEach(e=>e.textContent=n.toLocaleString('de-DE'));
 
 /* ---- Hauptbildschirm ---- */
-function zeigeStart(){const a=$('app');levelZu();shopAuf(false);a.classList.remove('schn','imLevel','tdia','famauf');a.classList.add('menue');SL=null;snMuenz(muenzen);
- $('stGiT').textContent='Level '+offen+'  ·  '+sternSumme()+' Sterne';$('stSnT').textContent='Level '+sn.offen+'  ·  '+Object.values(sn.st).reduce((x,y)=>x+y,0)+' Sterne';$('stTon').innerHTML=$('snd').innerHTML;snBilder()}
-function snBilder(){let c=$('stGiB').getContext('2d');c.setTransform(3,0,0,3,0,0);let l=c.createLinearGradient(0,0,0,150);l.addColorStop(0,'#2a2c86');l.addColorStop(1,'#15104a');c.fillStyle=l;c.fillRect(0,0,346,150);
- const fl=(x,F)=>{c.save();c.translate(x,138);rr(c,-19,-104,38,104,15);c.fillStyle='rgba(190,215,255,.16)';c.fill();c.save();rr(c,-15.5,-100,31,96.5,12);c.clip();F.forEach((f,i)=>{const t=TON[f],y=-4-(i+1)*21,q=c.createLinearGradient(-16,0,16,0);q.addColorStop(0,t.m);q.addColorStop(.35,t.h);q.addColorStop(1,t.m);c.fillStyle=q;c.fillRect(-16,y,32,22);c.fillStyle=t.o;c.beginPath();c.ellipse(0,y,16,3.5,0,0,7);c.fill()});c.restore();rr(c,-19,-104,38,104,15);c.strokeStyle='#bcd8ff';c.lineWidth=2.5;c.stroke();rr(c,-23,-111,46,11,5.5);c.fillStyle='#a9cbff';c.fill();c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-10,-86);c.lineTo(-10,-30);c.stroke();c.restore()};
- [[0,6,2,6],[2,2,2,2],[3,0,7],[4,4,4,4],[7,3,1]].forEach((F,i)=>fl(45+i*64,F));
- c=$('stSnB').getContext('2d');c.setTransform(3,0,0,3,0,0);l=c.createLinearGradient(0,0,0,150);l.addColorStop(0,'#2a2c86');l.addColorStop(1,'#15104a');c.fillStyle=l;c.fillRect(0,0,346,150);
- const z=40;for(let y=0;y<3;y++)for(let x=0;x<8;x++){c.fillStyle='rgba(170,180,255,.22)';c.beginPath();c.arc(33+x*z,35+y*z,3.5,0,7);c.fill()}
- for(const [f,w]of[[0,[[0,0],[1,0],[2,0],[2,1],[3,1],[4,1],[4,0],[5,0]]],[2,[[0,1],[1,1],[1,2],[2,2],[3,2],[4,2],[5,2],[5,1],[6,1]]],[6,[[6,0],[7,0],[7,1],[7,2],[6,2]]]]){const P=w.map(([x,y])=>[33+x*z,35+y*z]);snSchnur(c,snLinie(P,z),TON[f],z);snAnker(c,P[0],TON[f],z,1);snAnker(c,P[P.length-1],TON[f],z,1)}}
+function zeigeStart(){const a=$('app');levelZu();shopAuf(false);a.classList.remove('schn','zahl','imLevel','tdia','famauf');a.classList.add('menue');SL=null;ZL=null;snMuenz(muenzen);
+ $('stGiT').textContent='Level '+offen+'  ·  '+sternSumme()+' Sterne';$('stSnT').textContent='Level '+sn.offen+'  ·  '+Object.values(sn.st).reduce((x,y)=>x+y,0)+' Sterne';$('stZaT').textContent='Level '+za.offen+'  ·  '+Object.values(za.st).reduce((x,y)=>x+y,0)+' Sterne';$('stTon').innerHTML=$('snd').innerHTML;snBilder()}
+function snBilder(){const G=(id)=>{const c=$(id).getContext('2d'),l=c.createLinearGradient(0,0,0,150);c.setTransform(3,0,0,3,0,0);l.addColorStop(0,'#2a2c86');l.addColorStop(1,'#15104a');c.fillStyle=l;c.fillRect(0,0,150,150);return c};
+ let c=G('stGiB');const fl=(x,F)=>{c.save();c.translate(x,139);rr(c,-19,-104,38,104,15);c.fillStyle='rgba(190,215,255,.16)';c.fill();c.save();rr(c,-15.5,-100,31,96.5,12);c.clip();F.forEach((f,i)=>{const t=TON[f],y=-4-(i+1)*21,q=c.createLinearGradient(-16,0,16,0);q.addColorStop(0,t.m);q.addColorStop(.35,t.h);q.addColorStop(1,t.m);c.fillStyle=q;c.fillRect(-16,y,32,22);c.fillStyle=t.o;c.beginPath();c.ellipse(0,y,16,3.5,0,0,7);c.fill()});c.restore();rr(c,-19,-104,38,104,15);c.strokeStyle='#bcd8ff';c.lineWidth=2.5;c.stroke();rr(c,-23,-111,46,11,5.5);c.fillStyle='#a9cbff';c.fill();c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-10,-86);c.lineTo(-10,-30);c.stroke();c.restore()};
+ [[0,6,2,6],[2,2,2,2],[3,0,7]].forEach((F,i)=>fl(28+i*47,F));
+ c=G('stSnB');const z=42;for(let y=0;y<3;y++)for(let x=0;x<3;x++){c.fillStyle='rgba(170,180,255,.22)';c.beginPath();c.arc(33+x*z,33+y*z,3.5,0,7);c.fill()}
+ for(const [f,w]of[[0,[[0,1],[0,0],[1,0],[2,0]]],[2,[[1,1],[2,1]]],[6,[[0,2],[1,2],[2,2]]]]){const P=w.map(([x,y])=>[33+x*z,33+y*z]);snSchnur(c,snLinie(P,z),TON[f],z);snAnker(c,P[0],TON[f],z,1);snAnker(c,P[P.length-1],TON[f],z,1)}
+ c=G('stZaB');c.fillStyle='#fbfcff';c.fillRect(0,0,150,150);c.strokeStyle='#b9d3f2';c.lineWidth=1;c.beginPath();for(let i=0;i<=6;i++){c.moveTo(i*25,0);c.lineTo(i*25,150);c.moveTo(0,i*25);c.lineTo(150,i*25)}c.stroke();
+ c.fillStyle='#ffd95a';rr(c,3,53,144,44,14);c.fill();c.font='800 34px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ [[5,2,5],[3,8,7],[1,4,9]].forEach((R,y)=>R.forEach((v,x)=>{c.fillStyle=y===1&&x===1?'#b4bdd2':'#233f96';c.fillText(v,25+x*50,26+y*50)}));c.strokeStyle='#d8344a';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(62,88);c.lineTo(88,62);c.stroke()}
 
 /* ---- Zeichnen: Schnur als gedrehtes Seil, Anker als Knopf ---- */
 /* Punkte in gleichem Abstand entlang der Mittelpunkte, Ecken rund */
@@ -1205,6 +1283,69 @@ $('zumStart').onclick=()=>{pieps(520,720,.08,.08);zeigeStart()};
 $('stTon').onclick=()=>$('snd').onclick();
 addEventListener('resize',()=>{const k=$('app').classList;if(k.contains('schn')){if(SL)snPlatz();else snKarteZeigen()}});
 
+
+/* ================= Drittes Spiel: Zahlenpaare ================= */
+/* Blick von Feld i nach vorn: naechste Zahl in Leserichtung (auch ueber das Zeilenende), nach unten und schraeg. Gestrichene Felder (0) stoeren nicht */
+function zaSicht(Z,i){const o=[],n=Z.length;for(const [d,k]of[[1,0],[9,0],[8,-1],[10,1]]){let j=i,x=i%9;for(;;){j+=d;x+=k;if(j>=n||k&&(x<0||x>8))break;if(Z[j]){if(!o.includes(j))o.push(j);break}}}return o}
+const zaPasst=(a,b)=>a===b||a+b===10;
+function zaPaare(Z){const o=[];for(let i=0;i<Z.length;i++)if(Z[i])for(const j of zaSicht(Z,i))if(zaPasst(Z[i],Z[j]))o.push([i,j]);return o}
+/* Zufaellig drauflosspielen: Anteil der Zahlen, die am Ende uebrig bleiben */
+function zaRest(Z,r,mal=8){let s=0;for(let m=0;m<mal;m++){const z=Z.slice();for(;;){const p=zaPaare(z);if(!p.length)break;const [a,b]=p[r()*p.length|0];z[a]=z[b]=0}s+=z.filter(Boolean).length/z.length}return s/mal}
+const zaAnzahl=l=>2*Math.round((l===1?14:l===2?18:Math.min(72,20+l*1.6)+(l%5===0?6:0))/2);
+/* Loesbar von Anfang an: erst ein kompletter Abraeum-Plan ueber freie Sicht, dann bekommt jedes Paar passende Zahlen */
+function zaBaue(l){const n=zaAnzahl(l),r=rng(l*6007+97),ziel=l<3?0:Math.min(.4,.06+l*.012);let best=null,bw=9;
+ for(let k=0;k<12;k++){const da=Array(n).fill(1),Z=Array(n),plan=[];for(let q=n/2;q>0;q--){const f=[];for(let i=0;i<n;i++)if(da[i])for(const j of zaSicht(da,i))f.push([i,j]);const [a,b]=f[r()*f.length|0],v=1+(r()*9|0);da[a]=da[b]=0;Z[a]=v;Z[b]=r()<.5?v:10-v;plan.push([a,b])}
+  const w=Math.abs(zaRest(Z,r)-ziel);if(w<bw){bw=w;best={Z,plan}}}
+ return best}
+
+const ZA_PLUS=4;
+let za={offen:1,st:{}},ZL=null,zaLevel=1,zaWahl=-1,zaFertig=false,zaC=40;
+/* Karte: Rechenheft, der Weg ist mit Bleistift vorgezeichnet und mit rotem Stift nachgezogen */
+function zaKarteZeigen(){const a=$('app');a.classList.remove('menue','imLevel');a.classList.add('zahl');$('zaWin').classList.remove('an');ZL=null;snMuenz(muenzen);
+ $('zaZur').setAttribute('aria-label','Zum Hauptbildschirm');$('zaTitel').innerHTML='Zahlenpaare<small style="letter-spacing:0">★ '+Object.values(za.st).reduce((x,y)=>x+y,0)+'</small>';
+ const n=Math.ceil((za.offen+7)/10)*10,A=100,Hh=n*A+230,y=l=>Hh-110-(l-1)*A,x=l=>W/2+Math.sin((l-1)*1.05+2.6)*Math.min(W*.3,150);
+ const weg=(v,z)=>{let d=`M${x(v)} ${y(v)}`;for(let l=v;l<z;l++)d+=`C${x(l)} ${y(l)-A*.5} ${x(l+1)} ${y(l+1)+A*.5} ${x(l+1)} ${y(l+1)}`;return d};
+ let h=`<div style="height:${Hh}px"><svg fill="none" stroke-linecap="round"><path d="${weg(1,n)}" stroke="#7a86a8" stroke-width="5" stroke-dasharray="2 13"/><path d="${weg(1,za.offen)}" stroke="#d8344a" stroke-width="7"/>`;
+ const r=rng(31);for(let l=1;l<=n;l+=2){const li=x(l)>W/2,v=1+(r()*9|0);h+=`<text x="${li?W*.13:W*.87}" y="${y(l)+12}" text-anchor="middle" fill="#2b4aa8" fill-opacity=".32" font-size="34" font-weight="800" transform="rotate(${r()*24-12|0} ${li?W*.13:W*.87} ${y(l)})">${v}+${10-v}</text>`}
+ h+='</svg>';for(let l=1;l<=n;l++){const zu=l>za.offen,st=za.st[l]||0;h+=`<button class="kn ${zu?'zu':l===za.offen?'jetzt':l%5===0?'z':'n'}" ${zu?'disabled ':''}data-l="${l}" aria-label="Level ${l}${zu?', noch gesperrt':st?', '+st+' von 3 Sternen':''}" style="left:${x(l)}px;top:${y(l)}px">${l}</button>`;if(st)h+=`<div class="kst" style="left:${x(l)}px;top:${y(l)+36}px">${reihe(st)}</div>`}
+ const k=$('zaKarte');k.innerHTML=h+'</div>';k.scrollTop=y(za.offen)-H*.55}
+$('zaKarte').addEventListener('click',e=>{const b=e.target.closest('.kn');if(!b||+b.dataset.l>za.offen)return;pieps(520,880,.12,.12);zaSpiele(+b.dataset.l)});
+
+function zaSpiele(l){zaLevel=l;const {Z}=zaBaue(l);ZL={Z:Z.slice(),A:Z.slice(),plus:0,alt:[],start:Z.length};zaWahl=-1;zaFertig=false;$('zaWin').classList.remove('an');$('app').classList.add('imLevel');$('zaZur').setAttribute('aria-label','Zur Level-Karte');snMuenz(muenzen);
+ $('zaLinien').replaceChildren();zaPlatz();zaBild();$('zaRoll').scrollTop=0;zaRat()}
+function zaPlatz(){zaC=Math.floor(Math.min((W-32)/9,52));const b=$('zaBlatt');b.style.setProperty('--c',zaC+'px');b.style.width=zaC*9+'px'}
+const zaSt=()=>ZL.plus===0?3:ZL.plus===1?2:1;
+function zaBild(neuAb=1e9){const g9=$('zaGitter');g9.replaceChildren(...ZL.Z.map((v,i)=>{const b=document.createElement('button');b.textContent=ZL.A[i];b.dataset.i=i;if(!v){b.className='weg';b.disabled=true}else if(i===zaWahl)b.className='an';if(i>=neuAb){b.classList.add('neu');b.style.animationDelay=Math.min(.5,(i-neuAb)*.018)+'s'}return b}));zaLeiste()}
+function zaLeiste(){const n=ZL.Z.filter(Boolean).length;$('zaTitel').innerHTML='Level '+zaLevel+'<small>'+reihe(zaSt())+' <em>noch '+n+'</em></small>';$('zaUndo').disabled=!ZL.alt.length||zaFertig;$('zaPlus').disabled=ZL.plus>=ZA_PLUS||zaFertig;$('zaPn').textContent=ZA_PLUS-ZL.plus}
+function zaRat(){const p=zaFertig||zaPaare(ZL.Z).length;let t='';if(!p)t=ZL.plus<ZA_PLUS?'Kein Paar mehr da. Geh zurück oder hol dir mit Plus neue Zahlen.':'Kein Paar mehr da. Geh zurück oder starte neu.';
+ else if(!zaFertig)t=zaLevel===1?'Tippe zwei gleiche Zahlen an, oder zwei, die zusammen 10 ergeben.':zaLevel===2?'Waagerecht, senkrecht und schräg geht. Gestrichene Zahlen dazwischen stören nicht.':zaLevel===3?'Das Zeilenende ist mit dem Anfang der nächsten Zeile verbunden.':'';
+ $('zaHint').textContent=t;$('zaHint').classList.toggle('wichtig',!p);$('zaPlus').classList.toggle('ruf',!p&&ZL.plus<ZA_PLUS)}
+const zaKnopf=i=>$('zaGitter').children[i];
+function zaWackel(i){zaKnopf(i).animate([{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:200})}
+/* Bleistiftstrich zwischen den beiden Zahlen; ueber das Zeilenende hinweg in zwei Teilen */
+function zaStrich(a,b){const c=zaC,P=i=>[(i%9+.5)*c,((i/9|0)+.5)*c],[x1,y1]=P(a),[x2,y2]=P(b),dx=Math.abs(b%9-a%9),dy=(b/9|0)-(a/9|0),frei=k=>{for(let j=a+k;j<b;j+=k)if(ZL.Z[j])return false;return true};
+ const gerade=dy===0||dx===0&&frei(9)||dx===dy&&frei(b%9>a%9?10:8),d=gerade?`M${x1} ${y1}L${x2} ${y2}`:`M${x1} ${y1}L${9*c} ${y1}M0 ${y2}L${x2} ${y2}`;
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);$('zaLinien').appendChild(p);p.animate([{opacity:1},{opacity:1,offset:.45},{opacity:0}],{duration:650,fill:'forwards'}).onfinish=()=>p.remove()}
+$('zaGitter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ZL||zaFertig)return;const i=+b.dataset.i;if(!ZL.Z[i])return;
+ if(zaWahl<0){zaWahl=i;b.classList.add('an');pieps(520,640,.06,.08,0,'triangle');return}
+ if(zaWahl===i){zaWahl=-1;b.classList.remove('an');pieps(480,380,.06,.06,0,'triangle');return}
+ const u=Math.min(i,zaWahl),v=Math.max(i,zaWahl);
+ if(!zaPasst(ZL.Z[u],ZL.Z[v])||!zaSicht(ZL.Z,u).includes(v)){const passt=zaPasst(ZL.Z[u],ZL.Z[v]);zaKnopf(zaWahl).classList.remove('an');zaWackel(zaWahl);zaWahl=i;b.classList.add('an');pieps(passt?200:300,passt?150:380,.09,.08,0,'triangle');return}
+ ZL.alt.push({Z:ZL.Z.slice(),A:ZL.A.slice(),plus:ZL.plus});zaStrich(u,v);ZL.Z[u]=ZL.Z[v]=0;zaWahl=-1;for(const k of[u,v]){const q=zaKnopf(k);q.className='weg frisch';q.disabled=true}
+ const z=ZL.Z.filter(Boolean).length,f=520+(1-z/ZL.Z.length)*420;[f,f*1.26].forEach((h,k)=>pieps(h,h,.18,.10,k*.06,'triangle'));zaLeiste();
+ if(!z)zaGewonnen();else zaRat()});
+$('zaUndo').onclick=()=>{if(!ZL||zaFertig||!ZL.alt.length)return;const s=ZL.alt.pop();ZL.Z=s.Z;ZL.A=s.A;ZL.plus=s.plus;zaWahl=-1;pieps(600,300,.12,.10);zaBild();zaRat()};
+$('zaPlus').onclick=()=>{if(!ZL||zaFertig||ZL.plus>=ZA_PLUS)return;ZL.alt.push({Z:ZL.Z.slice(),A:ZL.A.slice(),plus:ZL.plus});const r=ZL.Z.filter(Boolean),ab=ZL.Z.length;ZL.Z.push(...r);ZL.A.push(...r);ZL.plus++;zaWahl=-1;[440,554,659].forEach((h,k)=>pieps(h,h,.14,.09,k*.06,'triangle'));zaBild(ab);zaRat();zaKnopf(ab).scrollIntoView({block:'center',behavior:'smooth'})};
+$('zaNeu').onclick=()=>{if(zaFertig)return;pieps(520,720,.08,.10);zaSpiele(zaLevel)};
+function zaGewonnen(){zaFertig=true;const l=zaLevel,st=zaSt(),neu=!za.st[l],plus=neu?snLohn(l):0;za.st[l]=Math.max(za.st[l]||0,st);za.offen=Math.max(za.offen,l+1);muenzen+=plus;merke();zaLeiste();zaRat();
+ [523,659,784,1047].forEach((h,i)=>pieps(h,h,.35,.12,.15+i*.11,'triangle'));
+ setTimeout(()=>{if(!zaFertig||zaLevel!==l||!ZL)return;$('zaSt').innerHTML=STERN.repeat(3);[...$('zaSt').children].forEach((e,i)=>{if(i<st){e.classList.add('an');e.style.animationDelay=.2+i*.2+'s';pieps(700+i*200,1100+i*250,.2,.12,.3+i*.2,'triangle')}});
+  $('zaTxt').textContent=(st===3?'Perfekt! ':'')+'Level '+l+' geschafft.'+(st<3?' 3 Sterne gibt es ohne Plus.':'');$('zaLohn').style.display=plus?'':'none';$('zaGeld').textContent='+'+plus;$('zaNoch').textContent=st<3?'Mehr Sterne holen':'Nochmal';snMuenz(muenzen);$('zaWin').classList.add('an')},800)}
+$('zaNoch').onclick=()=>zaSpiele(zaLevel);$('zaNext').onclick=()=>{pieps(520,880,.12,.12);zaSpiele(zaLevel+1)};$('zaZuK').onclick=zaKarteZeigen;
+$('zaZur').onclick=()=>{pieps(520,720,.08,.08);if(ZL){if(!zaFertig)zaKarteZeigen()}else zeigeStart()};
+$('stZa').onclick=()=>{pieps(520,880,.12,.12);zaKarteZeigen()};
+addEventListener('resize',()=>{if(!$('app').classList.contains('zahl'))return;if(ZL)zaPlatz();else zaKarteZeigen()});
+
 /* ---------- Bildschleife ---------- */
 let schauN=-1,schauT=0;
 function bild(dt){zeit+=dt;
@@ -1240,7 +1381,7 @@ function bild(dt){zeit+=dt;
 let letzt=0;function schleife(t){const roh=(t-letzt)/1000||0,dt=Math.min(.034,roh);letzt=t;if(!window.HALT)uhrTick(roh);if(!window.HALT&&SL)snBild(dt);if(!window.HALT&&(!aufKarte||probeFl>=0))bild(dt);requestAnimationFrame(schleife)}
 addEventListener('resize',()=>{groesse();if(aufKarte)zeigeKarte()});
 /* Spielstand laden, wenn alles definiert ist */
-try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;glGekauft=JSON.parse(localStorage.getItem('fg_glgekauft')||'[0]');gl=parseInt(localStorage.getItem('fg_gl'))||0;if(!FARBART[gl]||!glGekauft.includes(gl))gl=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');sn=snPruefen(JSON.parse(localStorage.getItem('fg_sn')||'null'));ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
+try{offen=Math.max(1,parseInt(localStorage.getItem('fg_offen'))||1);sterneL=JSON.parse(localStorage.getItem('fg_sterne')||'{}');zeitL=JSON.parse(localStorage.getItem('fg_zeiten')||'{}');tagZ=JSON.parse(localStorage.getItem('fg_tagz')||'{}');tagG=parseInt(localStorage.getItem('fg_tagg'))||0;versuche=JSON.parse(localStorage.getItem('fg_versuche')||'{}');truhen=JSON.parse(localStorage.getItem('fg_truhen')||'[]');gekauft=JSON.parse(localStorage.getItem('fg_gekauft')||'[0]');hg=parseInt(localStorage.getItem('fg_hg'))||0;if(!SZENEN[hg]||!gekauft.includes(hg))hg=0;flGekauft=JSON.parse(localStorage.getItem('fg_flgekauft')||'[0]');fl=parseInt(localStorage.getItem('fg_fl'))||0;if(!FLASCHEN[fl]||!flGekauft.includes(fl))fl=0;koGekauft=JSON.parse(localStorage.getItem('fg_kogekauft')||'[0]');ko=parseInt(localStorage.getItem('fg_ko'))||0;if(!KORKEN[ko]||!koGekauft.includes(ko))ko=0;efGekauft=JSON.parse(localStorage.getItem('fg_efgekauft')||'[0]');ef=parseInt(localStorage.getItem('fg_ef'))||0;if(!EFFEKTE[ef]||!efGekauft.includes(ef))ef=0;glGekauft=JSON.parse(localStorage.getItem('fg_glgekauft')||'[0]');gl=parseInt(localStorage.getItem('fg_gl'))||0;if(!FARBART[gl]||!glGekauft.includes(gl))gl=0;fam=JSON.parse(localStorage.getItem('fg_fam')||'null');sn=snPruefen(JSON.parse(localStorage.getItem('fg_sn')||'null'));za=snPruefen(JSON.parse(localStorage.getItem('fg_za')||'null'));ton=localStorage.getItem('fg_ton')!=='0';musik=localStorage.getItem('fg_musik')!=='0';muenzen=gezeigt=Math.max(0,parseInt(localStorage.getItem('fg_muenzen'))||0)}catch(e){}
 nutzeForm(fl);groesse();tonBild();level=offen;zeigeKarte();zeigeStart();requestAnimationFrame(schleife);planeSicherung();
 </script>
 </body>
