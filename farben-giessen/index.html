@@ -479,6 +479,24 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 #anWin:not(.rang) .nurRang,#anWin.rang .nurFang{display:none!important}
 #anZeigL{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);height:46px;padding:0 24px;border-radius:17px;font-weight:800;font-size:16px;white-space:nowrap;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
 #app #anLos{bottom:calc(env(safe-area-inset-bottom) + 86px)}
+/* Känguru: Name eingeben und Bestenliste */
+#kgName{display:flex;gap:9px;width:100%;max-width:340px;flex:none;flex-wrap:wrap}
+#kgName label{width:100%;font-weight:800;font-size:17px;margin-top:4px}
+#kgName input{flex:1;min-width:0;height:58px;border-radius:19px;border:2.500px solid #ffcf3a;background:#0a0630;color:#fff;font:800 20px ui-rounded,system-ui,sans-serif;padding:0 16px;outline:none;-webkit-user-select:text;user-select:text}
+#kgName input::placeholder{color:#8f88c9}
+#kgEin{height:58px;padding:0 20px;border-radius:19px;font-size:18px;font-weight:900}
+#kgRang{width:100%;max-width:340px;flex:none;border-radius:20px;background:#ffffff14;padding:5px;list-style:none;margin:0}
+#kgRang:empty{display:none}
+#kgRang li{display:flex;align-items:center;gap:10px;height:42px;padding:0 11px;border-radius:14px;font-weight:800;font-size:17px;text-align:left}
+#kgRang li i{font-style:normal;flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;background:#ffffff20}
+#kgRang li:nth-child(1) i{background:#ffcf3a;color:#5a3300}#kgRang li:nth-child(2) i{background:#d5dcec;color:#333b55}#kgRang li:nth-child(3) i{background:#e09a5c;color:#4b2308}
+#kgRang span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kgRang small{font-size:14px;color:#bcd6ff}#kgRang b{min-width:54px;text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+#kgRang .ich{background:linear-gradient(#ffb63d,#f0801c);text-shadow:0 1px 2px #0006}#kgRang .ich small{color:#fff}
+#kgWin:not(.rang) .nurRang,#kgWin.rang .nurFang{display:none!important}
+#kgZeigL{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);height:46px;padding:0 24px;border-radius:17px;font-weight:800;font-size:16px;white-space:nowrap;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
+#app #kgLos{bottom:calc(env(safe-area-inset-bottom) + 86px)}
+#kgRang b{min-width:0}
+@media(max-height:700px){#app #kgLos{height:58px;font-size:21px;bottom:calc(env(safe-area-inset-bottom) + 68px)}#kgZeigL{bottom:calc(env(safe-area-inset-bottom) + 14px);height:42px}}
 </style>
 </head>
 <body>
@@ -570,8 +588,8 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <div id="kaeng">
  <canvas id="kgFeld"></canvas>
  <div class="skopf"><button class="rund" id="kgZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="kgTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
- <div id="kgHint" role="status"></div><button id="kgLos" class="a3">Los hüpfen</button>
- <div id="kgWin"><h2 id="kgH"></h2><div id="kgSumme"></div><p id="kgTxt"></p><div id="kgLohn"><span class="mz"></span><span id="kgGeld"></span></div><button id="kgNoch" class="a3">Nochmal</button><div class="neben"><button id="kgZuS">Zum Start</button></div></div>
+ <div id="kgHint" role="status"></div><button id="kgLos" class="a3">Los hüpfen</button><button id="kgZeigL">Bestenliste</button>
+ <div id="kgWin"><h2 id="kgH"></h2><div id="kgSumme" class="nurFang"></div><p id="kgTxt" class="nurFang"></p><div id="kgLohn" class="nurFang"><span class="mz"></span><span id="kgGeld"></span></div><form id="kgName" class="nurFang" autocomplete="off"><label for="kgN">Dein Name für die Bestenliste</label><input id="kgN" maxlength="14" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Name"><button id="kgEin" class="a3" type="submit">Eintragen</button></form><div class="neben nurFang"><button id="kgOhne">Nicht eintragen</button></div><p id="kgRt" class="nurRang" role="status"></p><ol id="kgRang" class="nurRang"></ol><p id="kgRf" class="nurRang"></p><button id="kgNoch" class="a3 nurRang">Nochmal</button><div class="neben nurRang"><button id="kgZuS">Zum Start</button></div></div>
 </div>
 </div>
 <script>
@@ -1690,7 +1708,7 @@ function anHoch(){const L=AL;if(L.art!=='tauch')return;L.art='hoch';L.t=0;L.yu=L
 function anFertig(){const L=AL,p=L.p,plus=anMuenz(p),neuP=p>an.best,neuT=L.meter>an.tief;an.best=Math.max(an.best,p);an.tief=Math.max(an.tief,L.meter);an.runden++;muenzen+=plus;merke();
  setTimeout(()=>{if(AL!==L)return;const Z=AN_FISCHE.map(a=>[a,L.fang.filter(x=>x===a).length]).filter(z=>z[1]).reverse();$('anH').textContent=neuP&&p?'Neuer Rekord!':L.fang.length?'Guter Fang!':'Nichts gefangen';$('anTxt').textContent=L.meter+' Meter tief'+(neuT?' (so tief wie noch nie)':', Bestwert '+an.tief+' Meter');
   $('anListe').replaceChildren(...Z.map(([a,n])=>{const d=document.createElement('div'),c=document.createElement('canvas');c.width=180;c.height=108;const g=c.getContext('2d');g.translate(90+(a.schwert?-14:0),58+(a.laterne?8:0));const k=Math.min(150/(a.l*(a.schwert?1.6:1.25)),84/(a.h*(a.laterne?1.7:1.25)),2.6);g.scale(k,k);anFisch(g,a,1,0);d.append(c);d.insertAdjacentHTML('beforeend',`<span>${n} × ${a.n}</span><b>${(n*a.p).toLocaleString('de-DE')}</b>`);return d}));
-  $('anSumme').textContent=p.toLocaleString('de-DE')+' Punkte';$('anGeld').textContent='+'+plus;$('anLohn').style.display=plus?'':'none';snMuenz(muenzen);$('app').classList.remove('anTaucht');$('anTitel').innerHTML='Angeln<small style="letter-spacing:0">Rekord '+an.best.toLocaleString('de-DE')+'</small>';const nix=!p;$('anN').value=an.name;$('anN').placeholder='Name';$('anName').style.display=nix?'none':'';$('anOhne').textContent=nix?'Bestenliste':'Nicht eintragen';$('anWin').classList.remove('rang');$('anWin').classList.add('an');$('anWin').scrollTop=0;[523,659,784].concat(neuP&&p?[1047,1319]:[]).forEach((h,i)=>pieps(h,h,.3,.11,i*.1,'triangle'))},650)}
+  $('anSumme').textContent=p.toLocaleString('de-DE')+' Punkte';$('anGeld').textContent='+'+plus;$('anLohn').style.display=plus?'':'none';snMuenz(muenzen);$('app').classList.remove('anTaucht');$('anTitel').innerHTML='Angeln<small style="letter-spacing:0">Rekord '+an.best.toLocaleString('de-DE')+'</small>';const nix=!p;$('anN').value=an.name||kg.name;$('anN').placeholder='Name';$('anName').style.display=nix?'none':'';$('anOhne').textContent=nix?'Bestenliste':'Nicht eintragen';$('anWin').classList.remove('rang');$('anWin').classList.add('an');$('anWin').scrollTop=0;[523,659,784].concat(neuP&&p?[1047,1319]:[]).forEach((h,i)=>pieps(h,h,.3,.11,i*.1,'triangle'))},650)}
 
 let anLauf=0;
 function anRangBild(L,neu){$('anRang').replaceChildren(...L.map((e,i)=>{const l=document.createElement('li'),T=(t,x)=>{const o=document.createElement(t);o.textContent=x;l.append(o)};T('i',i+1);T('span',e.n);T('small',e.m.toLocaleString('de-DE')+' m');T('b',e.p.toLocaleString('de-DE'));if(neu&&e.n.toLowerCase()===neu.n.toLowerCase())l.className='ich';return l}))}
@@ -1786,14 +1804,14 @@ addEventListener('resize',()=>{if($('app').classList.contains('angel'))anPlatz()
 /* ================= Fünftes Spiel: Känguru ================= */
 /* Hoehe h zaehlt nach oben in Pixeln, 40 Pixel sind ein Meter. Bildschirm-y = H - (h - cam) */
 const KG_M=40,KG_G=1500,KG_V=880,KG_TRAMP=1390,kgF=$('kgFeld'),kc=kgF.getContext('2d');
-let kg={best:0,runden:0},KL=null,kgZug=null,kgZeit=0,kgVW=390,kgOX=0;
-const kgStand=x=>{const o={best:0,runden:0};if(x&&typeof x==='object')for(const k in o)if(Number.isInteger(x[k])&&x[k]>=0&&x[k]<1e7)o[k]=x[k];return o};
+let kg={best:0,runden:0,name:'',liste:[]},KL=null,kgZug=null,kgZeit=0,kgVW=390,kgOX=0;
+const kgStand=x=>{const o={best:0,runden:0};if(x&&typeof x==='object')for(const k in o)if(Number.isInteger(x[k])&&x[k]>=0&&x[k]<1e7)o[k]=x[k];o.name=anSauber(x&&x.name);o.liste=anOrdnen(x&&x.liste);return o};
 /* Muenzen: eingesammelte plus eine je 50 Meter, hoechstens 20 pro Runde */
 const kgMuenz=(m,s)=>Math.min(20,s+Math.floor(m/50));
 function kgPlatz(){kgF.width=W*D;kgF.height=H*D;kgVW=Math.min(W,480);kgOX=(W-kgVW)/2}
 function kgZeigen(){const a=$('app');a.classList.remove('menue');a.classList.add('kaeng');snMuenz(muenzen);kgPlatz();kgBereit()}
-function kgBereit(){KL={art:'bereit',t:0,x:kgVW/2,zx:kgVW/2,h:0,v:0,d:1,cam:-H*.26,B:[],K:[],M:[],T:[],Z:[],oben:0,s:0,m:0,platt:0,r:Math.random};kgZug=null;$('kgWin').classList.remove('an');$('kgLos').style.display='';$('kgZur').setAttribute('aria-label','Zum Hauptbildschirm');$('kgTitel').innerHTML='Känguru<small style="letter-spacing:0">'+(kg.best?'Rekord '+kg.best.toLocaleString('de-DE')+' m':'Wie hoch kommst du?')+'</small>';$('kgHint').textContent='';while(KL.oben<H*1.2)kgReihe()}
-function kgLos(){const L=KL;if(!L||L.art!=='bereit')return;L.art='huepf';L.t=0;L.v=KG_V;L.zx=L.x;$('kgLos').style.display='none';kgSprungTon(0);if(!kg.runden)$('kgHint').textContent='Zieh mit dem Finger nach links und rechts. Am Rand kommst du auf der anderen Seite wieder raus.';kgHud()}
+function kgBereit(){KL={art:'bereit',t:0,x:kgVW/2,zx:kgVW/2,h:0,v:0,d:1,cam:-H*.26,B:[],K:[],M:[],T:[],Z:[],oben:0,s:0,m:0,platt:0,r:Math.random};kgZug=null;$('kgWin').classList.remove('an','rang');kgLauf++;$('kgLos').style.display=$('kgZeigL').style.display='';$('kgZur').setAttribute('aria-label','Zum Hauptbildschirm');$('kgTitel').innerHTML='Känguru<small style="letter-spacing:0">'+(kg.best?'Rekord '+kg.best.toLocaleString('de-DE')+' m':'Wie hoch kommst du?')+'</small>';$('kgHint').textContent='';while(KL.oben<H*1.2)kgReihe()}
+function kgLos(){const L=KL;if(!L||L.art!=='bereit')return;L.art='huepf';L.t=0;L.v=KG_V;L.zx=L.x;$('kgLos').style.display=$('kgZeigL').style.display='none';kgSprungTon(0);if(!kg.runden)$('kgHint').textContent='Zieh mit dem Finger nach links und rechts. Am Rand kommst du auf der anderen Seite wieder raus.';kgHud()}
 function kgHud(){const L=KL;$('kgTitel').innerHTML=L.m.toLocaleString('de-DE')+' m<small style="letter-spacing:0">'+(L.s?L.s+(L.s===1?' Münze':' Münzen'):kg.best?'Rekord '+kg.best.toLocaleString('de-DE')+' m':'&nbsp;')+'</small>'}
 function kgSprungTon(k){if(k)[300,520].forEach((h,i)=>pieps(h,h*2.2,.28,.11,i*.05,'triangle'));else pieps(260,520,.13,.10,0,'triangle')}
 /* Naechste Plattform. Der Abstand bleibt immer deutlich unter der Sprunghoehe (258 Pixel), also ist jede erreichbar */
@@ -1824,7 +1842,19 @@ function kgSchritt(dt){const L=KL,G=kgVW;L.t+=dt;kgZeit+=dt;L.platt=Math.max(0,L
  if(L.art==='fall')L.dreh=(L.dreh||0)+dt*7;
  if(L.h<L.cam-90){if(L.art!=='fall')pieps(600,110,.6,.12,0,'triangle');L.art='ende';kgFertig()}}
 function kgFertig(){const L=KL,plus=kgMuenz(L.m,L.s),neu=L.m>kg.best,alt=kg.best;kg.best=Math.max(kg.best,L.m);kg.runden++;muenzen+=plus;merke();$('kgHint').textContent='';
- setTimeout(()=>{if(KL!==L)return;$('kgH').textContent=neu&&L.m?'Neuer Rekord!':'Gut gehüpft!';$('kgSumme').textContent=L.m.toLocaleString('de-DE')+' Meter';$('kgTxt').textContent=neu?(alt?'Vorher waren es '+alt.toLocaleString('de-DE')+' Meter.':'Das ist deine erste Bestmarke.'):'Dein Rekord: '+kg.best.toLocaleString('de-DE')+' Meter';$('kgGeld').textContent='+'+plus;$('kgLohn').style.display=plus?'':'none';snMuenz(muenzen);$('kgWin').classList.add('an');[523,659,784].concat(neu&&L.m?[1047,1319]:[]).forEach((h,i)=>pieps(h,h,.3,.11,i*.1,'triangle'))},450)}
+ setTimeout(()=>{if(KL!==L)return;$('kgH').textContent=neu&&L.m?'Neuer Rekord!':'Gut gehüpft!';$('kgSumme').textContent=L.m.toLocaleString('de-DE')+' Meter';$('kgTxt').textContent=neu?(alt?'Vorher waren es '+alt.toLocaleString('de-DE')+' Meter.':'Das ist deine erste Bestmarke.'):'Dein Rekord: '+kg.best.toLocaleString('de-DE')+' Meter';$('kgGeld').textContent='+'+plus;$('kgLohn').style.display=plus?'':'none';snMuenz(muenzen);$('kgTitel').innerHTML='Känguru<small style="letter-spacing:0">Rekord '+kg.best.toLocaleString('de-DE')+' m</small>';const nix=!L.m;$('kgN').value=kg.name||an.name;$('kgN').placeholder='Name';$('kgName').style.display=nix?'none':'';$('kgOhne').textContent=nix?'Bestenliste':'Nicht eintragen';$('kgWin').classList.remove('rang');$('kgWin').classList.add('an');$('kgWin').scrollTop=0;[523,659,784].concat(neu&&L.m?[1047,1319]:[]).forEach((h,i)=>pieps(h,h,.3,.11,i*.1,'triangle'))},450)}
+
+/* ---- Bestenliste wie beim Angeln; hier ist p die Hoehe in Metern, m bleibt 0 ---- */
+let kgLauf=0;
+function kgRangBild(L,neu){$('kgRang').replaceChildren(...L.map((e,i)=>{const l=document.createElement('li'),T=(t,x)=>{const o=document.createElement(t);o.textContent=x;l.append(o)};T('i',i+1);T('span',e.n);T('b',e.p.toLocaleString('de-DE')+' m');if(neu&&e.n.toLowerCase()===neu.n.toLowerCase())l.className='ich';return l}))}
+async function kgRangAuf(neu){const lauf=++kgLauf,w=$('kgWin');w.classList.add('rang','an');w.scrollTop=0;$('kgLos').style.display=$('kgZeigL').style.display='none';$('kgH').textContent='Bestenliste';
+ const sagen=(L,fuss)=>{if(lauf!==kgLauf)return;kgRangBild(L,neu);let t='';if(neu){const i=L.findIndex(e=>e.n.toLowerCase()===neu.n.toLowerCase());t=i<0?'Für die Top 10 fehlen noch '+(L[L.length-1].p-neu.p+1).toLocaleString('de-DE')+' Meter.':L[i].p>neu.p?neu.p.toLocaleString('de-DE')+' Meter. Dein Bestwert bleibt bei '+L[i].p.toLocaleString('de-DE')+'.':i===0?'Platz 1! Niemand ist höher gehüpft.':'Du bist auf Platz '+(i+1)+'.'}else if(!L.length)t='Noch kein Eintrag. Hüpf los!';$('kgRt').textContent=t;$('kgRf').textContent=fuss};
+ if(!fam||fam.wartet){sagen(kg.liste,'Diese Liste gilt für dieses Gerät. Für eine gemeinsame Liste tritt bei „Farben gießen“ unter „Familie“ bei.');return}
+ sagen(kg.liste,'Lade eure Familienliste …');await sichere();const d=fam?await rpc('fg_rang',{p_id:fam.id,p_key:fam.key,p_spiel:'kg'}):{ok:false};if(d.ok)sagen(anOrdnen(d.liste.concat(kg.liste)),'Bestenliste eurer Familie');else sagen(kg.liste,'Die Familienliste ist gerade nicht erreichbar. Hier siehst du dieses Gerät.')}
+function kgEintragen(){const L=KL,i=$('kgN'),n=anSauber(i.value);if(!L||L.art!=='ende'||L.drin)return;if(!n){i.value='';i.focus();i.placeholder='Bitte Namen eingeben';$('kgName').animate([{transform:'none'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'none'}],{duration:220});pieps(200,150,.1,.1);return}
+ L.drin=1;i.blur();kg.name=n;const e={n,p:L.m,m:0};kg.liste=anOrdnen(kg.liste.concat(e));merke();[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'));kgRangAuf(e)}
+$('kgName').onsubmit=e=>{e.preventDefault();kgEintragen()};
+$('kgOhne').onclick=()=>{pieps(520,720,.08,.08);$('kgN').blur();kgRangAuf()};$('kgZeigL').onclick=()=>{pieps(520,720,.08,.08);kgRangAuf()};
 
 /* ---- Zeichnen ---- */
 /* Kaenguru: Fuesse bei (0,0), Blick nach rechts. q: 0 hockt, 1 gestreckt; zuerst alle Teile als dunkler Umriss, dann farbig */
@@ -1887,7 +1917,7 @@ kgF.addEventListener('pointermove',e=>{if(!kgZug||e.pointerId!==kgZug.id)return;
 for(const t of['pointerup','pointercancel'])kgF.addEventListener(t,e=>{if(kgZug&&e.pointerId===kgZug.id)kgZug=null});
 addEventListener('keydown',e=>{if(!$('app').classList.contains('kaeng')||!KL)return;const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(d&&KL.art==='huepf'){e.preventDefault();KL.zx+=d*40}});
 $('kgLos').onclick=kgLos;$('kgNoch').onclick=()=>{kgBereit();kgLos()};$('kgZuS').onclick=()=>{pieps(520,720,.08,.08);kgBereit()};
-$('kgZur').onclick=()=>{pieps(520,720,.08,.08);if(KL.art==='bereit'||$('kgWin').classList.contains('an'))zeigeStart();else if(KL.art!=='ende'){KL.art='ende';kgFertig()}};
+$('kgZur').onclick=()=>{pieps(520,720,.08,.08);if($('kgWin').classList.contains('an'))kgBereit();else if(KL.art==='bereit')zeigeStart();else if(KL.art!=='ende'){KL.art='ende';kgFertig()}};
 $('stKg').onclick=()=>{pieps(520,880,.12,.12);kgZeigen()};
 addEventListener('resize',()=>{if($('app').classList.contains('kaeng'))kgPlatz()});
 
