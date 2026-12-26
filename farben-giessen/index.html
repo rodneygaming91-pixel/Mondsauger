@@ -406,6 +406,13 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 .zaProbe{display:grid;width:calc(var(--c)*4);margin:0 auto;grid-template-columns:repeat(4,var(--c));grid-auto-rows:var(--c);background-image:linear-gradient(var(--linie) 1px,transparent 1px),linear-gradient(90deg,var(--linie) 1px,transparent 1px);background-size:calc(var(--c)/2) calc(var(--c)/2)}
 #zaShopZu{display:block;margin:20px auto 0;height:50px;padding:0 34px;border-radius:18px;font-weight:800;font-size:17px;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
 @media(prefers-reduced-motion:reduce){.zaProbe *,.zaProbe *::before,.zaProbe *::after,#zaGitter *::before,#zaGitter *::after{animation:none!important}}
+/* Zahlen aus Kreide: das Kästchen gibt die Farbe, die Schablone die Form */
+:is(#zaGitter,.zaProbe) i{font-style:normal}
+.zl1 :is(#zaGitter,.zaProbe) i{display:block;width:92%;height:92%;font-size:0;background-color:currentColor}
+.zl1:not(.pa1){--tinte:#2350c4;--blass:#b4c0dd}
+.zl1.pa1{--tinte:#fff;--blass:#9dbbad}
+.zl1.pa1 :is(#zaGitter,.zaProbe){text-shadow:none}
+#zaReiter button{padding:0 4px}
 </style>
 </head>
 <body>
@@ -481,7 +488,7 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
  <div id="zaKarte"></div>
  <div id="zaFeld"><div id="zaHeft"><div id="zaRoll"><div id="zaBlatt"><div id="zaGitter"></div><svg id="zaLinien" aria-hidden="true"></svg></div></div></div></div>
  <div class="skopf" id="zaKopf"><div class="links"><button class="rund" id="zaZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="rund" id="zaZumShop" aria-label="Shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg></button></div><div id="zaTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
- <div id="zaShop"><h2>Zahlen-Shop</h2><div id="zaReiter"><button data-r="stift">Stifte</button><button data-r="papier">Papier</button></div><div id="zaWaren"></div><button id="zaShopZu">Schließen</button></div>
+ <div id="zaShop"><h2>Zahlen-Shop</h2><div id="zaReiter"><button data-r="stift">Stifte</button><button data-r="papier">Papier</button><button data-r="zahl">Zahlen</button></div><div id="zaWaren"></div><button id="zaShopZu">Schließen</button></div>
  <div id="zaHint" role="status"></div>
  <div id="zaFuss"><button class="akt a1" id="zaUndo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8"/></svg>Zurück</button><button class="akt a2" id="zaNeu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v5h-5"/></svg>Neustart</button><button class="akt a3" id="zaPlus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Zahlen<span id="zaPn"></span></button></div>
  <div id="zaWin"><div id="zaSt"></div><h2>Alles weg!</h2><p id="zaTxt"></p><div id="zaLohn"><span class="mz"></span><span id="zaGeld"></span></div><button id="zaNext" class="a3">Weiter</button><div class="neben"><button id="zaNoch">Nochmal</button><button id="zaZuK">Karte</button></div></div>
@@ -1397,21 +1404,33 @@ function zaBaue(l){const n=zaAnzahl(l),r=rng(l*6007+97),ziel=l<3?0:Math.min(.4,.
  return best}
 
 const ZA_PLUS=4;
-let za={offen:1,st:{},stift:0,stKauf:[0],papier:0,paKauf:[0]},ZL=null,zaLevel=1,zaWahl=-1,zaFertig=false,zaC=40;
-/* ---- Shop für Zahlenpaare: Stifte und Papier ---- */
-const ZA_SHOP={stift:{L:[{n:'Rotstift',preis:0},{n:'Textmarker',preis:150},{n:'Radiergummi',preis:200}],k:'stKauf'},papier:{L:[{n:'Rechenheft',preis:0},{n:'Schultafel',preis:250}],k:'paKauf'}};
+let za={offen:1,st:{},stift:0,stKauf:[0],papier:0,paKauf:[0],zahl:0,zaKauf:[0]},ZL=null,zaLevel=1,zaWahl=-1,zaFertig=false,zaC=40;
+/* ---- Kreidezahlen: einmal gemalt (je Ziffer drei Fassungen), dann als Schablone benutzt. So nimmt die Kreide immer die Farbe vom Papier an ---- */
+const KREIDE={1:['M35 33Q47 27 54 14L52 86'],2:['M30 33C31 9 70 9 68 34C66 53 43 65 29 84C42 79 56 86 74 81'],3:['M31 22C44 8 70 13 66 32C64 44 52 47 43 48C58 46 74 54 70 70C65 90 38 90 28 76'],4:['M52 14C46 32 38 46 26 60L77 58','M61 38L58 87'],5:['M69 16L37 18L34 46C48 37 72 42 70 64C68 89 40 90 28 78'],6:['M62 14C42 24 30 46 31 64C32 90 70 90 69 64C68 45 40 44 32 64'],7:['M28 19L71 17C60 40 50 60 45 87'],8:['M66 28C62 9 34 12 36 30C38 46 68 50 69 68C69 90 31 90 31 68C32 50 66 46 66 28'],9:['M67 34C64 11 33 13 33 36C34 57 64 55 67 34C68 54 62 72 48 87']};
+let kreideDa=false;
+function kreideMalen(){if(kreideDa)return;kreideDa=true;let css='';const r=rng(77),p=document.createElementNS('http://www.w3.org/2000/svg','path');
+ for(let z=1;z<10;z++){const Q=KREIDE[z].map(d=>{p.setAttribute('d',d);const L=p.getTotalLength(),o=[];for(let s=0;s<L;s+=1.26)o.push(p.getPointAtLength(s));return o});for(let f=0;f<3;f++){const e=document.createElement('canvas');e.width=e.height=120;const c=e.getContext('2d',{willReadFrequently:true});c.scale(1.2,1.2);c.translate(50,50);c.rotate((r()-.5)*.13);c.scale(.98+r()*.08,.98+r()*.08);c.translate(-50,-50);c.fillStyle=c.strokeStyle='#000';c.lineCap=c.lineJoin='round';
+  KREIDE[z].forEach((d,n)=>{c.globalAlpha=.62;c.lineWidth=10.5;c.stroke(new Path2D(d));
+   /* Koerner: in der Mitte dicht, am Rand locker, dazu etwas Staub daneben */
+   for(const q of Q[n]){for(let k=0;k<12;k++){const a=r()*6.3,w=Math.pow(r(),.6)*7.3;c.globalAlpha=.45+r()*.5;const g=.5+r()*1.1;c.fillRect(q.x+Math.cos(a)*w,q.y+Math.sin(a)*w,g,g)}if(r()<.45){const a=r()*6.3,w=7+r()*6;c.globalAlpha=.3;c.fillRect(q.x+Math.cos(a)*w,q.y+Math.sin(a)*w+1,.8,.8)}}})
+  /* rauer Untergrund: Luecken und schraege Kratzer in der Kreide */
+  c.globalCompositeOperation='destination-out';for(let k=0;k<1500;k++){c.globalAlpha=.25+r()*.55;const g=.5+r()*1.5;c.fillRect(r()*100,r()*100,g,g)}for(let k=0;k<26;k++){const x=r()*100,y=r()*100,l=5+r()*11;c.globalAlpha=.35;c.lineWidth=.5+r()*.7;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y-l*.8);c.stroke()}
+  const u=`url(${e.toDataURL()}) center/100% 100% no-repeat`;css+=`.zl1 :nth-child(3n+${f+1})>i[data-z="${z}"]{-webkit-mask:${u};mask:${u}}\n`}}
+ const s=document.createElement('style');s.textContent=css;document.head.appendChild(s)}
+/* ---- Shop für Zahlenpaare: Stifte, Papier und Zahlen ---- */
+const ZA_SHOP={stift:{L:[{n:'Rotstift',preis:0},{n:'Textmarker',preis:150},{n:'Radiergummi',preis:200}],k:'stKauf'},papier:{L:[{n:'Rechenheft',preis:0},{n:'Schultafel',preis:250}],k:'paKauf'},zahl:{L:[{n:'Gedruckt',preis:0},{n:'Kreide',preis:200}],k:'zaKauf'}};
 const zaStand=x=>{const o=snPruefen(x);for(const [f,{L,k}]of Object.entries(ZA_SHOP)){o[k]=[...new Set([0,...(x&&Array.isArray(x[k])?x[k]:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<L.length)])];o[f]=x&&o[k].includes(x[f])?x[f]:0}return o};
 /* Aussehen auf Heft und Karte anwenden; die Farben selbst stehen im Stil */
-function zaStil(){$('zaHeft').className='st'+za.stift+' pa'+za.papier;$('zaKarte').className='pa'+za.papier}
+function zaStil(){$('zaHeft').className='st'+za.stift+' pa'+za.papier+' zl'+za.zahl;if(za.zahl)kreideMalen();$('zaKarte').className='pa'+za.papier}
 const RADIERER='<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M9 3h27q3 0 2.500 3l-3 16q-.5 3-3.500 3H6q-4 0-3.500-4L5 6q.5-3 4-3z" fill="#ff8fb0" stroke="#a83a62" stroke-width="2"/><path d="M20 3h16q3 0 2.500 3l-3 16q-.5 3-3.500 3H17z" fill="#4d8ff0" stroke="#1d4fa8" stroke-width="2"/><path d="M10 7h7" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".8"/></svg>';
 function zaReib(el){if(snRuhig)return;const e=document.createElement('span');e.className='radier';e.innerHTML=RADIERER;el.appendChild(e);const a=(x,y)=>({transform:`translate(${x}%,${y}%) rotate(-14deg)`});e.animate([a(-30,-25),a(30,-10),a(-30,0),a(30,12),a(-25,25),{...a(40,30),opacity:0}],{duration:480,easing:'linear'}).onfinish=()=>e.remove()}
 function zaStiftTon(){const a=audio();if(!a)return;if(za.stift===1)pieps(1500,1150,.12,.025,0,'triangle');if(za.stift!==2)return;
  for(let i=0;i<4;i++){const t=a.currentTime+i*.1,n=a.createBufferSource(),b=a.createBiquadFilter(),q=a.createGain();n.buffer=rausch;b.type='bandpass';b.frequency.value=i%2?1500:1100;b.Q.value=1.2;q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(.07,t+.03);q.gain.linearRampToValueAtTime(0,t+.09);n.connect(b).connect(q).connect(a.destination);n.start(t,Math.random()*.5);n.stop(t+.1)}}
 let zaAbt='stift',zaUhr=0,zaTakt=0;
 function zaShopAuf(an){$('app').classList.toggle('zaladen',an);clearInterval(zaUhr);if(an){$('zaShop').scrollTop=0;zaShopBau();zaProben();zaUhr=setInterval(zaProben,900)}else if(!ZL)zaKarteZeigen()}
-function zaShopBau(){const {L,k}=ZA_SHOP[zaAbt],w=$('zaWaren');document.querySelectorAll('#zaReiter button').forEach(b=>{const an=b.dataset.r===zaAbt;b.classList.toggle('an',an);b.setAttribute('aria-pressed',an)});
- if(w.dataset.r!==zaAbt){w.dataset.r=zaAbt;zaTakt=0;w.innerHTML=L.map((z,i)=>`<div class="ware"><div class="zaMini"><div class="zaProbe" aria-hidden="true">${[5,2,5,1,3,8,7,9,4,6,2,4].map(v=>`<span>${v}</span>`).join('')}</div></div><b>${z.n}</b><button class="kauf" data-k="${i}"></button></div>`).join('')}
- L.forEach((z,i)=>{const d=w.children[i],b=d.querySelector('.kauf'),hab=za[k].includes(i),an=za[zaAbt]===i;d.classList.toggle('an',an);d.firstChild.className='zaMini st'+(zaAbt==='stift'?i:za.stift)+' pa'+(zaAbt==='papier'?i:za.papier);
+function zaShopBau(){if(zaAbt==='zahl')kreideMalen();const {L,k}=ZA_SHOP[zaAbt],w=$('zaWaren');document.querySelectorAll('#zaReiter button').forEach(b=>{const an=b.dataset.r===zaAbt;b.classList.toggle('an',an);b.setAttribute('aria-pressed',an)});
+ if(w.dataset.r!==zaAbt){w.dataset.r=zaAbt;zaTakt=0;w.innerHTML=L.map((z,i)=>`<div class="ware"><div class="zaMini"><div class="zaProbe" aria-hidden="true">${[5,2,5,1,3,8,7,9,4,6,2,4].map(v=>`<span><i data-z="${v}">${v}</i></span>`).join('')}</div></div><b>${z.n}</b><button class="kauf" data-k="${i}"></button></div>`).join('')}
+ L.forEach((z,i)=>{const d=w.children[i],b=d.querySelector('.kauf'),hab=za[k].includes(i),an=za[zaAbt]===i;d.classList.toggle('an',an);d.firstChild.className='zaMini st'+(zaAbt==='stift'?i:za.stift)+' pa'+(zaAbt==='papier'?i:za.papier)+' zl'+(zaAbt==='zahl'?i:za.zahl);
   b.className='kauf '+(an?'aktiv':hab?'wahl':muenzen<z.preis?'arm':'');b.innerHTML=an?'✓ Aktiv':hab?'Auswählen':MUENZE+z.preis;b.setAttribute('aria-label',an?z.n+' ist aktiv':hab?z.n+' auswählen':z.n+' kaufen für '+z.preis+' Münzen')});snMuenz(muenzen)}
 /* Die Bilder spielen vor, wie die Zahlen verschwinden */
 function zaProben(){const P=[[1,5],[4,6],[8,9],[0,2]],n=zaTakt++%6;document.querySelectorAll('#zaWaren .zaMini').forEach(m=>{const S=m.firstChild.children;if(snRuhig){for(const q of P.slice(0,3))for(const i of q)S[i].className='weg';return}if(n===5){for(const s of S)s.className='';return}if(n<4)for(const i of P[n]){S[i].className='weg frisch';if(m.classList.contains('st2'))zaReib(S[i])}})}
@@ -1437,7 +1456,7 @@ function zaSpiele(l){zaLevel=l;const {Z}=zaBaue(l);ZL={Z:Z.slice(),A:Z.slice(),p
  $('zaLinien').replaceChildren();zaPlatz();zaBild();$('zaRoll').scrollTop=0;zaRat()}
 function zaPlatz(){zaC=Math.floor(Math.min((W-32)/9,52));const b=$('zaBlatt');b.style.setProperty('--c',zaC+'px');b.style.width=zaC*9+'px'}
 const zaSt=()=>ZL.plus===0?3:ZL.plus===1?2:1;
-function zaBild(neuAb=1e9){const g9=$('zaGitter');g9.replaceChildren(...ZL.Z.map((v,i)=>{const b=document.createElement('button');b.textContent=ZL.A[i];b.dataset.i=i;if(!v){b.className='weg';b.disabled=true}else if(i===zaWahl)b.className='an';if(i>=neuAb){b.classList.add('neu');b.style.animationDelay=Math.min(.5,(i-neuAb)*.018)+'s'}return b}));zaLeiste()}
+function zaBild(neuAb=1e9){const g9=$('zaGitter');g9.replaceChildren(...ZL.Z.map((v,i)=>{const b=document.createElement('button');b.innerHTML=`<i data-z="${ZL.A[i]}">${ZL.A[i]}</i>`;b.dataset.i=i;if(!v){b.className='weg';b.disabled=true}else if(i===zaWahl)b.className='an';if(i>=neuAb){b.classList.add('neu');b.style.animationDelay=Math.min(.5,(i-neuAb)*.018)+'s'}return b}));zaLeiste()}
 function zaLeiste(){const n=ZL.Z.filter(Boolean).length;$('zaTitel').innerHTML='Level '+zaLevel+'<small>'+reihe(zaSt())+' <em>noch '+n+'</em></small>';$('zaUndo').disabled=!ZL.alt.length||zaFertig;$('zaPlus').disabled=ZL.plus>=ZA_PLUS||zaFertig;$('zaPn').textContent=ZA_PLUS-ZL.plus}
 function zaRat(){const p=zaFertig||zaPaare(ZL.Z).length;let t='';if(!p)t=ZL.plus<ZA_PLUS?'Kein Paar mehr da. Geh zurück oder hol dir mit Plus neue Zahlen.':'Kein Paar mehr da. Geh zurück oder starte neu.';
  else if(!zaFertig)t=zaLevel===1?'Tippe zwei gleiche Zahlen an, oder zwei, die zusammen 10 ergeben.':zaLevel===2?'Waagerecht, senkrecht und schräg geht. Gestrichene Zahlen dazwischen stören nicht.':zaLevel===3?'Das Zeilenende ist mit dem Anfang der nächsten Zeile verbunden.':'';
