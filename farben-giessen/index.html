@@ -463,6 +463,22 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 .spiel.kg{background:linear-gradient(#ff8a66,#d2432f);box-shadow:inset 0 3px 2px #ffffff77,0 7px 0 #83200f,0 14px 26px #0007}.spiel.kg i svg{fill:#d2432f}
 @media(max-height:860px){#start{gap:13px}.spiel{padding:8px 12px 8px 8px;border-radius:26px}.spiel canvas{width:84px;height:84px;border-radius:19px}.spiel i{width:42px;height:42px}}
 @media(max-height:700px){#start{gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}.spiel canvas{width:64px;height:64px}.spiel b{font-size:19px}.spiel small{font-size:14px;margin-top:1px}.spiel i{width:36px;height:36px}}
+/* Angeln: Name eingeben und Bestenliste */
+#anName{display:flex;gap:9px;width:100%;max-width:340px;flex:none;flex-wrap:wrap}
+#anName label{width:100%;font-weight:800;font-size:17px;margin-top:4px}
+#anName input{flex:1;min-width:0;height:58px;border-radius:19px;border:2.500px solid #ffcf3a;background:#0a0630;color:#fff;font:800 20px ui-rounded,system-ui,sans-serif;padding:0 16px;outline:none;-webkit-user-select:text;user-select:text}
+#anName input::placeholder{color:#8f88c9}
+#anEin{height:58px;padding:0 20px;border-radius:19px;font-size:18px;font-weight:900}
+#anRang{width:100%;max-width:340px;flex:none;border-radius:20px;background:#ffffff14;padding:5px;list-style:none;margin:0}
+#anRang:empty{display:none}
+#anRang li{display:flex;align-items:center;gap:10px;height:42px;padding:0 11px;border-radius:14px;font-weight:800;font-size:17px;text-align:left}
+#anRang li i{font-style:normal;flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;background:#ffffff20}
+#anRang li:nth-child(1) i{background:#ffcf3a;color:#5a3300}#anRang li:nth-child(2) i{background:#d5dcec;color:#333b55}#anRang li:nth-child(3) i{background:#e09a5c;color:#4b2308}
+#anRang span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#anRang small{font-size:14px;color:#bcd6ff}#anRang b{min-width:54px;text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+#anRang .ich{background:linear-gradient(#ffb63d,#f0801c);text-shadow:0 1px 2px #0006}#anRang .ich small{color:#fff}
+#anWin:not(.rang) .nurRang,#anWin.rang .nurFang{display:none!important}
+#anZeigL{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);height:46px;padding:0 24px;border-radius:17px;font-weight:800;font-size:16px;white-space:nowrap;background:linear-gradient(#5c49c9,#3a2a9a);box-shadow:inset 0 2px 1px #ffffff55,0 4px 0 #22176a}
+#app #anLos{bottom:calc(env(safe-area-inset-bottom) + 86px)}
 </style>
 </head>
 <body>
@@ -548,8 +564,8 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-ar
 <div id="angeln">
  <canvas id="anFeld"></canvas>
  <div class="skopf"><button class="rund" id="anZur" aria-label="Zurück"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="anTitel"></div><div class="smz" aria-label="Münzen"><span class="mz"></span><b class="snMz">0</b></div></div>
- <div id="anHerz" role="img"></div><div id="anHint" role="status"></div><button id="anLos" class="a3">Auswerfen</button>
- <div id="anWin"><h2 id="anH"></h2><p id="anTxt"></p><div id="anListe"></div><div id="anSumme"></div><div id="anLohn"><span class="mz"></span><span id="anGeld"></span></div><button id="anNoch" class="a3">Nochmal</button><div class="neben"><button id="anZuB">Zum Boot</button></div></div>
+ <div id="anHerz" role="img"></div><div id="anHint" role="status"></div><button id="anLos" class="a3">Auswerfen</button><button id="anZeigL">Bestenliste</button>
+ <div id="anWin"><h2 id="anH"></h2><p id="anTxt" class="nurFang"></p><div id="anSumme" class="nurFang"></div><div id="anLohn" class="nurFang"><span class="mz"></span><span id="anGeld"></span></div><form id="anName" class="nurFang" autocomplete="off"><label for="anN">Dein Name für die Bestenliste</label><input id="anN" maxlength="14" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Name"><button id="anEin" class="a3" type="submit">Eintragen</button></form><div class="neben nurFang"><button id="anOhne">Nicht eintragen</button></div><div id="anListe" class="nurFang"></div><p id="anRt" class="nurRang" role="status"></p><ol id="anRang" class="nurRang"></ol><p id="anRf" class="nurRang"></p><button id="anNoch" class="a3 nurRang">Nochmal</button><div class="neben nurRang"><button id="anZuB">Zum Boot</button></div></div>
 </div>
 <div id="kaeng">
  <canvas id="kgFeld"></canvas>
@@ -1626,17 +1642,20 @@ const AN_FISCHE=[
  {n:'Laternenfisch',p:200,ab:185,w:3,l:52,h:40,f:'#7a3f6a',b:'#b56a95',s:'#4c2145',v:24,laterne:1},
  {n:'Goldfisch der Tiefe',p:500,ab:230,w:.7,l:58,h:32,f:'#ffc21a',b:'#fff3b0',s:'#ff8a00',v:62,gold:1}];
 const AN_M=30,AN_HERZ=3,an$=$('anFeld'),ag=an$.getContext('2d');
-let an={best:0,tief:0,runden:0},AL=null,anZug=null,anZeit=0,anVW=390,anOX=0;
-const anStand=x=>{const o={best:0,tief:0,runden:0};if(x&&typeof x==='object')for(const k in o)if(Number.isInteger(x[k])&&x[k]>=0&&x[k]<1e7)o[k]=x[k];return o};
+let an={best:0,tief:0,runden:0,name:'',liste:[]},AL=null,anZug=null,anZeit=0,anVW=390,anOX=0;
+/* ---- Bestenliste: je Name der beste Fang. In der Familienliste kommen die Eintraege aller Geraete zusammen ---- */
+const anSauber=s=>String(s??'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
+function anOrdnen(L){const M=new Map();for(const e of Array.isArray(L)?L:[]){if(!e||typeof e!=='object')continue;const n=anSauber(e.n),z=v=>Number.isInteger(v)&&v>=0&&v<1e7;if(!n||!z(e.p)||!e.p||!z(e.m))continue;const k=n.toLowerCase(),a=M.get(k);if(!a||e.p>a.p||e.p===a.p&&e.m>a.m)M.set(k,{n,p:e.p,m:e.m})}return[...M.values()].sort((a,b)=>b.p-a.p||b.m-a.m||a.n.localeCompare(b.n,'de')).slice(0,10)}
+const anStand=x=>{const o={best:0,tief:0,runden:0};if(x&&typeof x==='object')for(const k in o)if(Number.isInteger(x[k])&&x[k]>=0&&x[k]<1e7)o[k]=x[k];o.name=anSauber(x&&x.name);o.liste=anOrdnen(x&&x.liste);return o};
 /* Muenzen: eine je 100 Punkte, hoechstens 20 pro Fahrt */
 const anMuenz=p=>Math.min(20,Math.floor(p/100));
 
 function anPlatz(){an$.width=W*D;an$.height=H*D;anVW=Math.min(W,480);anOX=(W-anVW)/2}
 function anZeigen(){const a=$('app');a.classList.remove('menue');a.classList.add('angel');snMuenz(muenzen);anPlatz();anBereit()}
-function anBereit(){AL={art:'boot',t:0,cam:-H*.44};anZug=null;$('app').classList.remove('anTaucht');$('anWin').classList.remove('an');$('anLos').style.display='';$('anZur').setAttribute('aria-label','Zum Hauptbildschirm');$('anTitel').innerHTML='Angeln<small style="letter-spacing:0">'+(an.best?'Rekord '+an.best.toLocaleString('de-DE'):'Wie tief kommst du?')+'</small>';$('anHint').textContent=''}
+function anBereit(){AL={art:'boot',t:0,cam:-H*.44};anZug=null;$('app').classList.remove('anTaucht');$('anWin').classList.remove('an','rang');anLauf++;$('anLos').style.display=$('anZeigL').style.display='';$('anZur').setAttribute('aria-label','Zum Hauptbildschirm');$('anTitel').innerHTML='Angeln<small style="letter-spacing:0">'+(an.best?'Rekord '+an.best.toLocaleString('de-DE'):'Wie tief kommst du?')+'</small>';$('anHint').textContent=''}
 /* Bootsspitze der Angel in Weltkoordinaten; Wasseroberflaeche ist y=0 */
 const anSpitze=()=>[anVW*.5+66,-104+Math.sin(anZeit*1.6)*3];
-function anAuswerfen(){if(!AL||AL.art!=='boot')return;const [x,y]=anSpitze();AL={art:'wurf',t:0,cam:AL.cam,x,y,x0:x,y0:y,zx:anVW*.5,vx:0,herz:AN_HERZ,schutz:0,fang:[],p:0,F:[],O:[],T:[],Z:[],reihe:260,luecke:anVW*.5,meter:0,ruck:0,r:Math.random};$('anLos').style.display='none';$('app').classList.add('anTaucht');$('anZur').setAttribute('aria-label','Schnur einholen');pieps(300,900,.35,.07,0,'triangle');anHud()}
+function anAuswerfen(){if(!AL||AL.art!=='boot')return;const [x,y]=anSpitze();AL={art:'wurf',t:0,cam:AL.cam,x,y,x0:x,y0:y,zx:anVW*.5,vx:0,herz:AN_HERZ,schutz:0,fang:[],p:0,F:[],O:[],T:[],Z:[],reihe:260,luecke:anVW*.5,meter:0,ruck:0,r:Math.random};$('anLos').style.display=$('anZeigL').style.display='none';$('app').classList.add('anTaucht');$('anZur').setAttribute('aria-label','Schnur einholen');pieps(300,900,.35,.07,0,'triangle');anHud()}
 function anHud(){if(!AL.fang)return;$('anTitel').innerHTML=AL.meter+' m<small style="letter-spacing:0">'+AL.p.toLocaleString('de-DE')+' Punkte</small>';$('anHerz').innerHTML=Array.from({length:AN_HERZ},(_,i)=>`<svg viewBox="0 0 24 24" class="${i<AL.herz?'':'weg'}"><path d="M12 20.500C4 14.500 2 11 2 7.800 2 5 4.200 3 6.800 3 9 3 11 4.300 12 6.200 13 4.300 15 3 17.200 3 19.800 3 22 5 22 7.800c0 3.200-2 6.700-10 12.700z"/></svg>`).join('');$('anHerz').setAttribute('aria-label',AL.herz+' von '+AN_HERZ+' Herzen')}
 const anTempo=m=>Math.min(330,150+m*.62);
 
@@ -1671,7 +1690,19 @@ function anHoch(){const L=AL;if(L.art!=='tauch')return;L.art='hoch';L.t=0;L.yu=L
 function anFertig(){const L=AL,p=L.p,plus=anMuenz(p),neuP=p>an.best,neuT=L.meter>an.tief;an.best=Math.max(an.best,p);an.tief=Math.max(an.tief,L.meter);an.runden++;muenzen+=plus;merke();
  setTimeout(()=>{if(AL!==L)return;const Z=AN_FISCHE.map(a=>[a,L.fang.filter(x=>x===a).length]).filter(z=>z[1]).reverse();$('anH').textContent=neuP&&p?'Neuer Rekord!':L.fang.length?'Guter Fang!':'Nichts gefangen';$('anTxt').textContent=L.meter+' Meter tief'+(neuT?' (so tief wie noch nie)':', Bestwert '+an.tief+' Meter');
   $('anListe').replaceChildren(...Z.map(([a,n])=>{const d=document.createElement('div'),c=document.createElement('canvas');c.width=180;c.height=108;const g=c.getContext('2d');g.translate(90+(a.schwert?-14:0),58+(a.laterne?8:0));const k=Math.min(150/(a.l*(a.schwert?1.6:1.25)),84/(a.h*(a.laterne?1.7:1.25)),2.6);g.scale(k,k);anFisch(g,a,1,0);d.append(c);d.insertAdjacentHTML('beforeend',`<span>${n} × ${a.n}</span><b>${(n*a.p).toLocaleString('de-DE')}</b>`);return d}));
-  $('anSumme').textContent=p.toLocaleString('de-DE')+' Punkte';$('anGeld').textContent='+'+plus;$('anLohn').style.display=plus?'':'none';snMuenz(muenzen);$('app').classList.remove('anTaucht');$('anTitel').innerHTML='Angeln<small style="letter-spacing:0">Rekord '+an.best.toLocaleString('de-DE')+'</small>';$('anWin').classList.add('an');[523,659,784].concat(neuP&&p?[1047,1319]:[]).forEach((h,i)=>pieps(h,h,.3,.11,i*.1,'triangle'))},650)}
+  $('anSumme').textContent=p.toLocaleString('de-DE')+' Punkte';$('anGeld').textContent='+'+plus;$('anLohn').style.display=plus?'':'none';snMuenz(muenzen);$('app').classList.remove('anTaucht');$('anTitel').innerHTML='Angeln<small style="letter-spacing:0">Rekord '+an.best.toLocaleString('de-DE')+'</small>';const nix=!p;$('anN').value=an.name;$('anN').placeholder='Name';$('anName').style.display=nix?'none':'';$('anOhne').textContent=nix?'Bestenliste':'Nicht eintragen';$('anWin').classList.remove('rang');$('anWin').classList.add('an');$('anWin').scrollTop=0;[523,659,784].concat(neuP&&p?[1047,1319]:[]).forEach((h,i)=>pieps(h,h,.3,.11,i*.1,'triangle'))},650)}
+
+let anLauf=0;
+function anRangBild(L,neu){$('anRang').replaceChildren(...L.map((e,i)=>{const l=document.createElement('li'),T=(t,x)=>{const o=document.createElement(t);o.textContent=x;l.append(o)};T('i',i+1);T('span',e.n);T('small',e.m.toLocaleString('de-DE')+' m');T('b',e.p.toLocaleString('de-DE'));if(neu&&e.n.toLowerCase()===neu.n.toLowerCase())l.className='ich';return l}))}
+/* neu: gerade eingetragener Fang, damit die eigene Zeile leuchtet */
+async function anRangAuf(neu){const lauf=++anLauf,m=$('anRt'),w=$('anWin');w.classList.add('rang','an');w.scrollTop=0;$('anLos').style.display=$('anZeigL').style.display='none';$('anH').textContent='Bestenliste';
+ const sagen=(L,fuss)=>{if(lauf!==anLauf)return;anRangBild(L,neu);let t='';if(neu){const i=L.findIndex(e=>e.n.toLowerCase()===neu.n.toLowerCase());t=i<0?'Für die Top 10 fehlen noch '+(L[L.length-1].p-neu.p+1).toLocaleString('de-DE')+' Punkte.':L[i].p>neu.p?neu.p.toLocaleString('de-DE')+' Punkte. Dein Bestwert bleibt bei '+L[i].p.toLocaleString('de-DE')+'.':i===0?'Platz 1! Niemand hat mehr gefangen.':'Du bist auf Platz '+(i+1)+'.'}else if(!L.length)t='Noch kein Eintrag. Wirf die Angel aus!';m.textContent=t;$('anRf').textContent=fuss};
+ if(!fam||fam.wartet){sagen(an.liste,'Diese Liste gilt für dieses Gerät. Für eine gemeinsame Liste tritt bei „Farben gießen“ unter „Familie“ bei.');return}
+ sagen(an.liste,'Lade eure Familienliste …');await sichere();const d=fam?await rpc('fg_angel',{p_id:fam.id,p_key:fam.key}):{ok:false};if(d.ok)sagen(anOrdnen(d.liste.concat(an.liste)),'Bestenliste eurer Familie');else sagen(an.liste,'Die Familienliste ist gerade nicht erreichbar. Hier siehst du dieses Gerät.')}
+function anEintragen(){const L=AL,i=$('anN'),n=anSauber(i.value);if(!L||L.art!=='ende'||L.drin)return;if(!n){i.value='';i.focus();i.placeholder='Bitte Namen eingeben';$('anName').animate([{transform:'none'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'none'}],{duration:220});pieps(200,150,.1,.1);return}
+ L.drin=1;i.blur();an.name=n;const e={n,p:L.p,m:L.meter};an.liste=anOrdnen(an.liste.concat(e));merke();[660,880,1320].forEach((h,k)=>pieps(h,h,.25,.09,k*.08,'triangle'));anRangAuf(e)}
+$('anName').onsubmit=e=>{e.preventDefault();anEintragen()};
+$('anOhne').onclick=()=>{pieps(520,720,.08,.08);$('anN').blur();anRangAuf()};$('anZeigL').onclick=()=>{pieps(520,720,.08,.08);anRangAuf()};
 
 /* ---- Zeichnen ---- */
 /* Fisch um (0,0), Blick nach rechts (d=1) oder links */
@@ -1747,7 +1778,7 @@ an$.addEventListener('pointermove',e=>{if(!anZug||e.pointerId!==anZug.id)return;
 for(const t of['pointerup','pointercancel'])an$.addEventListener(t,e=>{if(anZug&&e.pointerId===anZug.id)anZug=null});
 addEventListener('keydown',e=>{if(!$('app').classList.contains('angel')||!AL)return;const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(d&&AL.art==='tauch'){e.preventDefault();AL.zx=Math.max(12,Math.min(anVW-12,AL.zx+d*38))}});
 $('anLos').onclick=anAuswerfen;$('anNoch').onclick=()=>{anBereit();anAuswerfen()};$('anZuB').onclick=()=>{pieps(520,720,.08,.08);anBereit()};
-$('anZur').onclick=()=>{pieps(520,720,.08,.08);if(AL.art==='tauch')anHoch();else if(AL.art==='boot'||$('anWin').classList.contains('an'))zeigeStart()};
+$('anZur').onclick=()=>{pieps(520,720,.08,.08);if(AL.art==='tauch')anHoch();else if($('anWin').classList.contains('an'))anBereit();else if(AL.art==='boot')zeigeStart()};
 $('stAn').onclick=()=>{pieps(520,880,.12,.12);anZeigen()};
 addEventListener('resize',()=>{if($('app').classList.contains('angel'))anPlatz()});
 
