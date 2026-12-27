@@ -3,7 +3,7 @@
 <title>Unser Teller Test</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';font-src data:;img-src 'self' data:;manifest-src 'self';connect-src https://search.openfoodfacts.org;base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';font-src data:;img-src 'self' data:;manifest-src 'self';connect-src https://hddkijsxmzgbgcvrkkal.supabase.co;base-uri 'none'">
 <meta name="apple-mobile-web-app-title" content="Unser Teller">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffcf3f">
@@ -477,7 +477,7 @@ function product(h){
 async function brands(){
   const text=$('what').value.trim(),q=text.replace(/[^\p{L}\p{N}%,. ]/gu,' ').replace(/\b(AND|OR|NOT)\b/g,' ').trim(),my=++seq;if(!q)return;
   found=[];showHits('Suche Markenprodukte …');
-  try{const a=await fetch('https://search.openfoodfacts.org/search?'+new URLSearchParams({q,langs:'de',page_size:'30',fields:'code,product_name,product_name_de,brands,nutriments,serving_quantity,quantity,product_quantity_unit'}),{signal:AbortSignal.timeout?.(12000),referrerPolicy:'no-referrer'});
+  try{const a=await fetch('https://hddkijsxmzgbgcvrkkal.supabase.co/functions/v1/ut-suche?'+new URLSearchParams({q}),{headers:{Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZGtpanN4bXpnYmdjdnJra2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4NTcwOTgsImV4cCI6MjEwOTQzMzA5OH0.3gqk558CXey2pXVDrWMksnGi-5O0JbZ5pbRSouP9HTE'},signal:AbortSignal.timeout?.(15000)});
     if(!a.ok)throw 0;const o=await a.json();if(my!==seq)return;const seen=new Set();
     found=(o.hits||[]).sort((x,y)=>!!y.product_name_de-!!x.product_name_de).map(product).filter(f=>{const k=f&&norm(f.n)+Math.round(f.c);return f&&!seen.has(k)&&seen.add(k)}).slice(0,15);
     showHits(found.length?'':'Kein passendes Produkt gefunden. Trag die Kalorien von der Packung unten selbst ein.',0,1)
