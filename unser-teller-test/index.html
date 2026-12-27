@@ -477,9 +477,9 @@ function product(h){
 async function brands(){
   const text=$('what').value.trim(),q=text.replace(/[^\p{L}\p{N}%,. ]/gu,' ').replace(/\b(AND|OR|NOT)\b/g,' ').trim(),my=++seq;if(!q)return;
   found=[];showHits('Suche Markenprodukte …');
-  try{const a=await fetch('https://search.openfoodfacts.org/search?'+new URLSearchParams({q:q+' countries_tags:"en:germany"',langs:'de',page_size:'30',fields:'code,product_name,product_name_de,brands,nutriments,serving_quantity,quantity,product_quantity_unit'}),{signal:AbortSignal.timeout?.(12000),referrerPolicy:'no-referrer'});
+  try{const a=await fetch('https://search.openfoodfacts.org/search?'+new URLSearchParams({q,langs:'de',page_size:'30',fields:'code,product_name,product_name_de,brands,nutriments,serving_quantity,quantity,product_quantity_unit'}),{signal:AbortSignal.timeout?.(12000),referrerPolicy:'no-referrer'});
     if(!a.ok)throw 0;const o=await a.json();if(my!==seq)return;const seen=new Set();
-    found=(o.hits||[]).map(product).filter(f=>{const k=f&&norm(f.n)+Math.round(f.c);return f&&!seen.has(k)&&seen.add(k)}).slice(0,15);
+    found=(o.hits||[]).sort((x,y)=>!!y.product_name_de-!!x.product_name_de).map(product).filter(f=>{const k=f&&norm(f.n)+Math.round(f.c);return f&&!seen.has(k)&&seen.add(k)}).slice(0,15);
     showHits(found.length?'':'Kein passendes Produkt gefunden. Trag die Kalorien von der Packung unten selbst ein.',0,1)
   }catch{if(my===seq)showHits('Die Produktsuche ist gerade nicht erreichbar. Versuch es gleich noch einmal oder trag die Kalorien selbst ein.',1)}}
 $('what').oninput=()=>{seq++;if(pick){setPick(null);$('kcal').value=''}search()};
