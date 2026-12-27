@@ -148,7 +148,7 @@ dialog p{font-size:15px;color:var(--soft);margin:0 0 14px}
 </style>
 <style>#foot{text-align:center;padding-block:14px 34px}#foot button{text-decoration:underline;text-underline-offset:4px}</style>
 <div id="foot"><button id="acc">Mein Konto</button></div>
-<dialog id="dB"><h2>Barcode scannen</h2><div class="cam"><video id="vid" playsinline muted autoplay></video><i></i></div><p id="bs" role="status"></p>
+<dialog id="dB"><h2 tabindex="-1" autofocus style="outline:0">Barcode scannen</h2><div class="cam"><video id="vid" playsinline muted autoplay></video><i></i></div><p id="bs" role="status"></p>
 <form id="fB"><label>Oder Nummer unter dem Strichcode<input id="bn" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="z. B. 4002971296808"></label>
 <div class="acts"><button type="button" data-x>Abbrechen</button><button type="button" id="torch" hidden>Licht</button><button class="main">Suchen</button></div></form></dialog>
 <dialog id="dK"><h2 id="who"></h2><form id="fP"><input type="text" id="pu" autocomplete="username" hidden>
