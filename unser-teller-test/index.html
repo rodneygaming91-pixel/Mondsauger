@@ -63,7 +63,7 @@ h1 small{display:block;font-size:15px;font-weight:400}
 #goal{text-decoration:underline;text-underline-offset:4px;padding:0 4px}
 #note{margin:14px auto 0;text-align:center;font-size:15px}
 </style>
-<header><p style="margin:0 0 6px;padding:6px 16px;text-align:center;font-size:15px"><b>Testseite für den Barcode-Scanner.</b> Hier wird nichts gespeichert.</p><div class="in">
+<header><p style="margin:0 0 6px;padding:6px 16px;text-align:center;font-size:15px"><b>Testseite, zurzeit ohne Produktsuche.</b> Hier wird nichts gespeichert.</p><div class="in">
 <nav><button id="prev" aria-label="Tag zurück">‹</button><h1 id="day"></h1><button id="next" aria-label="Tag vor">›</button></nav>
 <div class="plate">
 <svg viewBox="0 0 400 270" aria-hidden="true">
@@ -492,7 +492,7 @@ async function ask(body,my){
   if(my!==seq)return null;
   if(a.status===429){showHits('Das waren viele Suchen auf einmal. Warte bitte eine Minute.',!!body.q);return null}
   if(!a.ok||!o)throw Error('dienst');return o}
-async function byCode(c){
+async function byCode(c){return showHits('Der Test ist vorbei. Scanner und Suche findest du in der richtigen App.');
   const my=++seq;setPick(null);$('what').value='';$('kcal').value='';found=[];showHits('Suche Produkt '+c+' …');
   try{const o=await ask({c},my);if(!o)return;const f=o.hit&&product(o.hit);
     if(f)return choose(f);
@@ -528,7 +528,7 @@ async function scan(){
 $('scan').onclick=scan;$('dB').addEventListener('close',stopCam);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('dB').open)$('dB').close()});
 $('fB').onsubmit=e=>{e.preventDefault();const c=$('bn').value.replace(/\D/g,'');if(!okCode(c)){$('bs').textContent='Die Nummer stimmt nicht ganz. Prüf bitte alle Ziffern.';return}$('dB').close();byCode(c)};
-async function brands(){found=[];return showHits('Hier auf der Testseite geht nur der Barcode-Scanner. Die Markensuche findest du in der richtigen App.');
+async function brands(){found=[];return showHits('Der Test ist vorbei. Scanner und Suche findest du in der richtigen App.');
   const text=$('what').value.trim(),q=text.replace(/[^\p{L}\p{N}%,. ]/gu,' ').replace(/\b(AND|OR|NOT)\b/g,' ').trim(),my=++seq;if(!q)return;
   found=[];showHits('Suche Markenprodukte …');
   try{const o=await ask({q},my);if(!o)return;const seen=new Set();
