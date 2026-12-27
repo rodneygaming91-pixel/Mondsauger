@@ -1,0 +1,23 @@
+{
+ "name": "Unser Teller",
+ "short_name": "Unser Teller",
+ "id": "/unser-teller/",
+ "start_url": "/unser-teller/",
+ "scope": "/unser-teller/",
+ "display": "standalone",
+ "background_color": "#ffcf3f",
+ "theme_color": "#ffcf3f",
+ "lang": "de",
+ "icons": [
+  {
+   "src": "/unser-teller/symbol-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/unser-teller/symbol-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
