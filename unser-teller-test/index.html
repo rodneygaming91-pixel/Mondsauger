@@ -3,7 +3,7 @@
 <title>Unser Teller Test</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';font-src data:;img-src 'self' data:;manifest-src 'self';connect-src https://hddkijsxmzgbgcvrkkal.supabase.co;base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';font-src data:;img-src 'self' data:;manifest-src 'self';connect-src 'self' https://hddkijsxmzgbgcvrkkal.supabase.co;base-uri 'none'">
 <meta name="apple-mobile-web-app-title" content="Unser Teller">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffcf3f">
@@ -63,7 +63,7 @@ h1 small{display:block;font-size:15px;font-weight:400}
 #goal{text-decoration:underline;text-underline-offset:4px;padding:0 4px}
 #note{margin:14px auto 0;text-align:center;font-size:15px}
 </style>
-<header><p style="margin:0 0 6px;padding:6px 16px;text-align:center;font-size:15px"><b>Testseite.</b> Hier wird nichts gespeichert.</p><div class="in">
+<header><p style="margin:0 0 6px;padding:6px 16px;text-align:center;font-size:15px"><b>Testseite für den Barcode-Scanner.</b> Hier wird nichts gespeichert.</p><div class="in">
 <nav><button id="prev" aria-label="Tag zurück">‹</button><h1 id="day"></h1><button id="next" aria-label="Tag vor">›</button></nav>
 <div class="plate">
 <svg viewBox="0 0 400 270" aria-hidden="true">
@@ -130,6 +130,11 @@ dialog h2{font-size:24px;font-weight:800;margin-bottom:12px}
 label{display:block;margin-bottom:14px;font-size:15px;color:var(--soft)}
 label input,label select{display:block;width:100%;min-height:50px;margin-top:4px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:18px}
 dialog p{font-size:15px;color:var(--soft);margin:0 0 14px}
+#scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:2px solid var(--line);border-radius:12px;margin:-4px 0 14px;font-weight:600}
+#dB{padding:0;overflow:hidden;background:#000;color:#fff;width:min(94vw,460px)}#dB h2{padding:16px 18px 0;margin:0 0 10px}
+.cam{position:relative;height:min(46vh,380px);background:#1a1a1a}.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam i{position:absolute;inset:24% 7%;border:3px solid #ffcf3f;border-radius:14px;pointer-events:none}
+#bs{color:#fff;margin:0;padding:12px 18px 4px;min-height:54px}#fB{padding:4px 18px 18px}#fB label{color:#ddd}#fB button{color:#fff}#fB .main{background:#ffcf3f;color:#2b1220}
 #hits{margin:-8px 0 14px;border:2px solid var(--line);border-radius:12px;max-height:300px;overflow-y:auto}#hits p{margin:0;padding:10px 12px}#hits a{color:inherit}#hits small{display:block;color:var(--soft);font-size:14px}#hits .more{justify-content:center;font-weight:600;color:var(--ink);background:var(--well);position:sticky;bottom:0}
 #hits button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;text-align:start;border-bottom:1px solid var(--line)}
 #hits button:last-child{border:0}#hits span:last-child{flex:none;color:var(--soft);font-size:15px}
@@ -143,6 +148,9 @@ dialog p{font-size:15px;color:var(--soft);margin:0 0 14px}
 </style>
 <style>#foot{text-align:center;padding-block:14px 34px}#foot button{text-decoration:underline;text-underline-offset:4px}</style>
 <div id="foot"><button id="acc">Mein Konto</button></div>
+<dialog id="dB"><h2>Barcode scannen</h2><div class="cam"><video id="vid" playsinline muted autoplay></video><i></i></div><p id="bs" role="status"></p>
+<form id="fB"><label>Oder Nummer unter dem Strichcode<input id="bn" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="z. B. 4002971296808"></label>
+<div class="acts"><button type="button" data-x>Abbrechen</button><button type="button" id="torch" hidden>Licht</button><button class="main">Suchen</button></div></form></dialog>
 <dialog id="dK"><h2 id="who"></h2><form id="fP"><input type="text" id="pu" autocomplete="username" hidden>
 <label>Jetziges Passwort<input id="po" type="password" autocomplete="current-password" maxlength="72" required></label>
 <label>Neues Passwort<input id="pn" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
@@ -152,10 +160,11 @@ dialog p{font-size:15px;color:var(--soft);margin:0 0 14px}
 <dialog id="dE"><form id="fE"><h2 id="tE"></h2>
 <label>Mahlzeit<select id="meal"></select></label>
 <label>Was gab es?<input id="what" maxlength="80" autocomplete="off" placeholder="z. B. Käsebrot"></label>
+<button type="button" id="scan"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><path d="M2 1v18M6 1v18M9 1v18M14 1v18M17 1v18M22 1v18M26 1v18" stroke="currentColor" stroke-width="2"/><path d="M11.5 1v18M19.5 1v18" stroke="currentColor"/></svg>Barcode scannen</button>
 <div id="hits" hidden></div>
 <div id="amt" hidden><label><span id="amtL">Menge (g)</span><input id="gram" type="number" inputmode="numeric" min="1" max="5000" step="1"></label><div class="chips" id="chips"></div></div>
 <label>Kalorien (kcal)<input id="kcal" type="number" inputmode="numeric" min="1" max="5000" step="1" required></label>
-<p id="hint" hidden>Richtwert. Auf der Packung steht der genaue Wert, du kannst die Zahl ändern.</p>
+<p id="hint" hidden></p>
 <div class="acts"><button type="button" id="del">Löschen</button><button type="button" data-x>Abbrechen</button><button class="main">Speichern</button></div></form></dialog>
 <dialog id="dW"><form id="fW"><h2>Gewicht eintragen</h2>
 <label>Datum<input id="wd" type="date" required></label>
@@ -453,7 +462,7 @@ function watch(){
 }
 function save(k,data,to){queue=queue.then(()=>(to||ref(k)).set(data)).then(()=>note(''),()=>note('Das wurde nicht gespeichert. Prüf die Verbindung und trag es noch einmal ein.'));return queue}
 function go(k){day=k;watch()}
-function setPick(f,g){pick=f;$('amt').hidden=$('hint').hidden=!f;if(!f){$('gram').value='';return}
+function setPick(f,g){pick=f;$('amt').hidden=$('hint').hidden=!f;$('hint').textContent=f?.x?'Daten von Open Food Facts, von Freiwilligen gepflegt. Vergleich sie mit der Packung, du kannst die Zahl ändern.':'Richtwert. Auf der Packung steht der genaue Wert, du kannst die Zahl ändern.';if(!f){$('gram').value='';return}
   $('amtL').textContent='Menge ('+f.u+')';$('gram').value=g;
   $('chips').innerHTML=[.5,1,2].map(x=>`<button type="button" data-g="${Math.round(f.g*x)}">${x===.5?'½':x} × ${f.p}</button>`).join('')}
 const calc=()=>{if(pick)$('kcal').value=+$('gram').value>0?Math.max(1,Math.round(pick.c*$('gram').value/100)):''};
@@ -474,19 +483,63 @@ function product(h){
   const b=nice([].concat(h.brands||[]).join(',').split(',')[0]||''),q=+h.serving_quantity,ok=q>=1&&q<=1500;
   const u=/\d\s*(ml|cl|l|liter)\b/i.test(h.quantity||'')||/^(ml|cl|l)$/i.test(h.product_quantity_unit||'')?'ml':'g';
   return{n:(t+(b&&!norm(t).includes(norm(b))?' ('+b+')':'')).slice(0,80),t,b,c:Math.round(c*10)/10,g:ok?Math.round(q):100,p:ok?'Portion':'100 '+u,u,x:1}}
-async function brands(){
+const choose=f=>{$('what').value=f.n;setPick(f,f.g);calc();$('hits').hidden=true;$('what').blur()};
+/* Abfrage bei Open Food Facts ueber die eigene Supabase-Funktion; null = schon erledigt oder ueberholt */
+async function ask(body,my){
+  const t=ses?.t,a=await fetch('https://hddkijsxmzgbgcvrkkal.supabase.co/functions/v1/ut-suche',{method:'POST',headers:{Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZGtpanN4bXpnYmdjdnJra2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4NTcwOTgsImV4cCI6MjEwOTQzMzA5OH0.3gqk558CXey2pXVDrWMksnGi-5O0JbZ5pbRSouP9HTE','Content-Type':'application/json'},body:JSON.stringify({t,...body}),signal:AbortSignal.timeout?.(15000)});
+  const o=await a.json().catch(()=>null);
+  if(a.status===401&&o?.err==='sitzung'){if(ses?.t===t)signedOut('Bitte melde dich neu an.');return null}
+  if(my!==seq)return null;
+  if(a.status===429){showHits('Das waren viele Suchen auf einmal. Warte bitte eine Minute.',!!body.q);return null}
+  if(!a.ok||!o)throw Error('dienst');return o}
+async function byCode(c){
+  const my=++seq;setPick(null);$('what').value='';$('kcal').value='';found=[];showHits('Suche Produkt '+c+' …');
+  try{const o=await ask({c},my);if(!o)return;const f=o.hit&&product(o.hit);
+    if(f)return choose(f);
+    const n=String(o.hit?.product_name_de||o.hit?.product_name||'').trim();if(n)$('what').value=n.slice(0,80);
+    showHits(n?'Das Produkt ist bekannt, aber ohne verlässliche Kalorien. Trag sie bitte von der Packung ein.':'Dieses Produkt kennt Open Food Facts noch nicht. Trag Name und Kalorien von der Packung ein.')
+  }catch{if(my===seq)showHits('Die Produktsuche ist gerade nicht erreichbar. Versuch es gleich noch einmal oder trag die Kalorien selbst ein.')}}
+/* Pruefziffer von EAN-8, UPC-A, EAN-13 und GTIN-14 */
+const okCode=c=>/^(\d{8}|\d{12,14})$/.test(c)&&[...c].reverse().reduce((x,d,i)=>x+d*(i%2?3:1),0)%10===0;
+let cam=null,lib=null,run=0;
+const loadLib=()=>lib||=new Promise((ok,no)=>{const e=document.createElement('script');e.src='scanner/zxing.js';e.onload=()=>ok(window.ZXingWASM);e.onerror=no;document.head.append(e)}).then(async z=>{await z.prepareZXingModule({overrides:{locateFile:p=>new URL('scanner/'+p,location.href).href},fireImmediately:true});return z}).catch(e=>{lib=null;throw e});
+function stopCam(){run++;cam?.getTracks().forEach(t=>t.stop());cam=null;$('vid').srcObject=null}
+async function scan(){
+  const my=++run,say=t=>{if(my===run)$('bs').textContent=t};$('bn').value='';$('torch').hidden=true;say('Kamera startet …');$('dB').showModal();
+  let z;
+  try{const wait=loadLib();wait.catch(()=>{});
+    const m=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(my!==run)return m.getTracks().forEach(t=>t.stop());
+    cam=m;$('vid').srcObject=m;await $('vid').play().catch(()=>{});
+    const tr=m.getVideoTracks()[0];let on=false;if(tr.getCapabilities?.().torch){$('torch').hidden=false;$('torch').onclick=()=>tr.applyConstraints({advanced:[{torch:on=!on}]}).catch(()=>{})}
+    z=await wait}
+  catch(e){say(e?.name==='NotAllowedError'?'Die Kamera ist nicht erlaubt. Erlaube sie, wenn dein iPhone fragt, oder tipp die Nummer ein.':'Der Scanner startet nicht. Tipp die Nummer bitte unten ein.');return}
+  say('Halte den Strichcode in den Rahmen, etwa eine Handlänge entfernt.');
+  const v=$('vid'),k=document.createElement('canvas'),x=k.getContext('2d',{willReadFrequently:true});let last='',t0=Date.now();
+  while(my===run){
+    if(v.videoWidth&&v.readyState>1){
+      const W=v.videoWidth,H=v.videoHeight,bw=v.clientWidth,bh=v.clientHeight,f=Math.min(W/bw,H/bh),w=bw*f,h=bh*f*.62,q=Math.min(1,1280/w);
+      k.width=Math.round(w*q);k.height=Math.round(h*q);x.drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,k.width,k.height);
+      try{const a=await z.readBarcodes(x.getImageData(0,0,k.width,k.height),{formats:['EAN13','EAN8','UPCA'],tryHarder:true,maxNumberOfSymbols:1});
+        const c=a[0]?.isValid?a[0].text.replace(/\D/g,''):'';
+        if(my===run&&okCode(c)){if(c===last){$('dB').close();navigator.vibrate?.(60);return byCode(c)}last=c}}catch{}
+      if(Date.now()-t0>12000){t0=1/0;say('Klappt es nicht? Mehr Licht, etwas weiter weg halten oder die Nummer unten eintippen.')}}
+    await wait(90)}}
+$('scan').onclick=scan;$('dB').addEventListener('close',stopCam);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('dB').open)$('dB').close()});
+$('fB').onsubmit=e=>{e.preventDefault();const c=$('bn').value.replace(/\D/g,'');if(!okCode(c)){$('bs').textContent='Die Nummer stimmt nicht ganz. Prüf bitte alle Ziffern.';return}$('dB').close();byCode(c)};
+async function brands(){found=[];return showHits('Hier auf der Testseite geht nur der Barcode-Scanner. Die Markensuche findest du in der richtigen App.');
   const text=$('what').value.trim(),q=text.replace(/[^\p{L}\p{N}%,. ]/gu,' ').replace(/\b(AND|OR|NOT)\b/g,' ').trim(),my=++seq;if(!q)return;
   found=[];showHits('Suche Markenprodukte …');
-  try{const a=await fetch('https://hddkijsxmzgbgcvrkkal.supabase.co/functions/v1/ut-suche?'+new URLSearchParams({q}),{headers:{Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZGtpanN4bXpnYmdjdnJra2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4NTcwOTgsImV4cCI6MjEwOTQzMzA5OH0.3gqk558CXey2pXVDrWMksnGi-5O0JbZ5pbRSouP9HTE'},signal:AbortSignal.timeout?.(15000)});
-    if(!a.ok)throw 0;const o=await a.json();if(my!==seq)return;const seen=new Set();
+  try{const o=await ask({q},my);if(!o)return;const seen=new Set();
     found=(o.hits||[]).sort((x,y)=>!!y.product_name_de-!!x.product_name_de).map(product).filter(f=>{const k=f&&norm(f.n)+Math.round(f.c);return f&&!seen.has(k)&&seen.add(k)}).slice(0,15);
     showHits(found.length?'':'Kein passendes Produkt gefunden. Trag die Kalorien von der Packung unten selbst ein.',0,1)
   }catch{if(my===seq)showHits('Die Produktsuche ist gerade nicht erreichbar. Versuch es gleich noch einmal oder trag die Kalorien selbst ein.',1)}}
 $('what').oninput=()=>{seq++;if(pick){setPick(null);$('kcal').value=''}search()};
-$('hits').onclick=e=>{if(e.target.closest('[data-more]')){$('what').blur();return brands()}const b=e.target.closest('[data-f]');if(!b)return;const f=found[b.dataset.f];$('what').value=f.n;setPick(f,f.g);calc();$('hits').hidden=true;$('what').blur()};
+$('hits').onclick=e=>{if(e.target.closest('[data-more]')){$('what').blur();return brands()}const b=e.target.closest('[data-f]');if(!b)return;choose(found[b.dataset.f])};
 $('gram').oninput=calc;
 $('chips').onclick=e=>{const b=e.target.closest('[data-g]');if(b){$('gram').value=b.dataset.g;calc()}};
-function openE(id,m,v){edit=id;seq++;const e=v||items[id]||{};$('tE').textContent=id?'Eintrag ändern':'Eintragen';$('meal').value=e.m??m;$('what').value=e.n||'';$('kcal').value=e.k||'';$('del').hidden=!id;const f=e.g&&(e.c!=null?{n:e.n,c:e.c,g:e.q||100,p:e.p||'Portion',u:e.u||'g',x:1}:F.find(x=>x.n===e.n));setPick(f||null,e.g);$('hits').hidden=true;$('dE').showModal();if(!id&&!f)$('what').focus()}
+function openE(id,m,v){edit=id;seq++;const e=v||items[id]||{};$('tE').textContent=id?'Eintrag ändern':'Eintragen';$('meal').value=e.m??m;$('what').value=e.n||'';$('kcal').value=e.k||'';$('del').hidden=!id;$('scan').hidden=!!id;const f=e.g&&(e.c!=null?{n:e.n,c:e.c,g:e.q||100,p:e.p||'Portion',u:e.u||'g',x:1}:F.find(x=>x.n===e.n));setPick(f||null,e.g);$('hits').hidden=true;$('dE').showModal();if(!id&&!f)$('what').focus()}
 let P={},me=null,dReady=false,stake='';
 const monday=k=>shift(k,-((parse(k).getDay()+6)%7)),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),dref=()=>db.doc('duell/'+uid);
 const pts=(o,m)=>Array.from({length:7},(_,i)=>Math.min(4,Math.max(0,+o?.d?.[shift(m,i)]||0))),sum=a=>a.reduce((x,y)=>x+y,0);
