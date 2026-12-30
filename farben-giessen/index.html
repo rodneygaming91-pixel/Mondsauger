@@ -3291,7 +3291,7 @@ svg{display:block;width:100%;height:100%}
 #punkte i.r{background:#6fe06a}#punkte i.f{background:#ff8f6b}#punkte i.j{background:#ffd84a}
 #stufe{flex:none;font-weight:900;font-size:16px;color:#ffe27a}
 #frage{min-height:62px;margin-top:14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:23px;line-height:1.2;font-weight:900;text-shadow:0 2px 0 #2a1270}
-#brett{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%}
+#brett{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%}
 .gitter{display:grid;gap:8px;transition:transform 1s ease-in-out}
 .karte{border-radius:20%;background:linear-gradient(#fff,#e6e0ff);box-shadow:0 4px 0 #a498dc;padding:7%;transition:background .2s,box-shadow .2s}
 .karte svg{transition:opacity .2s}
@@ -3310,13 +3310,8 @@ svg{display:block;width:100%;height:100%}
 .muster{width:min(48vw,24vh,210px);height:min(48vw,24vh,210px);background:none;box-shadow:inset 0 0 0 3px #ffd84a;border-radius:28px;padding:9px}
 .hell{background:linear-gradient(#fff6b8,#ffd84a)!important;box-shadow:0 0 0 5px #ffd84a,0 4px 0 5px #c98a08;transform:scale(1.07)}
 .echo .karte{transition:transform .12s,background .12s}
-#tisch{position:relative;width:100%;height:min(300px,80%)}
-#tisch::before{content:"";position:absolute;inset:58% -16px 0;background:linear-gradient(#8f72ee,#5a3cc0);border-top:5px solid #b9a5ff}
-.hut{position:absolute;aspect-ratio:3/4;bottom:calc(42% - 26px)}
-.hut span{position:absolute;inset:24% 13% 0}.hut em{position:absolute;inset:0;transition:transform .35s}
-.hut.auf em{transform:translateY(-62%)}
-.hut.gut,.hut.weg{background:none!important;box-shadow:none!important}
-.hut.gut em{filter:drop-shadow(0 0 7px #6fff5a)}.hut.weg em{filter:drop-shadow(0 0 7px #ff5a3a)}
+#tisch{position:absolute;inset:0}#tisch canvas{position:absolute;left:-16px;top:0;pointer-events:none}
+.hut{position:absolute;border-radius:22px}.hut.gut,.hut.weg{background:none!important;box-shadow:none!important;animation:none!important}
 .waagen{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
 .waagen div{width:min(47%,24vh);aspect-ratio:5/4;background:#ffffff1f;border-radius:20px;padding:6px}
 .waagen.viele{gap:8px}.waagen.viele div{width:31%;padding:3px;border-radius:15px}
@@ -3397,13 +3392,28 @@ const UE=[
 {n:'Reihen',t:'Wie geht die Reihe weiter?',a:'linear-gradient(#5cc4ff,#2580d8)',b:'#12508f',bild:()=>`<svg viewBox="0 0 100 100"><g transform="translate(0 6) scale(.44)">${form({s:0,f:0,n:0})}</g><g transform="translate(54 6) scale(.44)">${form({s:3,f:1,n:0})}</g><g transform="translate(0 54) scale(.44)">${form({s:0,f:0,n:0})}</g><rect x="58" y="57" width="36" height="36" rx="9" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 6"/></svg>`},
 {n:'Drehen',t:'Welche Figur ist dieselbe, nur gedreht?',a:'linear-gradient(#7ddc72,#3a9f3c)',b:'#1f651f',bild:()=>klotz([[0,0],[0,1],[0,2],[1,2],[1,1]],5,20)},
 {n:'Echo',t:'Schau genau hin und tippe alles in derselben Reihenfolge nach.',a:'linear-gradient(#c79bff,#8a4fe0)',b:'#54279a',bild:()=>`<svg viewBox="0 0 100 100"><g transform="translate(24 26) scale(.52)">${wesen(W0[1])}</g><path d="M17 34Q6 52 17 70M83 34Q94 52 83 70" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`},
-{n:'Hütchen',t:'Wo versteckt sich das Wesen? Lass das Hütchen nicht aus den Augen!',a:'linear-gradient(#ff9d6b,#e0562a)',b:'#8f2f10',bild:()=>`<svg viewBox="0 0 100 100"><g transform="translate(20 44) scale(.54)">${wesen(W0[0])}</g><g transform="translate(18 -14) scale(.64)">${HUT}</g></svg>`},
+{n:'Hütchen',t:'Wo versteckt sich das Wesen? Lass das Hütchen nicht aus den Augen!',a:'linear-gradient(#ff9d6b,#e0562a)',b:'#8f2f10',bild:()=>`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="40" ry="8" fill="#5a1a06" opacity=".45"/><g transform="translate(24 40) scale(.52)">${wesen(W0[0])}</g><g transform="rotate(-7 50 40) translate(20 1) scale(.56)">${hutBild()}</g></svg>`},
 {n:'Waage',t:'Wer ist schwerer? Wer unten hängt, wiegt mehr.',a:'linear-gradient(#4fdccb,#179a92)',b:'#0b5f5a',bild:()=>waage(W0[1],W0[2],1)},
 {n:'Fäden',t:'Folge dem Faden vom Wesen bis zum richtigen Haus.',a:'linear-gradient(#8fa4ff,#4a5fd8)',b:'#2a3a96',bild:()=>`<svg viewBox="0 0 100 100" fill="none" stroke-width="8" stroke-linecap="round"><path d="M20 8C20 55 80 45 80 92" stroke="#ff6f8f"/><path d="M80 8C80 45 20 55 20 92" stroke="#ffd84a"/><path d="M50 8C50 30 34 40 50 55S50 80 50 92" stroke="#6fe06a"/></svg>`}];
-const HUT=`<svg viewBox="0 0 100 133" width="100" height="133" stroke="${DU}" stroke-width="4" stroke-linejoin="round"><path d="M28 14Q50 4 72 14L92 122Q50 138 8 122Z" fill="#ff5a6e"/><path d="M22.500 45Q50 56 77.500 45L82.500 71Q50 83 17.500 71Z" fill="#fff"/><path d="M34 22 30 38" stroke="#ffb3bd" stroke-width="6" stroke-linecap="round"/></svg>`,
+const HUT=`<svg viewBox="0 0 100 133" width="100" height="133"><defs><linearGradient id="hutR"><stop stop-color="#4d0620"/><stop offset=".16" stop-color="#a51238"/><stop offset=".33" stop-color="#f0486a"/><stop offset=".42" stop-color="#e02a52"/><stop offset=".72" stop-color="#99102f"/><stop offset="1" stop-color="#3d0419"/></linearGradient><linearGradient id="hutG"><stop stop-color="#7a4a08"/><stop offset=".18" stop-color="#d9982a"/><stop offset=".35" stop-color="#fff3bd"/><stop offset=".5" stop-color="#f2be4a"/><stop offset=".78" stop-color="#b87416"/><stop offset="1" stop-color="#63390a"/></linearGradient><linearGradient id="hutS" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1a0010" stop-opacity=".38"/></linearGradient></defs><circle cx="50" cy="9" r="7" fill="url(#hutG)"/><path d="M43 15h14l2 6H41Z" fill="url(#hutG)"/><path d="M26 24Q50 13 74 24L94 118Q50 136 6 118Z" fill="url(#hutR)"/><path d="M26 24Q50 13 74 24L94 118Q50 136 6 118Z" fill="url(#hutS)"/><path d="M26 24Q50 13 74 24L75.700 32Q50 42 24.300 32Z" fill="url(#hutG)"/><path d="M8.800 105Q50 122 91.200 105L95 121Q50 140 5 121Z" fill="url(#hutG)"/><path d="M8.800 105Q50 122 91.200 105" fill="none" stroke="#5a2d05" stroke-opacity=".5" stroke-width="1.500"/><path d="M24.300 32Q50 42 75.700 32" fill="none" stroke="#5a2d05" stroke-opacity=".5" stroke-width="1.500"/><path d="M12.600 91Q50 106 87.400 91" fill="none" stroke="url(#hutG)" stroke-width="2.200"/><path d="M50 52l4.700 11.300 12.300 1-9.400 8 2.900 12L50 77.900l-10.500 6.400 2.900-12-9.400-8 12.300-1Z" fill="url(#hutG)" stroke="#5a0a20" stroke-width="1"/><path d="M31 42 23 90" stroke="#fff" stroke-opacity=".42" stroke-width="4.500" stroke-linecap="round"/></svg>`,
 HAUS=`<svg viewBox="0 0 100 100" stroke="${DU}" stroke-width="5" stroke-linejoin="round"><path d="M20 46H80V90H20Z" fill="#ffd84a"/><path d="M50 10 94 50H6Z" fill="#ff6f8f"/><path d="M41 90V66H59V90Z" fill="#a06bea"/></svg>`,
 /* Balkenwaage: re=1, wenn das rechte Wesen schwerer ist */
 waage=(a,b,re)=>{const s=re?1:-1,y=11*s,teil=(w,x,d)=>`<path d="M${x} ${38+d}V${50+d}" stroke-width="3"/><g transform="translate(${x-20} ${46+d}) scale(.4)">${wesen(w).replace('<svg ','<svg width="100" height="100" ')}</g><path d="M${x-23} ${85+d}H${x+23}" stroke="#ffd84a" stroke-width="6"/>`;return`<svg viewBox="0 0 125 100" stroke="#fff" stroke-linecap="round" fill="none"><path d="M62.500 14V92M46 95H79" stroke-width="6"/><path d="M30 ${26-y}L95 ${26+y}" stroke="#ffd84a" stroke-width="7"/><g transform="translate(0 -12)">${teil(a,30,-y)}${teil(b,95,y)}</g><circle cx="62.500" cy="26" r="6" fill="#ff6f8f" stroke-width="3"/></svg>`};
+/* SVG als Bild, zwischengespeichert fuer die Leinwand */
+let hutNr=0;/* eigene Verlaufs-Namen je Bild, sonst fehlt die Farbe, sobald das erste ausgeblendet ist */
+const hutBild=()=>{hutNr++;return HUT.replace(/hut([RGS])(?![a-z])/g,"hut$1"+hutNr)};
+const alsBild=(s,w,h,fertigF)=>{const i=new Image;if(fertigF)i.onload=()=>fertigF(i);i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" `).replace(/^<svg ([^>]*)>/,(m,a)=>`<svg ${(' '+a).replace(/ (?:width|height)="[^"]*"/g,'')} width="${w}" height="${h}">`));return i};
+/* Huetchen einmal gross vorgemalt: normal, im Schatten (hinten), rot (falsch) */
+let hutSprite=null;alsBild(HUT,400,532,i=>{hutSprite=[null,'#10001c','#ff3b1f'].map(f=>{const k=document.createElement('canvas');k.width=400;k.height=532;const g=k.getContext('2d');g.drawImage(i,0,0,400,532);if(f){g.globalCompositeOperation='source-in';g.fillStyle=f;g.fillRect(0,0,400,532)}return k})});
+const hutSchatten=(()=>{const k=document.createElement('canvas');k.width=128;k.height=128;const g=k.getContext('2d'),e=g.createRadialGradient(64,64,4,64,64,64);e.addColorStop(0,'rgba(4,0,16,1)');e.addColorStop(.55,'rgba(4,0,16,.62)');e.addColorStop(1,'rgba(4,0,16,0)');g.fillStyle=e;g.fillRect(0,0,128,128);return k})();
+/* Buehne: runder Samttisch mit Goldrand im Scheinwerferlicht */
+function hutBuehne(B,Ho,ty,dpr){const k=document.createElement('canvas');k.width=Math.round(B*dpr);k.height=Math.round(Ho*dpr);const c=k.getContext('2d');c.scale(dpr,dpr);const mx=B/2,rx=Math.min(B*.60,330),ry=Math.min(74,Ho*.16),el=(y,x,h,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(mx,y,x,h,0,0,7);c.fill()};
+ /* Lichtkegel, seitlich und oben weich */
+ const li=document.createElement('canvas');li.width=k.width;li.height=k.height;const q=li.getContext('2d');q.scale(dpr,dpr);let g=q.createLinearGradient(0,0,0,ty);g.addColorStop(0,'rgba(255,236,190,0)');g.addColorStop(.35,'rgba(255,236,190,.13)');g.addColorStop(1,'rgba(255,236,190,.20)');q.fillStyle=g;for(let i=0;i<14;i++){const u=1-i*.045;q.globalAlpha=.16;q.beginPath();q.moveTo(mx-B*.10*u,-10);q.lineTo(mx+B*.10*u,-10);q.lineTo(mx+rx*.92*u,ty);q.ellipse(mx,ty,rx*.92*u,ry*.9*u,0,0,Math.PI);q.closePath();q.fill()}c.drawImage(li,0,0,B,Ho);
+ /* Tischkante */
+ g=c.createLinearGradient(0,ty,0,ty+ry+64);g.addColorStop(0,'#2a1050');g.addColorStop(1,'rgba(20,6,50,0)');c.fillStyle=g;c.beginPath();c.ellipse(mx,ty,rx,ry,0,0,Math.PI);c.lineTo(mx-rx*.90,ty+64);c.ellipse(mx,ty+64,rx*.90,ry*.92,0,Math.PI,0,true);c.closePath();c.fill();c.save();c.clip();for(let i=-9;i<=9;i++){const x=mx+Math.sin(i/9*1.500)*rx;const f=c.createLinearGradient(x-12,0,x+12,0);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(.5,'rgba(0,0,0,.28)');f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;c.fillRect(x-12,ty,24,ry+70)}c.restore();
+ g=c.createLinearGradient(mx-rx,0,mx+rx,0);for(const [o,f]of[[0,'#6b3f08'],[.2,'#d99a2c'],[.42,'#fff0b0'],[.58,'#f3c04c'],[.8,'#b87416'],[1,'#5a3407']])g.addColorStop(o,f);el(ty+7,rx,ry,'#4a2a06');el(ty+4,rx,ry,g);el(ty,rx,ry,g);el(ty,rx-6,ry-4.500,'#1a0b3a');
+ g=c.createRadialGradient(mx,ty-ry*.1,4,mx,ty,rx);g.addColorStop(0,'#5b3fc4');g.addColorStop(.55,'#3a2294');g.addColorStop(1,'#1d0f56');el(ty+1,rx-8,ry-6,g);c.save();c.beginPath();c.ellipse(mx,ty+1,rx-8,ry-6,0,0,7);c.clip();c.strokeStyle='rgba(255,214,120,.30)';c.lineWidth=1.200;c.beginPath();c.ellipse(mx,ty+1,rx-20,ry-13,0,0,7);c.stroke();c.restore();return k}
 const W0=[{k:0,f:3,o:2,a:1,m:0,p:1},{k:1,f:1,o:1,a:2,m:3,p:0},{k:3,f:2,o:3,a:3,m:0,p:0},{k:2,f:0,o:0,a:2,m:2,p:2}];
 
 /* ---- Stand und Töne ---- */
@@ -3443,16 +3453,34 @@ function(l,fein){const n=l<7?4:l<13?6:l<25?9:12,sp=n<9?2:3,len=l<13?2+Math.ceil(
  const an=(i,d)=>{const c=g.children[i];c.classList.add('hell');piep(300+i*70,310+i*70,.25);setTimeout(()=>c.classList.remove('hell'),d)};
  folge.forEach((x,i)=>setTimeout(()=>lebt()&&an(x,tempo*.65),650+i*tempo));setTimeout(()=>{if(!lebt())return;s.zu=0;$('frage').textContent=rueck?'Jetzt rückwärts nachtippen!':'Jetzt du!'},650+len*tempo);let da=0;
  g.onclick=e=>{const b=e.target.closest('.karte');if(!b||s.zu)return;const i=+b.dataset.i;if(i!==s.lsg[da])return fertig(false,b,g.children[s.lsg[da]]);an(i,150);if(++da===len)fertig(true)}},
-/* Hütchen */
-function(l,fein){const n=l<5?3:l<11?4:l<20?5:6,anz=l<8||l%2?1:l<22?2:3,zwei=anz>1,s=S,nr=s.nr,lebt=()=>S===s&&s.nr===nr,b=$('brett'),br=Math.min(b.clientWidth/n,120)-8,mal=3+Math.floor(l<18?l*.6:10+(l-17)*.35),d=fein<16?620-fein*24:Math.max(160,236-(fein-16)*3.200),W=[0,3,1].map(f=>({...W0[R(4)],f})),wo=mix([...Array(n).keys()]).slice(0,anz);
- b.innerHTML=`<div id="tisch"></div>`;const T=b.firstChild,x=i=>b.clientWidth/2+(i-(n-1)/2)*(br+8)-br/2;T.innerHTML=[...Array(n).keys()].map(i=>`<button class="hut auf" data-i="${i}" aria-label="Hütchen" style="width:${br}px;left:${x(i)}px"><span>${wo.includes(i)?wesen(W[wo.indexOf(i)]):''}</span><em>${HUT}</em></button>`).join('');
- const H=[...T.children],platz=[...H];s.zu=1;s.lsg=wo[0];$('frage').textContent=zwei?anz>2?'Merk dir alle drei Verstecke!':'Merk dir beide Verstecke!':'Pass gut auf!';
- const tausch=k=>{if(!lebt())return;if(!k){s.zu=0;$('frage').innerHTML=zwei?`Wo ist <i style="width:54px;height:54px;margin-left:10px">${wesen(W[0])}</i>`:'Wo ist es?';return}
-  const i=R(n);let j=R(n-1);if(j>=i)j++;const weg=x(j)-x(i),h=br*.42;piep(260,330,.07,0,.05);
-  [[i,weg,-h],[j,-weg,h]].forEach(([q,w,hy])=>{const e=platz[q];e.style.zIndex=hy>0?2:1;e.animate([{transform:'none'},{transform:`translate(${w/2}px,${hy}px)`},{transform:`translate(${w}px,0)`}],{duration:d,easing:'ease-in-out'})});
-  [platz[i],platz[j]]=[platz[j],platz[i]];setTimeout(()=>{platz.forEach((e,q)=>e.style.left=x(q)+'px');setTimeout(()=>tausch(k-1),50)},d-8)};
- setTimeout(()=>{if(!lebt())return;H.forEach(e=>e.classList.remove('auf'));setTimeout(()=>tausch(mal),500)},700+anz*500);
- T.onclick=e=>{const q=e.target.closest('.hut');if(!q||s.zu)return;H.forEach(e=>e.classList.add('auf'));+q.dataset.i===s.lsg?fertig(true,q):fertig(false,q,H[s.lsg])}},
+/* Hütchen: alles auf einer Leinwand, die Bewegung hängt nur an einer Uhr. So springt und flackert nichts */
+function(l,fein){const n=l<5?3:l<11?4:l<20?5:6,anz=l<8||l%2?1:l<22?2:3,s=S,nr=s.nr,b=$('brett'),mal=3+Math.floor(l<18?l*.6:10+(l-17)*.35),d=fein<16?620-fein*24:Math.max(160,236-(fein-16)*3.200),W=[0,3,1].map(f=>({...W0[R(4)],f})),wo=mix([...Array(n).keys()]).slice(0,anz),lebt=()=>S===s&&s.nr===nr;
+ const B=b.clientWidth+32,Ho=b.clientHeight,br=Math.min((b.clientWidth-6)/n,116),hb=br*(n>4?1:.92),hh=hb*1.330,ty=Math.round(Math.min(Ho*.60,Ho-104)),px=q=>B/2+(q-(n-1)/2)*br,ruhe=ty+hb*.16,dpr=Math.min(3,window.devicePixelRatio||1);
+ b.innerHTML=`<div id="tisch"><canvas width="${Math.round(B*dpr)}" height="${Math.round(Ho*dpr)}" style="width:${B}px;height:${Ho}px"></canvas>${[...Array(n).keys()].map(i=>`<button class="hut" data-i="${i}" aria-label="Hütchen" style="width:${br}px;height:${hh+34}px;top:${ruhe-hh-14}px;left:${px(i)-16-br/2}px"></button>`).join('')}</div>`;
+ const T=b.firstChild,cv=T.firstChild,c=cv.getContext('2d'),H=[...T.querySelectorAll('.hut')],bilder=W.slice(0,anz).map(w=>alsBild(wesen(w),180,180)),buehne=hutBuehne(B,Ho,ty,dpr),platz=[...Array(n).keys()];
+ /* Ein Hütchen: q Platz, h Höhe über dem Tisch 0..1, v Schwung beim Anheben */
+ const C=platz.map(i=>({i,x:px(i),y:ruhe,z:1,k:0,tief:0,h:1,ziel:1,ab:0}));let art='zeig',t=0,rest=mal,paar=null,letzt=0,uhr=0,wahl=-1,funken=[];
+ s.zu=1;s.lsg=wo[0];$('frage').textContent=anz>2?'Merk dir alle drei Verstecke!':anz>1?'Merk dir beide Verstecke!':'Pass gut auf!';
+ const neu=()=>{const i=R(n);let j=R(n-1);if(j>=i)j++;paar=[platz[i],platz[j],i,j];piep(210,290,.06,0,.045)};
+ /* weite Wege dauern etwas laenger, sonst wird aus der Bewegung ein Flackern */
+ const dauer=()=>paar?Math.max(.19,d/1000)*(1+.13*(Math.abs(paar[2]-paar[3])-1)):0;
+ const schritt=dt=>{uhr+=dt;t+=dt;
+  for(const h of C){if(uhr<h.ab)continue;const v=dt/(h.ziel?.30:.26);h.h=h.ziel?Math.min(1,h.h+v):Math.max(0,h.h-v)}
+  if(art==='zeig'&&t>.7+anz*.5){art='senk';t=0;C.forEach((h,i)=>{h.ziel=0;h.ab=uhr+h.i*.045})}
+  else if(art==='senk'&&t>.62+n*.045){art='tausch';t=0;neu()}
+  else if(art==='tausch'){let D=dauer();while(paar&&t>=D+.042){const [a,e,i,j]=paar;[platz[i],platz[j]]=[e,a];for(const [h,q]of[[a,j],[e,i]])Object.assign(C[h],{x:px(q),y:ruhe,z:1,k:0,tief:0});t-=D+.042;if(--rest){neu();D=dauer()}else{paar=null;art='frage';t=0;s.zu=0;platz.forEach((h,q)=>{H[h].style.left=px(q)-16-br/2+'px';H[h].setAttribute('aria-label','Hütchen '+(q+1))});$('frage').innerHTML=anz>1?`Wo ist <i style="width:54px;height:54px;margin-left:10px">${wesen(W[0])}</i>`:'Wo ist es?'}}
+   if(paar){const [a,e,i,j]=paar,q=Math.min(1,t/D),p=.5-.5*Math.cos(Math.PI*q),bo=Math.sin(Math.PI*p),weit=Math.min(1.350,.85+Math.abs(i-j)*.16);for(const [h,von,nach,f]of[[a,i,j,1],[e,j,i,-1]]){const o=C[h];o.x=px(von)+(px(nach)-px(von))*p;o.y=ruhe+f*bo*hb*.40*weit;o.z=1+f*bo*.13;o.tief=f<0?bo:0;o.k=Math.sin(Math.PI*q)*Math.sign(nach-von)*.07}}}
+  if(funken.length)funken=funken.filter(f=>(f.l-=dt)>0&&(f.x+=f.vx*dt,f.y+=f.vy*dt,f.vy+=420*dt,1))};
+ const zeichne=()=>{c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,B,Ho);c.drawImage(buehne,0,0,B,Ho);const sp=hutSprite;if(!sp)return;
+  for(const o of[...C].sort((a,e)=>a.y-e.y)){const g=o.h*o.h*(3-2*o.h),bw=hb*o.z,bh=hh*o.z,hoch=g*hh*.80,m=wo.indexOf(o.i),sieg=art==='ende'&&o.i===s.lsg;
+   if(sieg){const r=hb*1.250,G=c.createRadialGradient(o.x,o.y-hb*.3,2,o.x,o.y-hb*.3,r);G.addColorStop(0,'rgba(255,224,120,.75)');G.addColorStop(1,'rgba(255,200,60,0)');c.globalAlpha=g;c.fillStyle=G;c.fillRect(o.x-r,o.y-hb*.3-r,r*2,r*2);c.globalAlpha=1}
+   /* weicher Schatten, wird beim Anheben kleiner und blasser */
+   c.globalAlpha=.62-.34*g;c.drawImage(hutSchatten,o.x-bw*(.72-.12*g),o.y-bw*.22,bw*(1.440-.24*g),bw*.42);c.globalAlpha=1;
+   if(m>=0&&o.h>.01&&bilder[m].naturalWidth){const e=bw*.70,sprung=art==='ende'&&o.i===s.lsg?Math.abs(Math.sin(uhr*7))*hb*.13:art==='zeig'?Math.abs(Math.sin(uhr*5+m))*hb*.05:0;c.globalAlpha=Math.min(1,.35+o.h*4);c.drawImage(hutSchatten,o.x-e*.5,o.y-e*.12,e,e*.24);c.drawImage(bilder[m],o.x-e/2,o.y-e*.94-sprung,e,e);c.globalAlpha=1}
+   c.save();c.translate(o.x,o.y+bw*.09-hoch);c.rotate(o.k+g*.10*(o.i%2?1:-1));c.drawImage(sp[0],-bw/2,-bh,bw,bh);const dunkel=o.tief*.45;if(dunkel>.01){c.globalAlpha=dunkel;c.drawImage(sp[1],-bw/2,-bh,bw,bh)}if(art==='ende'&&o.i===wahl&&wahl!==s.lsg){c.globalAlpha=.45*g;c.drawImage(sp[2],-bw/2,-bh,bw,bh)}c.restore()}
+  for(const f of funken){c.globalAlpha=Math.min(1,f.l*2.500);c.fillStyle=f.f;c.beginPath();c.arc(f.x,f.y,f.r,0,7);c.fill()}c.globalAlpha=1};
+ const lauf=z=>{if(!lebt()||!cv.isConnected)return;const dt=letzt?Math.min(.05,Math.max(0,(z-letzt)/1000)):0;letzt=z;schritt(dt);zeichne();requestAnimationFrame(lauf)};requestAnimationFrame(lauf);
+ T.onclick=e=>{const q=e.target.closest('.hut');if(!q||s.zu)return;wahl=+q.dataset.i;art='ende';t=0;const gut=wahl===s.lsg;C.forEach(h=>{h.ziel=1;h.ab=uhr+(h.i===wahl?0:gut?.18:.32)});if(gut){const o=C[wahl];for(let i=0;i<26;i++){const w=-Math.PI*Math.random(),v=90+Math.random()*190;funken.push({x:o.x,y:o.y-hb*.4,vx:Math.cos(w)*v,vy:Math.sin(w)*v-60,l:.5+Math.random()*.4,r:1.500+Math.random()*2.500,f:['#ffe27a','#fff','#ffb52e'][i%3]})}}gut?fertig(true,q):fertig(false,q,H[s.lsg])}},
 /* Waage: O ist nach Gewicht sortiert, das schwerste zuerst. Verglichen werden immer Nachbarn, also ist die Reihenfolge eindeutig */
 function(l){const n=l<5?3:l<10?4:l<17?5:l<26?6:7,F=mix([0,1,2,3,4,5]),O=[...Array(n).keys()].map(i=>({...neuW(),f:F[i%6]})),A=[['Wer ist am schwersten?',0],['Wer ist am leichtesten?',n-1]];if(l>6)A.push(['Wer ist am zweitschwersten?',1],['Wer ist am zweitleichtesten?',n-2]);if(l>11&&n%2)A.push(['Wer liegt genau in der Mitte?',n>>1]);if(l>19)A.push(['Wer ist am drittschwersten?',2],['Wer ist am drittleichtesten?',n-3]);if(n>6)O[6].k=(O[0].k+1)%4;
  const [f,z]=A[l<3?0:R(A.length)],P=mix([...Array(n-1).keys()]),M=mix([...O]),b=$('brett');$('frage').textContent=f;b.innerHTML=`<div class="waagen ${n>5?'viele':''}">${P.map(i=>`<div>${R(2)?waage(O[i+1],O[i],1):waage(O[i],O[i+1],0)}</div>`).join('')}</div><div class="leute"></div>`;S.rang=O.map(w=>M.indexOf(w));S.z=z;knoepfe(b.lastChild,M.map(wesen),M.indexOf(O[z]),'Wesen');if(n>5)for(const c of b.lastChild.children)c.style.flexBasis='72px'},
